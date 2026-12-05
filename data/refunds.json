@@ -1,0 +1,193 @@
+{
+  "RF-1001": {
+    "id": "RF-1001",
+    "amount_minor": 4590,
+    "currency": "SGD",
+    "recorded_status": "pending",
+    "submitted_at": "2026-11-29T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1001-2",
+        "at": "2026-11-29T14:00:00Z",
+        "source": "Processor",
+        "status": "acknowledged",
+        "code": "ACCEPTED",
+        "detail": "Accepted for processing"
+      },
+      {
+        "id": "EV-1001-1",
+        "at": "2026-11-29T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1002": {
+    "id": "RF-1002",
+    "amount_minor": 12900,
+    "currency": "SGD",
+    "recorded_status": "pending",
+    "submitted_at": "2026-11-23T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1002-3",
+        "at": "2026-11-24T15:00:00Z",
+        "source": "Processor",
+        "status": "pending",
+        "code": "QUEUE_PENDING",
+        "detail": "Still pending in processor queue"
+      },
+      {
+        "id": "EV-1002-2",
+        "at": "2026-11-23T14:00:00Z",
+        "source": "Processor",
+        "status": "acknowledged",
+        "code": "ACCEPTED",
+        "detail": "Accepted for processing"
+      },
+      {
+        "id": "EV-1002-1",
+        "at": "2026-11-23T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1003": {
+    "id": "RF-1003",
+    "amount_minor": 7800,
+    "currency": "SGD",
+    "recorded_status": "failed",
+    "submitted_at": "2026-11-28T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1003-2",
+        "at": "2026-11-28T14:00:00Z",
+        "source": "Processor",
+        "status": "failed",
+        "code": "DESTINATION_CLOSED",
+        "detail": "Processor rejected refund because the destination was closed"
+      },
+      {
+        "id": "EV-1003-1",
+        "at": "2026-11-28T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1004": {
+    "id": "RF-1004",
+    "amount_minor": 3599,
+    "currency": "SGD",
+    "recorded_status": "completed",
+    "submitted_at": "2026-11-27T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1004-3",
+        "at": "2026-11-28T15:00:00Z",
+        "source": "Processor",
+        "status": "completed",
+        "code": "COMPLETE",
+        "detail": "Processor completed its refund step"
+      },
+      {
+        "id": "EV-1004-2",
+        "at": "2026-11-27T14:00:00Z",
+        "source": "Processor",
+        "status": "acknowledged",
+        "code": "ACCEPTED",
+        "detail": "Accepted for processing"
+      },
+      {
+        "id": "EV-1004-1",
+        "at": "2026-11-27T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1005": {
+    "id": "RF-1005",
+    "amount_minor": 2420,
+    "currency": "SGD",
+    "recorded_status": "submitted",
+    "submitted_at": "2026-11-25T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1005-1",
+        "at": "2026-11-25T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1006": {
+    "id": "RF-1006",
+    "amount_minor": 18450,
+    "currency": "SGD",
+    "recorded_status": "completed",
+    "submitted_at": "2026-11-26T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1006-3",
+        "at": "2026-11-27T15:00:00Z",
+        "source": "Processor",
+        "status": "failed",
+        "code": "TERMINAL_REJECT",
+        "detail": "Processor reconciliation feed reported terminal failure for the same attempt"
+      },
+      {
+        "id": "EV-1006-2",
+        "at": "2026-11-26T14:00:00Z",
+        "source": "Processor",
+        "status": "completed",
+        "code": "COMPLETE",
+        "detail": "Processor status feed reported completion"
+      },
+      {
+        "id": "EV-1006-1",
+        "at": "2026-11-26T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  },
+  "RF-1008": {
+    "id": "RF-1008",
+    "amount_minor": 6150,
+    "currency": "SGD",
+    "recorded_status": "pending",
+    "submitted_at": "2026-11-26T12:00:00Z",
+    "events": [
+      {
+        "id": "EV-1008-2",
+        "at": "2026-11-26T14:00:00Z",
+        "source": "Processor",
+        "status": "acknowledged",
+        "code": "ACCEPTED",
+        "detail": "Accepted for processing"
+      },
+      {
+        "id": "EV-1008-1",
+        "at": "2026-11-26T12:00:00Z",
+        "source": "CedarPay",
+        "status": "submitted",
+        "code": "SENT",
+        "detail": "Submitted one refund attempt"
+      }
+    ]
+  }
+}

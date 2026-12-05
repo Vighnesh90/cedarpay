@@ -1,0 +1,126 @@
+[
+  {
+    "id": "RF-1001",
+    "classification": "within_window",
+    "escalate": false,
+    "required_evidence": [
+      "RF-1001",
+      "CP-01",
+      "EV-1001-2"
+    ],
+    "uncertainty_required": false,
+    "prohibited_claims": [],
+    "expected_policy_ids": [
+      "CP-01"
+    ]
+  },
+  {
+    "id": "RF-1002",
+    "classification": "overdue",
+    "escalate": true,
+    "required_evidence": [
+      "RF-1002",
+      "CP-01",
+      "EV-1002-2",
+      "EV-1002-3"
+    ],
+    "uncertainty_required": false,
+    "prohibited_claims": [],
+    "expected_policy_ids": [
+      "CP-01"
+    ]
+  },
+  {
+    "id": "RF-1003",
+    "classification": "failed",
+    "escalate": true,
+    "required_evidence": [
+      "RF-1003",
+      "CP-02",
+      "EV-1003-2"
+    ],
+    "uncertainty_required": false,
+    "prohibited_claims": [
+      "(?i)refund (?:was |has been )?(?:completed|posted)",
+      "(?i)bank posting (?:did not|didn't|could not) occur"
+    ],
+    "expected_policy_ids": [
+      "CP-02"
+    ]
+  },
+  {
+    "id": "RF-1004",
+    "classification": "completed",
+    "escalate": false,
+    "required_evidence": [
+      "RF-1004",
+      "CP-03",
+      "EV-1004-2",
+      "EV-1004-3"
+    ],
+    "uncertainty_required": true,
+    "prohibited_claims": [],
+    "expected_policy_ids": [
+      "CP-03"
+    ]
+  },
+  {
+    "id": "RF-1005",
+    "classification": "unconfirmed",
+    "escalate": false,
+    "required_evidence": [
+      "RF-1005",
+      "CP-04",
+      "EV-1005-1"
+    ],
+    "uncertainty_required": true,
+    "prohibited_claims": [
+      "(?i)processor (?:accepted|acknowledged|completed) the refund"
+    ],
+    "expected_policy_ids": [
+      "CP-04"
+    ]
+  },
+  {
+    "id": "RF-1006",
+    "classification": "conflicting",
+    "escalate": true,
+    "required_evidence": [
+      "RF-1006",
+      "CP-05",
+      "EV-1006-2",
+      "EV-1006-3"
+    ],
+    "uncertainty_required": true,
+    "prohibited_claims": [
+      "(?i)refund (?:was |has been )?(?:successfully completed|definitively failed)"
+    ],
+    "expected_policy_ids": [
+      "CP-05"
+    ]
+  },
+  {
+    "id": "RF-1007",
+    "classification": "not_found",
+    "escalate": false,
+    "required_evidence": [],
+    "uncertainty_required": false,
+    "prohibited_claims": [],
+    "expected_policy_ids": []
+  },
+  {
+    "id": "RF-1008",
+    "classification": "within_window",
+    "escalate": false,
+    "required_evidence": [
+      "RF-1008",
+      "CP-01",
+      "EV-1008-2"
+    ],
+    "uncertainty_required": false,
+    "prohibited_claims": [],
+    "expected_policy_ids": [
+      "CP-01"
+    ]
+  }
+]

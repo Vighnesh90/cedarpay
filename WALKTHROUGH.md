@@ -1,0 +1,12 @@
+# CedarPay customer walkthrough · 5:00
+
+| Time | What to show | Narration |
+|---|---|---|
+| 0:00–0:30 | Slide 1 → workspace | “When a merchant asks where a refund is, a specialist has to reconstruct the case from a ledger, processor timeline and policy. CedarPay wants a faster, consistent answer with evidence the specialist can check.” |
+| 0:30–1:35 | Select RF-1002 and click Investigate | “CedarPay’s fictional threshold is 120 hours. This refund is at 192 hours and the processor still shows it pending. The recommendation is a human escalation to Payments Operations. The merchant draft communicates the supported status without promising a posting date.” Open evidence and copy the draft. |
+| 1:35–2:45 | Select RF-1006 and click Investigate | “The ledger says completed. EV-1006-2 reports completion and EV-1006-3 reports a terminal failure for the same attempt. The model can apply CP-05, recommend escalation and explain why the outcome remains unverified.” Point to the actual citations, decision and uncertainty. |
+| 2:45–3:35 | Stay in app. Open both transparency panels, retrieval and eval results | “The request contains synthetic refund facts and a File Search tool configuration. OpenAI retrieves passages from the fictional policy index. The response shows what was retrieved and what the model selected. The grader applies the expected answers afterward. This run evaluated seven model cases and a local lookup miss separately.” Show the measured tokens, latency, evaluation counts and any failures. |
+| 3:35–4:25 | Slide 4 | “Python retrieves the record, calculates elapsed time and validates output. In one Responses API call with hosted File Search, the model retrieves and applies policy, makes the investigation and escalation decisions, selects evidence and drafts the reply. The app shows validation issues separately and the specialist retains approval.” |
+| 4:25–5:00 | Slides 6–7 | “At the assumed volumes, the opportunity is 160 support hours per month, or S$6,400 of labor capacity. A 10–20 specialist pilot would measure that time, decision and escalation quality, and adoption before rollout.” |
+
+Before recording, run the live eval and rehearse both API cases twice with the chosen project key. Keep the workspace visible for just over three minutes. Show the actual measured result, even if a case fails. Keep credentials, account pages and other workspace tabs outside the capture.

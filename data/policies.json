@@ -1,0 +1,7 @@
+{
+  "processing": {"id":"CP-01","threshold_hours":120,"rule":"For a refund that the processor has acknowledged and still reports as pending, escalate to Payments Operations if more than 120 hours have elapsed since submission. At or below 120 hours, the refund is within the window."},
+  "failed": {"id":"CP-02","rule":"Escalate processor failures to Payments Operations for diagnosis. Do not initiate a duplicate refund."},
+  "completed": {"id":"CP-03","rule":"Explain processor completion. Bank posting requires separate evidence. Do not guarantee a posting date."},
+  "unconfirmed": {"id":"CP-04","rule":"Apply only when the processor has not acknowledged the submission and has not reported an outcome. Verify delivery and acknowledgment through the approved processor channel. Escalation is not required at this verification step. The outcome remains unverified. An acknowledgment satisfies the delivery check, even if the outcome is still pending."},
+  "conflict": {"id":"CP-05","rule":"Escalate incompatible terminal reports on the same attempt to Payments Operations for reconciliation. Keep the outcome unverified until reconciled."}
+}
