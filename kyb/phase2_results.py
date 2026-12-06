@@ -8,7 +8,7 @@ from kyb.eval_shared import latency_diagnostics, receipt_outcome, reliability
 from kyb.phase1_results import (MEASUREMENTS, MODEL_WEIGHTS, RATE_COMPONENTS, RELIABILITY_COUNTS,
                                 RELIABILITY_MEASUREMENTS, compare_row, comparison_table, historical_comparison,
                                 measurement_columns, recorded_outcome, recorded_traces, reliability_cells,
-                                reliability_columns, sort_configurations, span)
+                                reliability_columns, result_section, result_status, sort_configurations, span)
 from kyb.scoring_methodology import render_scoring_methodology
 
 
@@ -98,23 +98,16 @@ def guard_measurements(report, configurations):
 def guard_results(report, historical=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
-    with st.container(border=True):
-        st.subheader("CedarGuard — Visual tampering detection")
-        if recommendation := report.get("recommendation"):
-            score = recommendation["overall_score"]
-            result = f'**{recommendation["model"]}** · {recommendation["reasoning"]} reasoning · {score:.2f}/100 overall'
-            if report.get("retest") or report.get("ranking_status") == "provisional":
-                result = f"Provisional leader · {result}"
-            if misses := recommendation.get("critical_failures"):
-                st.warning(f"{result} · {misses} missed manipulations. Review before routing.")
-            else:
-                st.markdown(result)
-        elif report.get("status") in {"completed", "partial"}:
-            st.markdown("Evaluation recorded. Ranking awaits complete measurements.")
-        elif report.get("status") in {"running", "smoke_running"} or configurations:
-            st.markdown("Evaluation in progress.")
-        else:
-            st.markdown("Evaluation results pending.")
+    recommendation = report.get("recommendation")
+    status = result_status(report)
+    concern = ""
+    if recommendation:
+        if report.get("retest") or report.get("ranking_status") == "provisional":
+            status += " / provisional leader"
+        if misses := recommendation.get("critical_failures"):
+            concern = f"{misses} missed manipulations · Review before routing"
+    with result_section("CedarGuard — Visual tampering detection", status=status,
+                        recommendation=recommendation, concern=concern):
         st.caption(MODEL_WEIGHTS)
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
@@ -125,7 +118,7 @@ def guard_results(report, historical=None):
             else:
                 st.caption("Measurements appear after a live CedarGuard run.")
         guard_scoring_methodology(report)
-        with st.expander("CedarGuard details"):
+        with st.expander("Agent Details"):
             guard_evidence(report, configurations)
             if historical:
                 with st.expander("Earlier fraud and quality comparison"):
