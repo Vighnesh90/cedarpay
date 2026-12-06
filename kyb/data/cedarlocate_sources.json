@@ -25,6 +25,11 @@
       "quality": "HIGH_QUALITY"
     },
     {
+      "domain": "records.sos.state.or.us",
+      "path_pattern": "/ORSOSWebDrawer/Record/5018952/File/document",
+      "quality": "HIGH_QUALITY"
+    },
+    {
       "domain": "www.sec.gov",
       "path_pattern": "/Archives/edgar/data/.*",
       "quality": "HIGH_QUALITY"
@@ -320,6 +325,16 @@
       "excerpt": "14375 NW Science Park Drive, Portland, OR 97229",
       "validated_on": "2026-12-07",
       "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "registration_number": "6599310",
+      "url": "https://records.sos.state.or.us/ORSOSWebDrawer/Record/5018952/File/document#page=1",
+      "address": "14375 NW Science Park Drive, Portland, OR 97229",
+      "excerpt": "14375 NW SCIENCE PARK DR PORTLAND OR 97229 USA",
+      "validated_on": "2026-12-07",
+      "review": "The state filing binds the entity and registry number to this primary place of business. The current investor-relations headquarters entry corroborates it."
     },
     {
       "legal_name": "Lithia Motors, Inc.",

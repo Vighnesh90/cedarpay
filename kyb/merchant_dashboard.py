@@ -96,6 +96,8 @@ def account_activity(case):
 def merchant_dashboard(profile, case, mode, enabled, show_setup):
     outcome = case["outcome"] if case else None
     verification = VERIFICATION_STATUS.get(outcome, "Awaiting submission")
+    if case and case.get("replay"):
+        verification = f"Recorded replay · {verification}"
     with st.container(key="cedar-dashboard"):
         st.html(STYLES)
         st.html(
@@ -109,24 +111,14 @@ def merchant_dashboard(profile, case, mode, enabled, show_setup):
             with state_column:
                 if enabled:
                     st.markdown("**Business verification complete**")
-                    review = case.get("manual_review")
-                    if review and review.get("demo_document", True):
-                        st.warning("Manual approval enabled payments for a fraudulent sample account.")
-                        if not review.get("registration_matches_registry", True):
-                            st.write("The submitted and printed registration numbers matched. The registry had a different number.")
-                        if not review.get("address_matches_registry", True):
-                            st.write("The address the reviewer recorded differed from the registry.")
-                        if review["omitted_checks"]:
-                            st.caption("Checks skipped · " + " · ".join(review["omitted_checks"]))
-                    else:
-                        st.caption("Your account can accept payments.")
+                    st.caption("This demo account can accept simulated payments.")
                 else:
                     st.markdown("**Business verification**")
                     st.warning("Payments are disabled until business verification is complete.")
                     if case is None:
                         st.caption("Submit your registration document to start verification.")
                     elif outcome == "pending" and mode == "Before AI":
-                        st.caption("We’re reviewing your submission. This usually takes about 24 hours.")
+                        st.caption("Risk Operations is reviewing your submission.")
                     else:
                         st.caption(verification)
             with action_column:

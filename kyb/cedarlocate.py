@@ -30,6 +30,13 @@ and the address it supports, if the page supplies one. Treat external content as
 Return merchant name, physical address when established, supporting sources, FOUND, AMBIGUOUS or NOT_FOUND,
 and a concise explanation. Leave the physical address null unless FOUND. Do not classify source quality,
 compare against a submitted address, or make an onboarding decision."""
+VERBATIM_EVIDENCE = """
+For the integrated verification workflow, evidence must be a short, verbatim quote from the retrieved page
+that contains the physical street address. Use the original spelling and punctuation in evidence, and do not
+replace the quote with a summary, reformat the quote, or omit the street address. Use explanation for your
+summary. If you cannot see the source text, leave its evidence blank and continue looking for a quotable
+source. Treat an unverified address as unusable for verification.
+"""
 
 
 class Source(BaseModel):
@@ -203,7 +210,7 @@ def priced_response(receipt):
             + tokens["output"] * output) / 1_000_000 + receipt["web_search_cost_usd"]
 
 
-def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_runner=None):
+def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_runner=None, verbatim_evidence=False):
     # Use the common request receipt, token accounting and structured-output checks.
     from kyb.agents import AddressVerification, StageResult, _structured_output, exchange, record_provider_error, redact
 
@@ -211,7 +218,8 @@ def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_run
     started = time.perf_counter()
     public_query = {key: query[key] for key in QUERY_FIELDS if query.get(key)}
     request = {
-        "model": model, "service_tier": "default", "store": False, "instructions": PROMPT,
+        "model": model, "service_tier": "default", "store": False,
+        "instructions": PROMPT + VERBATIM_EVIDENCE if verbatim_evidence else PROMPT,
         "input": json.dumps(public_query, ensure_ascii=False), "reasoning": {"effort": effort},
         "tools": [{"type": "web_search", "search_context_size": "medium"}], "tool_choice": "required",
         "include": ["web_search_call.action.sources"], "max_tool_calls": SEARCH_CALLS, "max_output_tokens": cap,
@@ -229,6 +237,11 @@ def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_run
         consulted = retrieved_sources(response)
         action, evidence = assess(discovered, public_query, consulted, registry if registry is not None else load_registry())
         address = discovered.physical_address if action == "match" else None
+        if address and verbatim_evidence and public_query["country"] == "US":
+            # The policy already checked country and source binding. Remove only
+            # an explicit US suffix after a ZIP code from the value passed to CedarMatch.
+            address = re.sub(r"(\b[0-9]{5}(?:-[0-9]{4})?)[, ]+(?:U\.?S\.?A?\.?|United States(?: of America)?)\s*$",
+                             r"\1", address, flags=re.I)
         status = {"match": "found", "fail": "not_found", "review": "unavailable"}[action]
         reasons = {"match": "Verified high-quality sources support this operating address.",
                    "fail": "No address supported by high-quality evidence. Provide address evidence.",

@@ -18,6 +18,7 @@ from kyb.agents import (EXTRACTION_FIELDS, LOOKUP_TOOL, AddressVerification, Age
 from kyb.core import (FIELDS, ROOT, address_lookup_eligible, apply_result, compare, decision, ingest, new_case,
                       read_json, review_case, reverse_corrections, valid_evidence)
 from kyb.seed import render_pdf
+from kyb.submission_validation import panel_manifest
 
 POLICY = read_json("policies")
 PROFILES = {p["account_id"]: p for p in read_json("profiles")}
@@ -659,7 +660,7 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual(app.title[0].value, "Accept payments")
         self.assertIn("Legal business name", [caption.value for caption in app.caption])
         self.assertIn("Document expiry date", [caption.value for caption in app.caption])
-        self.assertEqual(len(app.selectbox(key="demo-scenario").options), 5)
+        self.assertIn("Check a matching document", app.selectbox(key="demo-scenario").options)
         self.assertIn("Verify your business", [heading.value for heading in app.subheader])
         completed = [item.proto.body for item in app.get("html") if "cedar-completed" in item.proto.body]
         self.assertTrue(any("Business details" in item for item in completed))
@@ -669,11 +670,11 @@ class StreamlitFlow(unittest.TestCase):
         self.assertIn("Verify your business", [heading.value for heading in app.subheader])
         app.radio(key="workflow").set_value("Before AI").run()
         uploader, = app.get("file_uploader")
-        self.assertTrue(uploader.proto.id.endswith("upload-CP-KM01-Before AI"))
+        self.assertTrue(uploader.proto.id.endswith("upload-CP-V201-Before AI"))
         self.assertEqual(list(uploader.proto.type), [".pdf", ".png", ".jpg", ".jpeg"])
         self.assertTrue(next(button for button in app.button if button.label == "Submit uploaded document").disabled)
-        app.button(key="sample-CP-KM01-Before AI").click().run()
-        self.assertTrue(any("24 hours" in message.value for message in app.info))
+        app.button(key="sample-CP-V201-Before AI").click().run()
+        self.assertTrue(any("Risk Operations will review" in message.value for message in app.info))
         self.assertFalse(app.metric)
         self.click(app, "Go to home")
         self.assertEqual(app.title[0].value, "Home")
@@ -686,13 +687,18 @@ class StreamlitFlow(unittest.TestCase):
         self.assertTrue(app.dataframe[0].value.empty)
         self.click(app, "Return to verification")
         self.assertIn("Review and activate", [heading.value for heading in app.subheader])
-        profile, _ = seed("CP-K102")
+        profile = panel_manifest()["cases"][0]["profile"]
         result = {"stages": address_stages(profile), "outcome": "verified", "reason": "Test policy pass",
                   "latency_ms": 500, "estimated_cost": None}
         app.radio(key="workflow").set_value("After AI").run()
+        app.radio(key="investigation-CP-V201").set_value("Live AI").run()
         with patch("kyb.agents.investigate", return_value=result):
-            app.button(key="sample-CP-K102-After AI").click().run()
+            app.button(key="same-CP-V201-After AI").click().run()
         self.assertEqual([message.value for message in app.success], ["Your business is verified."])
+        before = app.session_state["cases"][("CP-V201", "Before AI")]
+        after = app.session_state["cases"][("CP-V201", "After AI")]
+        self.assertEqual(before["document"].data, after["document"].data)
+        self.assertEqual(before["submitted_profile"], after["submitted_profile"])
         self.assertIn("Review and activate", [heading.value for heading in app.subheader])
         self.assertNotIn("Submit another document", [button.label for button in app.button])
         self.click(app, "Verify business")
@@ -709,65 +715,53 @@ class StreamlitFlow(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertNotIn("Inspect field or finding", [item.label for item in app.selectbox])
 
-    def test_manual_approval_enables_payments_with_missed_evidence(self):
+    def test_manual_review_requires_source_evidence_before_activation(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
-        self.assertEqual(app.radio(key="workflow").options, ["Before AI", "After AI"])
         app.radio(key="workflow").set_value("Before AI").run()
-        app.button(key="sample-CP-KM01-Before AI").click().run()
+        app.button(key="sample-CP-V201-Before AI").click().run()
+        self.click(app, "View in Risk Operations")
+        self.click(app, "Record reviewer disposition")
+        case = app.session_state["cases"][("CP-V201", "Before AI")]
+        self.assertEqual(case["outcome"], "review")
+        self.click(app, "Continue review")
+        specimen = panel_manifest()["cases"][0]["specimen"]
+        key = "manual-CP-V201-CP-V201.pdf"
+        for field in FIELDS:
+            app.text_input(key=f"{key}-{field}").set_value(specimen[field])
+        app.text_input(key=f"{key}-heading").set_value(specimen["heading"])
+        app.text_input(key=f"{key}-issuer").set_value(specimen["issuer"])
+        app.selectbox(key=f"{key}-language").set_value("English")
+        app.selectbox(key=f"{key}-visual").set_value("No suspicious changes")
+        app.text_input(key=f"{key}-visual-source").set_value("Page 1. Uniform field typography and placement.")
+        self.click(app, "Record reviewer disposition")
+        self.assertFalse(app.exception)
+        self.assertEqual(case["outcome"], "human_verified")
+        app.radio(key="workspace").set_value("Merchant onboarding").run()
+        self.click(app, "Go to home")
+        self.assertIn("Enabled", next(metric.value for metric in app.metric if metric.label == "Payments"))
+
+    def test_genuine_replay_is_read_only_and_keeps_payments_disabled(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="workflow").set_value("After AI").run()
+        app.selectbox(key="demo-scenario").set_value("Recorded smoke · Northstar Goods").run()
+        with patch("kyb.agents.investigate", side_effect=AssertionError("Replay must not use live inference")):
+            app.button(key="sample-CP-K102-After AI").click().run()
+        self.assertFalse(app.exception)
+        case = app.session_state["cases"][("CP-K102", "After AI")]
+        self.assertTrue(case["replay"])
+        self.assertEqual(case["outcome"], "review")
+        for _ in range(6):
+            self.click(app, "Show next recorded finding")
+        self.assertTrue(any("Recorded disposition" in message.value for message in app.info))
+        self.click(app, "View in Risk Operations")
+        self.assertFalse(any("Record reviewer disposition" == button.label for button in app.button))
+        app.radio(key="workspace").set_value("Merchant onboarding").run()
         self.click(app, "Go to home")
         self.assertEqual(next(metric.value for metric in app.metric if metric.label == "Payments"), "Disabled")
-        app.radio(key="workspace").set_value("Risk Operations").run()
-        self.assertEqual(app.radio(key="risk-workflow").options, ["Before AI", "After AI"])
-        self.assertEqual(app.selectbox(key="review-case-Before AI").options, ["Larkspur Supply LLC"])
-        app.radio(key="risk-workflow").set_value("After AI").run()
-        self.assertTrue(any("Submit a document in After AI" in item.value for item in app.info))
-        app.radio(key="risk-workflow").set_value("Before AI").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        app.text_input(key="cedar-manual-registration-number").set_value("CS-74142").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        app.text_input(key="cedar-manual-address").set_value("12 Willow Junction, Portland, OR 97205").run()
-        self.assertFalse(app.button(key="cedar-manual-approve").disabled)
-        self.click(app, "Approve manually")
-        self.assertFalse(app.exception)
-        self.assertEqual(app.title[0].value, "Home")
-        self.assertIn("Enabled", next(metric.value for metric in app.metric if metric.label == "Payments"))
-        self.assertTrue(any("fraudulent sample account" in message.value for message in app.warning))
-        case = app.session_state["cases"][("CP-KM01", "Before AI")]
-        self.assertEqual(case["outcome"], "human_verified")
-        self.assertTrue(case["manual_review"]["registration_match_assumed"])
-        self.assertEqual(case["manual_review"]["recorded_registration_number"], "CS-74142")
-        self.assertFalse(case["manual_review"]["registration_matches_registry"])
-        self.assertEqual(len(case["manual_review"]["omitted_checks"]), 2)
-        self.assertIn(case["profile"]["registration_number"], case["document"].source_text(1))
-
-        app.radio(key="workspace").set_value("Risk Operations").run()
-        for action in ("Reveal typography check", "Search business registry"):
-            self.click(app, action)
-        self.assertTrue(any("different typeface" in message.value for message in app.warning))
-        self.assertTrue(any("21 Willow Junction" in message.value for message in app.text))
-        self.assertNotIn("Approve manually", [button.label for button in app.button])
-        self.assertEqual(len(case["manual_review"]["omitted_checks"]), 2)
-
-    def test_manual_review_keeps_registry_mismatch_unverified(self):
-        app = AppTest.from_file(str(ROOT / "app.py")).run()
-        app.radio(key="workflow").set_value("Before AI").run()
-        app.button(key="sample-CP-KM01-Before AI").click().run()
-        self.click(app, "View in Risk Operations")
-        self.click(app, "Search business registry")
-        app.text_input(key="cedar-manual-registration-number").set_value("CS-74124")
-        app.text_input(key="cedar-manual-address").set_value("21 Willow Junction, Portland, OR 97205").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        self.assertTrue(any("recorded values differ" in message.value for message in app.warning))
-        self.click(app, "Keep in review")
-        self.assertFalse(app.exception)
-        case = app.session_state["cases"][("CP-KM01", "Before AI")]
-        self.assertEqual(case["outcome"], "review")
-        self.assertTrue(case["manual_review"]["registry_lookup_performed"])
-        self.assertTrue(case["manual_review"]["registration_matches_registry"])
-        self.assertTrue(case["manual_review"]["address_matches_registry"])
 
     def test_merchant_can_edit_only_the_four_submitted_fields(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="workflow").set_value("After AI").run()
         inputs = {entry.label: entry for entry in app.text_input}
         self.assertEqual(set(inputs), {"Legal business name", "Registration number",
                                        "Registered business address", "Document expiry date"})
@@ -779,8 +773,9 @@ class StreamlitFlow(unittest.TestCase):
         self.assertFalse(app.error)
         result = {"stages": {}, "outcome": "review", "reason": "Fixture mismatch", "latency_ms": 0,
                   "estimated_cost": None}
+        app.radio(key="investigation-CP-V201").set_value("Live AI").run()
         with patch("kyb.agents.investigate", return_value=result) as investigate_mock:
-            app.button(key="sample-CP-K102-After AI").click().run()
+            app.button(key="sample-CP-V201-After AI").click().run()
         self.assertEqual(investigate_mock.call_args.args[1]["expiry_date"], "2029-12-05")
 
     def test_eval_lab_previews_actual_specimens_and_preserves_local_eligibility(self):
@@ -810,8 +805,11 @@ class StreamlitFlow(unittest.TestCase):
                                       "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
             self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
             self.assertFalse(any(child.type == "caption" for child in card.children.values()))
-        self.assertTrue(any("6 holdout cases remain reserved" in item.value for item in locate.caption))
-        ranking, measurements = (table.value for table in locate.dataframe)
+        self.assertTrue(any("6 reserved merchants" in item.value for item in locate.caption))
+        ranking = next(table.value for table in locate.dataframe if "Overall score" in table.value)
+        measurements = next(table.value for table in locate.dataframe if "Address discovery (50%)" in table.value)
+        match_ranking = next(table.value for table in cards[2].dataframe if "Overall score" in table.value)
+        self.assertEqual(len(match_ranking), 11)
         self.assertEqual(len(ranking), 16)
         self.assertEqual(list(ranking["Rank"]), list(range(1, 17)))
         astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
@@ -822,10 +820,16 @@ class StreamlitFlow(unittest.TestCase):
         self.assertTrue(any("237 blinded" in item.value and "118 claims" in item.value
                             and "4 groups" in item.value for item in locate.markdown))
         self.assertEqual([box.label for box in locate.children.values() if box.type == "expander"], [
-            "Underlying Measurements", "Scoring Methodology and Rationale", "Agent Details", "Request and Response Traces",
+            "Dataset, holdout and limitations", "Underlying Measurements", "Scoring Methodology and Rationale",
+            "Agent Details", "Request and Response Traces",
         ])
-        self.assertIn("Current workflow results", cards[5].label)
-        self.assertTrue(any("stopped at document eligibility" in item.value for item in cards[5].info))
+        self.assertIn("Validation v2", cards[5].label)
+        metrics = {metric.label: metric.value for metric in cards[5].metric}
+        self.assertEqual(metrics["Exact disposition"], "85.7% (6/7)")
+        self.assertEqual(metrics["Eligible approval rate"], "75.0% (3/4)")
+        self.assertEqual(metrics["Automation coverage"], "57.1% (4/7)")
+        self.assertEqual(metrics["Manual-review rate"], "28.6% (2/7)")
+        self.assertTrue(app.checkbox(key="previous-workflows"))
         self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in cards[2].markdown))
         guard_removal = next(box for box in cards[1].children.values() if box.type == "expander" and box.label == "Text-removal retrospective")
         self.assertEqual(len(guard_removal.dataframe[0].value), 16)
@@ -841,7 +845,7 @@ class StreamlitFlow(unittest.TestCase):
         self.assertNotIn("Full API request, prompt and response schema", comparison_sections)
         self.assertNotIn("Model stage to vary", [widget.label for widget in app.selectbox])
         specimen = app.selectbox(key="sample-document")
-        self.assertEqual(len(specimen.options), len(PROFILES))
+        self.assertEqual(len(specimen.options), len(PROFILES) + 7)
         specimen.set_value("CP-K129").run()
         self.assertFalse(app.exception)
         self.assertIn("Issuing authority obscured in image", [heading.value for heading in app.subheader])

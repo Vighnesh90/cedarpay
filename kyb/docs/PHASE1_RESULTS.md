@@ -1,8 +1,10 @@
 # CedarPay KYB · Phase 1 live results
 
+The results below describe earlier evaluation cohorts. [Current submission evidence](SUBMISSION.md)
+
 ## Controlled serial comparison
 
-On 6 December 2026 SGT, all 11 supported CedarLens configurations processed the same 23 documents with **one request in flight**. The comparison contains 17 genuine documents and six fictional specimens. Candidate order rotated across documents. The run used Standard service tier, disabled SDK retries, and allowed one request-level retry for eligible failures. The comparison recorded **253 of 253 valid, priced responses**, zero service failures, zero invalid outputs, and zero retries. All 77 comparison translation judgments returned a verdict on the first attempt. All ranks were recomputed from this run's receipts. [Controlled run and request receipts](../../runs/kyb-phase1/2026-12-06-cedarlens-controlled-serial-v1.json) · [Methods and reproduction](PHASE1.md)
+On 6 December 2026 SGT, all 11 supported CedarLens configurations processed the same 23 documents with **one request in flight**. The comparison contains 17 genuine documents and six fictional specimens. Candidate order rotated across documents. The run used Standard service tier, disabled SDK retries, and allowed one request-level retry for eligible failures. The comparison recorded **253 of 253 valid, priced responses**, zero service failures, zero invalid outputs, and zero retries. All 77 comparison translation judgments returned a verdict on the first attempt. All ranks were recomputed from this run's receipts. [Controlled run and request receipts](../data/evaluations/receipts/2026-12-06-cedarlens-controlled-serial-v1.json) · [Methods and reproduction](PHASE1.md)
 
 **GPT‑6.2 Sol with medium reasoning ranked first at 75.88/100 overall.** It scored 84.99/100 on accuracy, passing 106/111 extraction checks, 81/92 classification checks, and 5/7 translation checks. It had zero critical comparison failures. Its P50 was 9.112 s, P90 was 10.694 s, and estimated cost was $0.01608 per document. Its lead was 1.90 composite points. One translation verdict is worth 3.81 composite points when the other scores stay fixed, so the ranking is sensitive to the seven translation checks. Some Spanish references are provisional pending bilingual review. [Dataset and label provenance](../data/phase1/README.md)
 
@@ -46,7 +48,7 @@ After ranking, Sol medium returned answers for all three holdout documents and p
 
 ## Historical pooled retest
 
-The original sweep and four-configuration retest ran under different concurrency and retry conditions. The pooled historical scores below use seven configurations from the original sweep and four from the retest. [Recorded pooled measurements and traces](../../runs/kyb-phase1/agent1-phase1-retest-v2-complete.json)
+The original sweep and four-configuration retest ran under different concurrency and retry conditions. The pooled historical scores below use seven configurations from the original sweep and four from the retest. Recorded pooled measurements and traces (local historical artifact outside the submission archive)
 
 | Model | Reasoning effort | Accuracy score | Latency score | Cost score | Overall score | Rank |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -92,7 +94,7 @@ Live Agent 1 evaluation on 6 December 2026 SGT. 11 configurations attempted 23 s
 
 Agent 1 now extracts original values and separate issue and expiry dates, semantically classifies the document, and translates relevant evidence in one strict Responses API call. CedarPay applies the eligibility policy in Python. Evaluation Lab shows the Phase 1 rankings with underlying measurements and preserves the earlier downstream comparisons.
 
-[Methods and reproduction](PHASE1.md) · [Full wire requests and schemas](PHASE1_API_REQUEST.json) · [Dataset and provenance](../data/phase1/README.md) · [Local raw trace and report](../../runs/kyb-phase1/agent1-phase1-v1.json) · [Aggregate JSON](../../output/phase1/agent1-phase1-v1-summary.json)
+[Methods and reproduction](PHASE1.md) · [Full wire requests and schemas](PHASE1_API_REQUEST.json) · [Dataset and provenance](../data/phase1/README.md) · Local raw trace and report (local historical artifact outside the submission archive) · Aggregate JSON (local historical artifact outside the submission archive)
 
 ## Frozen dataset
 
@@ -178,4 +180,4 @@ Evaluation-only charges are separate from candidate production measurements. Com
 - Evaluation Lab sections and data-backed tooltips are in `kyb/app.py` and `kyb/phase1_results.py`.
 - The original run recorded 60 passing KYB tests and 16 refund regression tests. Its browser check used recorded results.
 
-[Results screenshot](../../output/phase1/results.jpg) · [Expanded measurements screenshot](../../output/phase1/measurements.jpg) · [Full measurement table screenshot](../../output/phase1/measurements-full.jpg)
+Results screenshot (local historical artifact outside the submission archive) · Expanded measurements screenshot (local historical artifact outside the submission archive) · Full measurement table screenshot (local historical artifact outside the submission archive)

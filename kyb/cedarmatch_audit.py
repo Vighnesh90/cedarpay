@@ -4,17 +4,18 @@ import argparse
 import hashlib
 import json
 from collections import Counter
+from pathlib import Path
 
 from kyb.agents import Agent1Field, cedarmatch_contract
 from kyb.cedarmatch import PASS_STATES, grounded_excerpt, route_field
-from kyb.core import ROOT, compare
-from kyb.phase1_eval import DEFAULT_DATASET, MODELS, load_dataset
+from kyb.core import ROOT, compare, ingest
+from kyb.phase1_eval import MODELS
 
 PANEL = ROOT / "data" / "evaluations" / "cedarmatch-ambiguous-v0.3.json"
 FIELDS = {"business_name": "legal_name", "registered_business_address": "address"}
 
 
-def audit(*, reserved=False):
+def audit(*, reserved=False, snapshot_dir=None):
     raw = PANEL.read_bytes()
     panel = json.loads(raw)
     if panel["dataset_version"] != "cedarpay-cedarmatch-ambiguous-v0.3.0":
@@ -32,23 +33,32 @@ def audit(*, reserved=False):
     ):
         raise ValueError("The supplied comparison and holdout split has changed.")
 
-    source_docs = load_dataset(DEFAULT_DATASET).documents
     rows = []
     for case in holdout if reserved else development:
         field = FIELDS[case["field"]]
         observed, submitted, excerpt = (case[key] for key in ("document_value", "merchant_submitted_value", "supporting_evidence"))
         provenance = case["provenance"]
-        document = source_docs.get(provenance.get("source_id"))
-        support_error = verified_excerpt = None
-        if document is None:
+        source = panel["sources"].get(provenance.get("source_id"))
+        verified_excerpt = None
+        if source is None:
             support_error = "Authored excerpt has no source document and captured CedarLens citation."
         else:
-            page = provenance["snapshot_page"]
-            item = Agent1Field(name=field, value=observed, normalized=None, certainty="readable", alternatives=[],
-                               translation=None, evidence={"page": page, "snippet": excerpt})
-            verified_excerpt = grounded_excerpt(item, document)
-            if not verified_excerpt:
-                support_error = "The frozen page cannot corroborate the complete extracted field through the application evidence gate."
+            snapshot = Path(source["snapshot"])
+            snapshot = snapshot_dir / snapshot.name if snapshot_dir else PANEL.parent / snapshot
+            try:
+                contents = snapshot.read_bytes()
+            except FileNotFoundError:
+                support_error = "The pinned source snapshot is unavailable. Retrieve the exact snapshot to check its page."
+            else:
+                if hashlib.sha256(contents).hexdigest() != source["snapshot_sha256"]:
+                    raise ValueError(f"The source fingerprint differs for {case['case_id']}.")
+                document = ingest(snapshot.name, contents)
+                page = provenance["snapshot_page"]
+                item = Agent1Field(name=field, value=observed, normalized=None, certainty="readable", alternatives=[],
+                                   translation=None, evidence={"page": page, "snippet": excerpt})
+                verified_excerpt = grounded_excerpt(item, document)
+                support_error = (None if verified_excerpt else
+                                 "The frozen page cannot corroborate the complete extracted field through the application evidence gate.")
         authored_route, _ = route_field(field, observed, submitted, excerpt)
         live_route, reason = route_field(field, observed, submitted, verified_excerpt)
         rows.append({"case_id": case["case_id"], "field": field, "expected": case["expected_outcome"],
@@ -99,4 +109,6 @@ def audit(*, reserved=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--holdout", action="store_true", help="Audit the six reserved cases without inference.")
-    print(json.dumps(audit(reserved=parser.parse_args().holdout), indent=2))
+    parser.add_argument("--snapshot-dir", type=Path, help="Directory containing the original digest-verified source files.")
+    args = parser.parse_args()
+    print(json.dumps(audit(reserved=args.holdout, snapshot_dir=args.snapshot_dir), indent=2))

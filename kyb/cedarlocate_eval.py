@@ -9,14 +9,17 @@ from pathlib import Path
 
 from openai import OpenAI, OpenAIError
 
-from kyb.cedarlocate import (Discovery, RATES, REGISTRY, SEARCH_CALLS, address_key, assess,
+from kyb.cedarlocate import (Discovery, RATES, REGISTRY, SEARCH_CALLS, address_key, assess, binding_matches,
                              load_registry, merchant_key, run_lookup)
 from kyb.core import ROOT, normalized, tick
 from kyb.eval_shared import evaluate_stage, performance, rank_comparable
 
 DEFAULT_DATASET = ROOT / "data" / "cedarlocate" / "golden_v1.json"
 LOCATE_RUNS = ROOT.parent / "runs" / "kyb-cedarlocate"
+SAVED_DEVELOPMENT = ROOT / "data" / "evaluations" / "cedarlocate-v1"
 CAP, RETRY_CAP, TIMEOUT = 3_000, 6_000, 90
+PROTOCOL = {"max_tool_calls": SEARCH_CALLS, "initial_output_cap": CAP, "retry_output_cap": RETRY_CAP,
+            "timeout_seconds": TIMEOUT, "search_context_size": "medium", "retries": 1}
 EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
 CANDIDATES = [(model, effort) for model in RATES for effort in EFFORTS
               if model == "gpt-6-luna" or effort != "none"]
@@ -147,8 +150,7 @@ def execute(client, dataset, digest, registry, split, checkpoint, final_developm
     raw = {"split": split, "manifest_sha256": digest, "case_definitions": cases, "configurations": [],
            "candidate_checks": [], "started_at": tick(),
            "mode": "preflight" if preflight else "run",
-           "protocol": {"max_tool_calls": SEARCH_CALLS, "initial_output_cap": CAP, "retry_output_cap": RETRY_CAP,
-                        "timeout_seconds": TIMEOUT, "search_context_size": "medium", "retries": 1},
+           "protocol": PROTOCOL,
            "known_expenditure_usd": 0.0, "unpriced_attempts": 0}
     candidates = CANDIDATES
     if split == "holdout":
@@ -223,6 +225,35 @@ def execute(client, dataset, digest, registry, split, checkpoint, final_developm
     return raw
 
 
+def prepare_holdout(dataset, digest, registry, registry_digest, final, compatibility):
+    """Verify the reserved inputs and the saved capability check without model calls."""
+    candidate = final.get("recommendation") or {}
+    route = candidate.get("model"), candidate.get("reasoning")
+    if (final.get("split") != "development" or final.get("ranking_status") != "ranked"
+            or final.get("manifest_sha256") != digest or route != ("gpt-6-luna", "low")):
+        raise ValueError("CedarLocate holdout requires the frozen development recommendation for this dataset.")
+    if compatibility.get("mode") != "preflight" or compatibility.get("protocol") != PROTOCOL or not any(
+        (row["model"], row["reasoning"]) == route and row["status"] == "supported"
+        for row in compatibility["candidate_checks"]
+    ):
+        raise ValueError("The selected route lacks a compatible saved tool receipt.")
+    cases = [case for case in dataset["cases"] if case["split"] == "holdout"]
+    counts = {status: sum(case["expected_status"] == status for case in cases)
+              for status in ("FOUND", "AMBIGUOUS", "NOT_FOUND")}
+    if counts != {"FOUND": 4, "AMBIGUOUS": 1, "NOT_FOUND": 1}:
+        raise ValueError("The holdout case mix changed.")
+    if any(binding_matches(location, case["merchant"]) for location in registry["verified_locations"] for case in cases):
+        raise ValueError("Use the runtime registry without verified location bindings for holdout merchants.")
+    return {
+        "status": "prepared_for_independent_confirmation",
+        "manifest_sha256": digest, "registry_sha256": registry_digest,
+        "model": route[0], "reasoning": route[1], "expected_mix": counts, "protocol": PROTOCOL,
+        "paid_api_requests": 0, "case_ids": [case["id"] for case in cases],
+        "next_step": "Sign off the frozen reference sources, run only this route after approval, "
+                     "then adjudicate retrieved citations without model identities before scoring.",
+    }
+
+
 def write_json(path, value):
     next_path = path.with_suffix(".tmp")
     next_path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
@@ -231,7 +262,7 @@ def write_json(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("plan", "preflight", "run", "score"))
+    parser.add_argument("mode", choices=("plan", "prepare-holdout", "preflight", "run", "score"))
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--registry", type=Path, default=REGISTRY)
     parser.add_argument("--approved-manifest-sha256")
@@ -248,6 +279,13 @@ def main():
     dataset, digest = load_dataset(args.dataset)
     registry = load_registry(args.registry)
     registry_digest = hashlib.sha256(args.registry.read_bytes()).hexdigest()
+    if args.mode == "prepare-holdout":
+        final = args.final_development or SAVED_DEVELOPMENT / "final" / "scored.json"
+        compatibility = args.compatibility_report or SAVED_DEVELOPMENT / "2026-12-07-approved-compatibility-v1.json"
+        prepared = prepare_holdout(dataset, digest, registry, registry_digest,
+                                   json.loads(final.read_bytes()), json.loads(compatibility.read_bytes()))
+        print(json.dumps(prepared, indent=2))
+        return
     if args.mode == "plan":
         print(json.dumps({"manifest_sha256": digest, "registry_sha256": registry_digest,
                           "development_cases": 20, "holdout_cases": 6,

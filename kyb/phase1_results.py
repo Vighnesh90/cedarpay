@@ -78,7 +78,7 @@ RATE_COMPONENTS = {
     "retry_recovery_rate": ("recovered_cases", "retried_cases", "Cases that recovered after retry divided by all retried cases."),
 }
 MODEL_WEIGHTS = "Model selection weighs accuracy at 80%, latency at 10%, and cost at 10%."
-HISTORICAL_SOURCE = "https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json"
+HISTORICAL_SOURCE = "https://github.com/Vighnesh90/cedarpay/blob/codex/kyb-submission/kyb/data/golden.json"
 
 
 def latest_report(directory=PHASE1_RUNS):
@@ -106,7 +106,7 @@ def comparison_table(rows, accuracy_help=None):
     }
     columns["Rank"] = st.column_config.NumberColumn(format="%d")
     st.dataframe(pd.DataFrame(rows, columns=COMPARISON_COLUMNS), column_config=columns, row_height=row_height,
-                 height=min(480, max(75, (len(rows) + 1) * row_height + 8)), hide_index=True, width="stretch")
+                 height=min(540, max(75, (len(rows) + 1) * row_height + 8)), hide_index=True, width="stretch")
 
 
 def compare_row(model, effort, scores, rank):
@@ -369,6 +369,22 @@ def benchmark_route_and_cost(report, recommendation, route, *, include_cost=True
         st.caption(f"Astra extension · USD {known:.2f} from usage receipts · USD {estimated:.2f} estimated missing usage.")
 
 
+def benchmark_dataset_section(report, configurations, limitations, *, holdout_note):
+    dataset = report.get("dataset", {})
+    cases = dataset.get("cases", [])
+    with st.expander("Dataset, holdout and limitations"):
+        if dataset:
+            st.write(f'{dataset.get("name") or dataset.get("dataset_name") or "CedarPay document dataset"} · '
+                     f'{dataset["dataset_version"]}')
+            if url := dataset.get("source_url"):
+                st.markdown(f"[Public benchmark source]({url})")
+        counts = {name: sum(case.get("split") == name for case in cases) for name in ("development", "holdout")}
+        st.caption(f'{len(configurations)} tested configurations · {counts["development"]} development documents · '
+                   f'{counts["holdout"]} reserved documents')
+        st.write(holdout_note)
+        st.write(limitations)
+
+
 def phase1_results(report, historical=None, *, route=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
@@ -390,6 +406,14 @@ def phase1_results(report, historical=None, *, route=None):
             concern = " · ".join(filter(None, (concern, f"{failures} holdout service failure(s)")))
     with selected_model_section("CedarLens — Document understanding", configurations, route):
         phase1_comparison(configurations)
+        benchmark_dataset_section(
+            report, configurations,
+            "Public records and CedarPay synthetic documents. Spanish translation labels remain provisional "
+            "pending independent bilingual confirmation.",
+            holdout_note=(f'The selected configuration has {len(holdout["rows"])} recorded holdout documents. '
+                          "The holdout is outside the development ranking." if recommendation and holdout.get("rows")
+                          else "The holdout has no recorded result."),
+        )
         with st.expander("Underlying Measurements"):
             phase1_measurement_notes(report, configurations)
             if configurations:
@@ -401,7 +425,6 @@ def phase1_results(report, historical=None, *, route=None):
             st.caption(" · ".join(filter(None, (status, concern))))
             if ranking_detail:
                 st.caption(ranking_detail)
-                st.caption("Spanish translation labels remain provisional pending independent bilingual confirmation.")
             phase1_details(report, configurations)
             if historical:
                 with st.expander("Earlier extraction comparison"):

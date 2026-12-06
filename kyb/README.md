@@ -13,32 +13,17 @@ python -m pip install -r kyb/requirements.txt
 cp kyb/.env.example kyb/.env
 ```
 
-Set `OPENAI_API_KEY` in the local file or process environment. You can also use the repository-level `.env` when `kyb/.env` is absent. Process variables take precedence. A key must have Responses API access, billing and access to the chosen models. Keyless mode supports the manual baseline and business projections. A case requiring live inference displays an unavailable state when configuration or the service fails.
+Run the app and the offline verification suite from the repository root.
 
 ```sh
 python -m streamlit run kyb/app.py --server.address 127.0.0.1 --server.port 8512
 python -m unittest discover -s kyb/tests -v
+python -m kyb.submission_validation
 ```
 
-The following optional evaluation commands incur API charges. See the [submission evaluation plan](docs/SUBMISSION.md) before running live tests.
+The manual reviewer, recorded replay and Evaluation Lab work without credentials. For an approved live run, set `OPENAI_API_KEY` in the process environment or local `kyb/.env`. The key must have Responses API access to the four selected routes. Live AI and **Run a test** use billable inference.
 
-```sh
-python -m kyb.evaluate
-python -m kyb.evaluate --all --model gpt-5.4 --reasoning low
-python -m kyb.evaluate --compare gpt-6-luna
-python -m kyb.evaluate --stage-model extraction=gpt-5.4-mini --cases CP-K103 CP-K116
-KYB_REASONING_CEDAR_GUARD=high python -m kyb.evaluate --model gpt-5.4-mini
-```
-
-Open the local workspace and choose **Before AI → Manual review walkthrough**. Submit the included sample and choose **Go to home** to see that payments are disabled. The merchant sees an estimated review time of 24 hours. [Local workspace](http://127.0.0.1:8512)
-
-Merchant Home shows the account's verification state, next setup action, seven- or 30-day payment activity, and recent operations. A new account has zero volume, transactions, and refunds. Verification events come from the current case history.
-
-In **Risk Operations → Before AI**, select **Larkspur Supply LLC**. The application and certificate both show **CS-74142**. Type that number and the submitted address, **12 Willow Junction, Portland, OR 97205**, then choose **Approve manually** to show a false approval. Return to the case and select **Reveal typography check** and **Search business registry** to show the altered digits and the genuine demo record, **CS-74124** at **21 Willow Junction**. To demonstrate the hold path, enter the registry values and choose **Keep in review** before recording any approval.
-
-**After AI** offers five use cases with a description in the picker. **Check a matching document** checks address agreement and document eligibility, **Flag conflicting registration** shows a policy hold, **Translate a Spanish document** shows original-language citations, **Look up a missing address** demonstrates gated web discovery on a fictional merchant, and **Check an expired document** tests expiry and document eligibility. Select **Edit business details** before submitting to change the four prefilled values. Select **View in Risk Operations** to see the source document, each agent’s findings, and the actual instructions sent to OpenAI. [Recording plan](docs/DEMO.md) · [Original slide notes](docs/SLIDES.md)
-
-Model calls use live OpenAI inference. After AI samples follow the same ingestion path as uploads. CedarLocate uses GPT-6 Luna with low reasoning and Responses API web search. [Final CedarLocate evaluation](docs/CEDARLOCATE.md) CedarResolve accepts an external address only when independently checked evidence binds it to the registered business. The Lab’s paid workflow sandbox uses labeled address fixtures by default.
+Choose the same **Use case** in **Before AI** and **After AI**. After either mode receives a document, **Submit same application and document** copies its original form values and document bytes into the other mode. Risk Operations collects the manual reviewer’s evidence. The live AI timeline shows actual findings, citations, uncertainty, skipped stages and CedarResolve’s local decision. Recorded smoke cases also offer step-by-step replay of the original receipts. The merchant dashboard opens simulated payments only after supported verification. [Local workspace](http://127.0.0.1:8512) · [Recording plan](docs/DEMO.md) · [Submission status](docs/READINESS.md)
 
 ## Architecture
 
@@ -75,7 +60,7 @@ Equivalent address standardization is the only automatic correction to the ficti
 
 Evaluation Lab shows a collapsible result section for each agent and the end-to-end workflow. Open **Underlying Measurements** for accuracy breakdowns, reliability counts, terminal timings, and estimated costs. Open **Request and Response Traces** for saved request inputs, prompts, schemas, and responses. [Recorded comparison matrices and selection decisions](docs/EVALUATION_RESULTS.md) · [CedarLens methods and results](docs/PHASE1.md) · [CedarGuard methods and results](docs/PHASE2.md)
 
-The original **six cases** were a subset of a **20-case** synthetic golden set. The current **29-file** corpus includes visually altered registration typography and unapproved, missing, and obscured issuing authorities. The fictional documents use issuer headings, field blocks, and attestations informed by official registration specimens. **Evaluation Lab → Sample documents** previews and downloads the PDF or image used in a run. The answer key stays in `golden.json` outside model requests. Source documents and provider fixtures are separate. These labels are synthetic, with no independent reviewer adjudication. [Hong Kong IRD specimen](https://www.ird.gov.hk/eng/pdf/brc_main.pdf)
+The original 29-file corpus and failed live smoke receipts remain available as historical evidence. The frozen seven-case validation v2 panel contains revised specimens and a separate answer key, including independent semantic agreement labels. **Evaluation Lab → Sample documents** displays the documents, sources and predeclared outcomes. [Versioned panel](data/evaluations/submission-validation-v2) · [Historical smoke receipts](data/evaluations/submission-smoke)
 
 | Agent | Accuracy target |
 |---|---|
@@ -83,14 +68,14 @@ The original **six cases** were a subset of a **20-case** synthetic golden set. 
 | Document eligibility | Compare the local policy result with the expected eligible, ineligible, or uncertain outcome. Score document type and issuing authority separately. The model matrix excludes this stage. |
 | CedarGuard | Balanced visual tampering detection accuracy across manipulated and unmanipulated documents. |
 | CedarLocate | Equal weight for correct address discovery and verified high-quality evidence. Both credit appropriate abstention. |
-| CedarMatch | v0.4 has a deterministic baseline and an offline routing audit. A paid comparison would measure match and mismatch recall with equal weight. [v0.4 evidence review](docs/CEDARMATCH_V04_REVIEW.md) |
+| CedarMatch | v0.4 weights match and mismatch recall equally. The completed development comparison covers 11 configurations. The holdout is blocked by evidence. [Development results](docs/CEDARMATCH_V04_RESULTS.md) |
 | CedarResolve | Compare the enforced deterministic disposition with the golden outcome. Track FAR and FRR on the end-to-end result. |
 
 **Final FAR** is false approvals divided by all gold non-approvals. **Final FRR** is false rejections or resubmissions divided by all gold approvals. Human review, additional evidence, and unavailable decisions are reported separately. For longer-term monitoring, independently adjudicate a representative sample of approvals and non-approvals, including reviewed cases. Preserve policy version, agent configurations, and the original and reviewer dispositions. Track counts and denominators by cohort, alongside review coverage. Synthetic results are calibration data.
 
 The pinned, bundled evaluation reports open in Evaluation Lab without an API key. Historical workflow runs are separately labeled. New workflow runs save under `runs/` and are shown as current only if their workflow fingerprint matches the build. [Submission evidence and live-test plan](docs/SUBMISSION.md)
 
-[Reconciled rankings and Astra plan](docs/EVALUATION_REVIEW.md)
+[Reconciled rankings and historical methodology](docs/EVALUATION_REVIEW.md)
 
 ### Evaluation retry policy
 

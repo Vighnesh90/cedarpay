@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from textwrap import dedent
 from typing import Literal
@@ -748,7 +748,8 @@ def run_stage(name, client, model, context, document=None, authorized_address=No
         from kyb.cedarlocate import run_lookup
 
         return run_lookup(client, model, authorized_address, effort=effort or reasoning_effort(name),
-                          cap=stage_output_cap(name, effort, max_output_tokens), exchange_runner=exchange_runner)
+                          cap=stage_output_cap(name, effort, max_output_tokens), exchange_runner=exchange_runner,
+                          verbatim_evidence=True)
     tool_definition = LOOKUP_TOOL if name == "address_verification" else ADDRESS_TOOL
     provider = provider or (directory_lookup if name == "address_verification" else address_provider)
     if name in {"identification", "classification", "decision"}:
@@ -920,7 +921,7 @@ def validation_input(policy, profile, extraction, doc, addr_result):
 
 
 def investigate(doc, profile, policy, models=None, client=None, provider=None, progress=None, efforts=None,
-                stage_runner=None):
+                stage_runner=None, on_finding=None):
     start = time.perf_counter()
     configured_models, configured_efforts = routing_settings()
     models, efforts = models or {}, efforts or {}
@@ -960,25 +961,40 @@ def investigate(doc, profile, policy, models=None, client=None, provider=None, p
         stages[stage] = result
         if progress:
             progress(stage)
+        if on_finding and stage not in VISUAL_STAGES:
+            on_finding(stage, result)
         return result.output
 
     try:
+        vision_results = {}
         with ThreadPoolExecutor(max_workers=2) as pool:
-            pending_extraction = pool.submit(vision, "extraction", extraction_context(doc))
-            pending_guard = pool.submit(vision, "cedar_guard", {})
-            extracted, extraction_timing = pending_extraction.result()
-            inspection, guard_timing = pending_guard.result()
+            pending = {pool.submit(vision, stage, context): stage
+                       for stage, context in (("extraction", extraction_context(doc)), ("cedar_guard", {}))}
+            for completed in as_completed(pending):
+                name = pending[completed]
+                item, timing = completed.result()
+                vision_results[name] = item, timing
+                if on_finding:
+                    on_finding(name, item)
+        extracted, extraction_timing = vision_results["extraction"]
+        inspection, guard_timing = vision_results["cedar_guard"]
         extraction = record("extraction", extracted)
         guard = record("cedar_guard", inspection)
-        record("identification", identify_document(policy, profile, doc, extraction))
+        identification = record("identification", identify_document(policy, profile, doc, extraction))
         risk = visual_tampering_risk(guard, doc.selected)
         address_stage = None
-        if address_lookup_eligible(policy, profile, doc, extraction, stages["identification"].output, guard):
+        if address_lookup_eligible(policy, profile, doc, extraction, identification, guard):
             context, query = address_lookup_input(policy, profile, extraction, doc)
             if query:
                 address_stage = invoke("address_verification", context, authorized_address=query, provider=provider)
                 record("address_verification", address_stage)
                 address_result = address_stage.tool_result
+        if address_stage is None and on_finding:
+            printed_address = next((item for item in extraction.fields if item.name == "address" and item.value),
+                                   None) if extraction else None
+            reason = "The document already supplies an address." if printed_address else (
+                "The safety checks did not establish an eligible document and sufficiently grounded identity.")
+            on_finding("address_verification", None, reason)
         if extraction is not None and risk == "LOW":
             context = validation_input(policy, profile, extraction, doc, address_stage)
             validation = run_hybrid(context, doc, policy_reference_date(policy),
@@ -986,6 +1002,8 @@ def investigate(doc, profile, policy, models=None, client=None, provider=None, p
             if address_stage and (routing := address_stage.tool_result.get("routing")):
                 validation.tool_result["address_discovery"] = routing
             record("validation", validation)
+        elif on_finding:
+            on_finding("validation", None, "Reconciliation requires available extraction and a clear visual check.")
         decision_started = time.perf_counter()
         outcome, reason = decision(policy, profile, doc, stages, address_result)
         fraud_check = "approved" if risk == "LOW" else "human_review"

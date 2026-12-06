@@ -2,6 +2,8 @@
 
 A local, read-only workspace for merchant support specialists investigating fictional refunds. It uses the OpenAI Responses API with hosted File Search and has no connection to a payment system or messaging service.
 
+**KYB submission** opens with `streamlit run kyb/app.py`. [Setup and verified status](kyb/docs/READINESS.md)
+
 ## Run locally
 
 Use Python 3.11 or later. Copy `.env.example` to `.env` and enter an API project key locally, or supply `OPENAI_API_KEY` through your environment. The project needs API billing/quota and access to the configured model. Keep the key out of recordings and messages.
@@ -43,7 +45,7 @@ The first command checks fixture integrity without an API call. The second exerc
 
 The report measures expected policy retrieval recall, exact policy selection, classification, escalation, evidence validity, uncertainty, and detectable claim or safety issues. Expected policy IDs live with the other grading labels. The lookup check is reported separately. Review the synthetic outputs for claims and recommendations the automatic checks may miss.
 
-The app displays [the latest live report](runs/eval_live.json) and [the offline fixture report](runs/eval_offline.json). These files are generated locally by the evaluation commands. `runs/investigations.jsonl` records timestamps, synthetic IDs, model, request IDs when available, tokens, latency, outcome and escalation. Logs omit prompts, model drafts, exception payloads and credentials. Live eval reports intentionally contain synthetic draft text for human review.
+The app displays the generated reports `runs/eval_live.json` and `runs/eval_offline.json`. These files are generated locally by the evaluation commands. `runs/investigations.jsonl` records timestamps, synthetic IDs, model, request IDs when available, tokens, latency, outcome and escalation. Logs omit prompts, model drafts, exception payloads and credentials. Live eval reports intentionally contain synthetic draft text for human review.
 
 The paired transparency panels show the serialized request, SDK arguments, selected provider response fields, original model text, parsed output, and application validation. Retrieval results and model-selected policies are shown separately. Authentication headers are excluded. The request uses `store=False` to disable storage of the response for later API retrieval. This setting does not govern the separately hosted policy files or vector store.
 

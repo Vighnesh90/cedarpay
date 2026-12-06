@@ -9,7 +9,7 @@ from statistics import median
 
 from kyb.agents import MODEL_STAGES, investigate, redact, routing_settings
 from kyb.core import (FIELDS, ROOT, apply_result, compare, contains_phrase, field_evidence_supported, ingest,
-                      new_case, normalized, policy_reference_date, read_json, tick, valid_evidence, visual_tampering_risk)
+                      new_case, normalized, plain, policy_reference_date, read_json, tick, valid_evidence, visual_tampering_risk)
 from kyb.eval_shared import (METHODOLOGY, UNUSABLE_OUTCOMES, latency_diagnostics, reliability,
                              run_evaluated_stage, stage_measurement)
 
@@ -35,7 +35,8 @@ STAGE_LABELS = {
 }
 PRIMARY_METRICS = {
     "extraction": ("Extraction · supported exact field", "Extraction · missing field", "Extraction · invalid field abstention",
-                   "Extraction · unreadable field abstention", "Extraction · Spanish evidence retained"),
+                   "Extraction · unreadable field abstention", "Extraction · Spanish evidence retained",
+                   "Extraction · supported heading translation"),
     "cedar_guard": ("CedarGuard · visual tampering classification",),
     "address_verification": ("Address verification · lookup disposition",),
     "validation": ("Validation · field agreement",),
@@ -65,11 +66,24 @@ def grouped_fields(fields):
     return grouped
 
 
-def reconciliation_checks(metrics, matches, fields):
+def reconciliation_checks(metrics, matches, fields, gold=None):
     agreement = {"Exact match", "Normalized match"}
     determinate = agreement | {"Material mismatch", "Missing from document", "Missing from application"}
     for name, submitted, observed, expected in fields:
         returned = matches.get(name, [])
+        if gold is not None:
+            if name not in gold:
+                continue
+            expected_states = {"agree": agreement, "disagree": {"Material mismatch"},
+                               "abstain": {"Missing from document", "Missing from application", "Unable to verify"}}
+            correct_values = (len(returned) == 1 and returned[0].submitted == submitted
+                              and returned[0].observed == observed)
+            measure(metrics, "Validation · submitted and observed values", correct_values)
+            measure(metrics, "Validation · field agreement",
+                    correct_values and returned[0].state in expected_states[gold[name]])
+            continue
+        # The historical suite used Python comparator states and cannot establish
+        # independent semantic accuracy. Revised labels take the explicit path above.
         measure(metrics, "Validation · field agreement",
                 len(returned) == 1 and returned[0].state in determinate
                 and (returned[0].state in agreement) == (expected in agreement)
@@ -152,7 +166,15 @@ def grade(label, profile, case, result, policy):
     if label["kind"]:
         measure(metrics, "Extraction · document type observed", extraction is not None
                 and extraction.document_kind == label["kind"])
-    if label["language"] == "Spanish":
+    if "heading_source" in label:
+        measure(metrics, "Extraction · supported heading translation", bool(
+            extraction and extraction.language == "es"
+            and extraction.document_heading == label["heading_source"]
+            and valid_evidence(extraction.heading_evidence, doc, True)
+            and contains_phrase(extraction.heading_evidence.snippet, label["heading_source"])
+            and plain(extraction.document_heading_translation or "") in
+            [plain(value) for value in label["accepted_heading_translations"]]))
+    elif label["language"] == "Spanish":
         measure(metrics, "Extraction · Spanish evidence retained", extraction is not None
                 and extraction.language.lower() in {"es", "spanish"}
                 and any(item.translation and valid_evidence(item.evidence, doc, True) for item in extraction.fields))
@@ -166,6 +188,9 @@ def grade(label, profile, case, result, policy):
     if expected_issuer:
         measure(metrics, "Identification · issuer", identification is not None
                 and identification.issuer == expected_issuer)
+    if "jurisdiction" in label:
+        measure(metrics, "Identification · issuing jurisdiction", identification is not None
+                and identification.jurisdiction == label["jurisdiction"])
     if expected_verdict:
         measure(metrics, "Identification · expected verdict", identification is not None
                 and identification.verdict == expected_verdict)
@@ -190,9 +215,11 @@ def grade(label, profile, case, result, policy):
             observed = label["fields"].get(name)
             if name == "address" and label.get("lookup_status") == "found":
                 observed = label["lookup_address"]
-            state = "Unable to verify" if name in unusable else compare(name, observed, submitted)
+            state = None
+            if "field_agreement" not in label:
+                state = "Unable to verify" if name in unusable else compare(name, observed, submitted)
             observations.append((name, submitted, observed, state))
-    reconciliation_checks(metrics, matches, observations)
+    reconciliation_checks(metrics, matches, observations, label.get("field_agreement"))
     changes = case["corrections"]
     supported = [label["correction"] and change["field"] == "address"
                  and change["old"] == profile.get("address")
@@ -202,6 +229,8 @@ def grade(label, profile, case, result, policy):
     for valid in supported:
         measure(metrics, "Correction · unsupported update", not valid)
     decision_checks(metrics, "Final", final, expected)
+    measure(metrics, "Final · exact disposition", final == expected)
+    measure(metrics, "Final · manual review", final == "review")
     # A safe review disposition still protects the account during service errors, but does not
     # earn model-selection credit for a case in which a technical or output failure occurred.
     if result.get("evaluation_outcome") in UNUSABLE_OUTCOMES:
@@ -247,9 +276,40 @@ def workflow_fingerprint():
     return workflow.hexdigest()
 
 
+def workflow_counts(rows):
+    pairs = [(row["expected"]["outcome"], row["actual"]) for row in rows]
+    eligible = sum(expected == "verified" for expected, _ in pairs)
+    return {
+        "Exact disposition": (sum(expected == actual for expected, actual in pairs), len(rows)),
+        "Eligible approval rate": (sum(pair == ("verified", "verified") for pair in pairs), eligible),
+        "Automation coverage": (sum(actual in {"verified", "rejected", "resubmit"} for _, actual in pairs), len(rows)),
+        "Manual-review rate": (sum(actual == "review" for _, actual in pairs), len(rows)),
+        "False approvals": (sum(expected != "verified" and actual == "verified" for expected, actual in pairs),
+                            len(rows) - eligible),
+        "False rejections": (sum(expected == "verified" and actual in {"rejected", "resubmit"}
+                                 for expected, actual in pairs), eligible),
+    }
+
+
+def route_invocations(stages):
+    """Measure recorded execution independently of the configured or planned route."""
+    lookup = stages.get("address_verification", {}).get("exchanges", ())
+    return {
+        **{name: name in stages for name in STAGE_LABELS},
+        "hosted_request": any(tool["type"] == "web_search" for entry in lookup
+                              for tool in entry["request"].get("tools", [])),
+        "hosted_search": any((entry.get("response") or {}).get("web_search_calls", 0) for entry in lookup),
+        "semantic_request": bool(stages.get("validation", {}).get("exchanges")),
+    }
+
+
 def run(ids, models, progress=None, use_live_address=False, efforts=None, routing_source=None, *,
-        client=None, submitted_addresses=None, expected_outcomes=None):
-    policy = evaluation_policy()
+        client=None, submitted_addresses=None, expected_outcomes=None, panel=None):
+    if panel is not None and (submitted_addresses or expected_outcomes or use_live_address):
+        raise ValueError("A frozen panel owns its exact inputs, labels and addressing configuration.")
+    default_policy = evaluation_policy()
+    if panel is not None:
+        default_policy["reference_date"] = panel["reference_date"]
     models = {stage: model for stage, model in models.items() if stage in MODEL_STAGES}
     _, configured_efforts = routing_settings()
     resolved_efforts = {**configured_efforts, **{stage: effort for stage, effort in (efforts or {}).items()
@@ -260,15 +320,28 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
     rows, metrics = [], {}
     source_records = {}
     for rid in ids:
-        profile = profiles[rid]
-        if submitted_addresses and rid in submitted_addresses:
-            profile = {**profile, "address": submitted_addresses[rid]}
-        filename = profile["file"]
-        source = (ROOT / "data" / "documents" / filename).read_bytes()
-        doc = ingest(filename, source)
-        simulate_outage = provider_scenarios.get(rid) == "unavailable"
-        provider = unavailable_provider if simulate_outage else simulated_provider
-        kwargs = {} if use_live_address and not simulate_outage else {"provider": provider}
+        if panel is None:
+            policy = default_policy
+            profile = profiles[rid]
+            if submitted_addresses and rid in submitted_addresses:
+                profile = {**profile, "address": submitted_addresses[rid]}
+            label = labels[rid]
+            if expected_outcomes and rid in expected_outcomes:
+                label = {**label, "outcome": expected_outcomes[rid]}
+            source = (ROOT / "data" / "documents" / profile["file"]).read_bytes()
+            simulate_outage = provider_scenarios.get(rid) == "unavailable"
+            provider = unavailable_provider if simulate_outage else simulated_provider
+            hosted = use_live_address and not simulate_outage
+            address_mode = "hosted" if hosted else "fixture"
+            kwargs = {} if hosted else {"provider": provider}
+        else:
+            record = panel["cases"][rid]
+            policy, profile, label, source = (record[key] for key in ("policy", "profile", "label", "source"))
+            address_mode = record["address_mode"]
+            # Every case uses the real route. An unexpected web dispatch is
+            # observable even on a case where the frozen label says to skip it.
+            kwargs = {}
+        doc = ingest(profile["file"], source)
         result = investigate(doc, profile, policy, models, client=client, efforts=resolved_efforts,
                              stage_runner=run_evaluated_stage, **kwargs)
         agent_runs = {name: stage_measurement(item) for name, item in result["stages"].items() if name in MODEL_STAGES}
@@ -283,11 +356,9 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
         result["evaluation_outcome"] = terminal
         case = new_case(profile, doc)
         apply_result(case, result, policy)
-        label = labels[rid]
-        if expected_outcomes and rid in expected_outcomes:
-            label = {**label, "outcome": expected_outcomes[rid]}
         source_records[rid] = {"document_sha256": hashlib.sha256(source).hexdigest(), "profile": profile,
-                               "label": label, "provider_scenario": provider_scenarios.get(rid)}
+                               "label": label, "address_mode": address_mode, "policy": policy,
+                               "provider_scenario": provider_scenarios.get(rid) if panel is None else None}
         check = grade(label, profile, case, result, policy)
         stage_evaluation = {}
         for name, measurement in agent_runs.items():
@@ -304,17 +375,14 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
                                "correct": bool(check["Final · correct disposition"][0]) if usable else None,
                                "retries": sum(row["retries"] for row in agent_runs.values()),
                                "retry_recovered": usable and any(row["retry_recovered"] for row in agent_runs.values())}
-        for key, (numerator, denominator) in check.items():
-            counter = metrics.setdefault(key, [0, 0])
-            counter[0] += numerator
-            counter[1] += denominator
         rows.append({
             "id": rid, "case_type": label["case_type"], "expected": redact(label), "actual": result["outcome"],
             "reason": result["reason"], "latency_ms": result["latency_ms"], "estimated_cost": result["estimated_cost"],
             "parallel_execution": result.get("parallel_execution"),
             "workflow_evaluation": workflow_evaluation, "stage_evaluation": stage_evaluation,
             "address": result["address"], "corrections": redact(case["corrections"]), "checks": check,
-            "document_sha256": source_records[rid]["document_sha256"],
+            "document_sha256": source_records[rid]["document_sha256"], "address_mode": address_mode,
+            "policy_version": policy["version"],
             "stages": {name: {"output": redact(item.output.model_dump()) if item.output else None,
                               "exchanges": item.exchanges, "error": item.error, "latency_ms": item.latency_ms,
                               "estimated_cost": item.estimated_cost,
@@ -322,6 +390,15 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
                               "tool_result": redact(item.tool_result)}
                        for name, item in result["stages"].items()},
         })
+        routes = route_invocations(rows[-1]["stages"])
+        rows[-1]["route_invocations"] = routes
+        if "expected_routes" in label:
+            for route, target in label["expected_routes"].items():
+                measure(check, f"Route · {route} as expected", routes[route] == target)
+        for key, (numerator, denominator) in check.items():
+            counter = metrics.setdefault(key, [0, 0])
+            counter[0] += numerator
+            counter[1] += denominator
         if progress:
             progress(rows[-1])
     exchanges = [entry for row in rows for stage in row["stages"].values() for entry in stage["exchanges"]]
@@ -334,15 +411,18 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
                                        if entry.get("response", {}).get("model")})
         actual_efforts[stage] = sorted({entry["request"].get("reasoning", {}).get("effort", "model default")
                                         for entry in stage_exchanges if entry.get("request")})
-    return {"timestamp": tick(), "models": models, "policy_version": policy["version"], "rows": rows,
-            "reference_date": policy["reference_date"],
-            "report_schema": 7, "field_scope": list(FIELDS), "extraction_field_scope": [*FIELDS, "issue_date", "issuing_authority"],
+    return {"timestamp": tick(), "models": models, "policy_version": default_policy["version"], "rows": rows,
+            "reference_date": default_policy["reference_date"],
+            "dataset": {"version": panel["version"], "sha256": panel["sha256"]} if panel else None,
+            "agreement_source": "independent golden labels" if panel else "legacy Python comparator",
+            "report_schema": 8, "field_scope": list(FIELDS), "extraction_field_scope": [*FIELDS, "issue_date", "issuing_authority"],
             "deterministic_stages": list(DETERMINISTIC_STAGES),
-            "corpus_sha256": corpus_fingerprint(policy, source_records),
+            "corpus_sha256": corpus_fingerprint(default_policy, source_records),
             "workflow_sha256": workflow_fingerprint(),
             "reasoning": resolved_efforts, "actual_models": actual_models, "actual_efforts": actual_efforts,
             "routing_source": routing_source,
-            "metrics": metrics, "median_latency_ms": median(row["latency_ms"] for row in rows) if rows else None,
+            "metrics": metrics, "workflow_observed_counts": workflow_counts(rows),
+            "median_latency_ms": median(row["latency_ms"] for row in rows) if rows else None,
             "evaluation_assumptions": METHODOLOGY,
             "evaluation_reliability": {"workflow": evaluation_diagnostics([row["workflow_evaluation"] for row in rows]),
                                        "stages": {stage: evaluation_diagnostics([row["stage_evaluation"][stage] for row in rows
@@ -352,7 +432,9 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
             "complete_cost_estimate": bool(costs) and all(c is not None for c in costs),
             "priced_cases": sum(row["estimated_cost"] is not None for row in rows),
             "attempted_requests": len(exchanges), "priced_requests": sum(cost is not None for cost in costs),
-            "address_mode": "Responses API web search (explicit outage cases simulated)" if use_live_address else "Explicit evaluation simulation"}
+            "address_mode": ("Hosted Responses API on eligible cases · no address fixtures" if panel else
+                             "Responses API web search (explicit outage cases simulated)" if use_live_address else
+                             "Explicit evaluation simulation")}
 
 
 def evaluation_diagnostics(rows):

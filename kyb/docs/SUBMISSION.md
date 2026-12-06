@@ -8,7 +8,8 @@ python -m unittest discover -s kyb/tests -v
 python -m streamlit run kyb/app.py
 ```
 
-The manual walkthrough, historical reports, and Evaluation Lab open without an API key. After AI submissions and the Lab's Run a test action make live requests when a key is configured. Use only fictional demo documents.
+The shared manual workflow, genuine recorded replay, historical reports and Evaluation Lab open without an API key.
+[Readiness, seven-case panel and proposed live budget](READINESS.md) After AI submissions and the Lab's Run a test action make live requests when a key is configured. Use only fictional demo documents.
 
 ## Configured routes and evidence
 
@@ -36,23 +37,10 @@ An independent bilingual reviewer should confirm accepted legal equivalents and 
 
 [Versioned source passages and reference labels](../data/phase1/translation_targets_v2.json) · [Frozen v1 headings and publisher URLs](../data/phase1/manifest.json)
 
-## Final live end-to-end smoke test
+## Historical end-to-end smoke v1
 
-Run the approved 11-case panel using:
-
-```sh
-python -m kyb.submission_smoke --output-dir runs/kyb-submission-live
-```
-
-The runner verifies the effective model and reasoning routes before dispatch and shares a USD 0.65 limit across the three panels. Reservations cover the output cap, a conservative input allowance and hosted-search usage. Usage receipts and a separate reserve for unpriced attempts drive the limit. Do not reuse the output directory or repeat a paid run without authorization.
-
-| Pass | Cases | Purpose |
-| --- | --- | --- |
-| Scored workflow | CP-K102, K103, K104, K111, K121, K123, K126, K129 | Eight golden synthetic cases, with explicit address fixtures. |
-| Hosted lookup | CP-K121, K122 | Verify dispatch if the live eligibility gate is reached. The fictional merchants should never be automatically verified on missing or unsupported public evidence. |
-| Semantic comparison | CP-K102 with the submitted address reordered to `Lantern Avenue 410, Portland, OR 97205` | Verify that a grounded ambiguity invokes CedarMatch and CedarResolve runs locally. |
-
-Final receipts are reported separately from historical results. Accuracy uses the eight scored cases. The hosted and semantic panels report route coverage and safe dispositions separately.
+The recorded smoke was archived at `0ccf37e` and remains in `85fe08e`. Keep these receipts as evidence of the original
+failures and use the v2 panel for future validation. [Validation v2](READINESS.md#p0--integrated-validation)
 
 ### Recorded outcomes
 
@@ -64,6 +52,8 @@ The 7 December 2026 SGT smoke used policy **US-KYB-2.1** and the selected routes
 | Two hosted-search cases | Both stopped at document eligibility. No web-search request was sent. | 9.677 s | USD 0.037629 |
 | One semantic case | Luna medium matched the reordered address. CedarResolve sent the case to review because document eligibility remained uncorroborated. | 12.094 s | USD 0.012321 |
 
-CedarLens returned unknown issuing jurisdiction or document-purpose uncertainty on several fictional specimens, including the two lookup candidates. The fictional issuer captions did not explicitly establish jurisdiction. CedarGuard flagged isolated typography in the benign Spanish sample, and it correctly sent the altered registration example to review under the new policy. The demo copy reflects the observed review behavior. The evidence gates remain in place. A new paid run with appropriately sourced specimens would be needed to validate an automatic-approval path and hosted-search dispatch end to end. Hosted search request and policy behavior remain covered offline and in the finalized independent development benchmark.
+CedarLens returned unknown issuing jurisdiction or document-purpose uncertainty on several fictional specimens, including the two lookup candidates. The fictional issuer captions did not explicitly establish jurisdiction. CedarGuard flagged isolated typography in the benign Spanish sample, and it correctly sent the altered registration example to review under the new policy. The archived replay shows the observed review. The seven revised specimens address these defects while retaining
+the production gates. Their online approval and hosted-search coverage remain unmeasured. The scoped test policy for the
+public-reference fixture is documented with the panel. [Validation v2 evidence](READINESS.md#p0--integrated-validation)
 
 [Scored receipts](../data/evaluations/submission-smoke/scored.json) · [Hosted receipts](../data/evaluations/submission-smoke/hosted.json) · [Semantic receipt](../data/evaluations/submission-smoke/semantic.json)

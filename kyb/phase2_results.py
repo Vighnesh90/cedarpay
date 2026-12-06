@@ -6,7 +6,7 @@ import streamlit as st
 from kyb.core import ROOT
 from kyb.eval_shared import latency_diagnostics, receipt_outcome, reliability
 from kyb.phase1_results import (MEASUREMENTS, RATE_COMPONENTS, RELIABILITY_COUNTS,
-                                RELIABILITY_MEASUREMENTS, benchmark_route_and_cost, compare_row, comparison_table, historical_comparison,
+                                RELIABILITY_MEASUREMENTS, benchmark_dataset_section, benchmark_route_and_cost, compare_row, comparison_table, historical_comparison,
                                 measurement_columns, recorded_outcome, recorded_traces, reliability_cells,
                                 reliability_columns, result_status, selected_model_section, sort_configurations, span)
 from kyb.scoring_methodology import render_scoring_methodology
@@ -111,6 +111,13 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
                          benchmark_help(report, "Equal average of manipulated and unmanipulated detection rates."))
+        benchmark_dataset_section(
+            report, configurations,
+            "Public receipt images with benchmark-created edits cover multiple manipulation types. High or "
+            "inconclusive findings require a reviewer. Localized text removal measures a narrower task.",
+            holdout_note="Reserved receipts were evaluated separately. Agent Details identifies the evaluated routes "
+                         "and reports the recorded detection and false-flag counts.",
+        )
         with st.expander("Underlying Measurements"):
             benchmark_route_and_cost(report, None, None)
             if configurations:
@@ -144,8 +151,8 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
                 st.markdown("**Earlier holdouts on the same reserved receipts**")
                 st.dataframe([{
                     "Model": c["model"], "Reasoning": c["reasoning"],
-                    "Manipulations detected": c["accuracy"]["manipulated"]["correct"],
-                    "Clean receipts cleared": c["accuracy"]["unmanipulated"]["correct"],
+                    "Manipulations detected": f'{c["accuracy"]["manipulated"]["correct"]}/{c["accuracy"]["manipulated"]["documents"]}',
+                    "Clean receipts cleared": f'{c["accuracy"]["unmanipulated"]["correct"]}/{c["accuracy"]["unmanipulated"]["documents"]}',
                 } for holdout in earlier_holdouts for c in [holdout["configuration"]]],
                     hide_index=True, width="stretch")
             if historical:

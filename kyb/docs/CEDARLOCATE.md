@@ -44,3 +44,11 @@ python -m kyb.cedarlocate_eval score \
   --registry kyb/data/evaluations/cedarlocate-v1/final/registry-evaluation.json \
   --out runs/kyb-cedarlocate/cedarlocate-offline-reproduction.json
 ~~~
+
+## Reserved holdout confirmation
+
+Run `python -m kyb.cedarlocate_eval prepare-holdout` offline. It verifies the reviewed development manifest and saved tool capability for **GPT-6 Luna Low**, the six disjoint case IDs, and the runtime registry hash. The runtime registry has no holdout location bindings. The completed development scoring and source judgments do not supply holdout accuracy.
+
+The predeclared four positive addresses and the chain’s ambiguity remain supported by the saved public references checked on 7 December 2026. The sixth case is synthetic, with an expected abstention. Have an independent reviewer confirm address and branch scope against the original pages before an approved live confirmation. [Elliott Bay Book Company](https://visitseattle.org/things-to-do/arts-culture/literary-lectures/book-smart/) · [Changing Hands Phoenix](https://changinghands.com/page/usedbooks) · [Books Are Magic Montague Street](https://www.pw.org/literary_places/books_are_magic_montague_street) · [Flyleaf Books](https://flyleafbooks.com/hours) · [Barnes & Noble branch finder](https://stores.barnesandnoble.com/)
+
+The existing benchmark runner supports a single approved holdout route. Use `run --split holdout` with the final development report and saved compatibility receipt under `kyb/data/evaluations/cedarlocate-v1/`. Pass the manifest and registry hashes printed by the offline plan and write to a new output path. Only merchant query fields enter the model request. After execution, use `score` to export unresolved citations to a blinded review packet. Have a reviewer independently record source quality and whether the retrieved text supports the correct physical location. Preserve the raw response, uncertainty, citations and original labels in the confirmation report. [Frozen manifest](../data/cedarlocate/golden_v1.json) · [Compatibility receipt](../data/evaluations/cedarlocate-v1/2026-12-07-approved-compatibility-v1.json) · [Final development ranking](../data/evaluations/cedarlocate-v1/final/scored.json)

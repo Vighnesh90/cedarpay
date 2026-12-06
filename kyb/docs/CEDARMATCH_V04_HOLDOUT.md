@@ -13,8 +13,15 @@ Resume confirmation only when the original cases have verifiable source document
 
 The development results remain valid for the small English-only, single-field panel with reference transcriptions. The reserved panel contains a bilingual fictional case. Since it could not be run, the results establish no bilingual holdout performance.
 
-## Integration handoff
+## Source follow-up and reproducibility
 
-The isolated Evaluation Lab branch `codex/cedarmatch-evaluation-lab` at `84ee553` contains the 11-configuration development leaderboard, the Python-only versus hybrid accuracy comparison, recovered legitimate matches, false accepts introduced, and a separate blocked holdout evidence panel. The submission branch at `025d16c` already includes the hybrid comparator from the evaluated implementation. Apply the Lab-only changes independently of production routing. The submission uses Luna Medium for eligible cases as a provisional route. Independent confirmation requires a valid holdout.
+The current submission branch includes the 11-configuration development leaderboard and the provisional Luna Medium route. The failed evidence audit remains unchanged. The five fictional cases are CM3-N03, CM3-N10, CM3-A09, CM3-A10 and CM3-A12. The approved manifest and repository contain excerpts for those cases and no bound source artifacts. An independent reviewer should approve any replacement evidence before running the original cases. A newly authored case belongs in a versioned panel if it cannot reproduce the original source-side evidence exactly.
 
-Reproduce the offline check with `python -m kyb.cedarmatch_audit --holdout`. [Machine-readable evidence audit](../data/evaluations/cedarmatch-v04/holdout-evidence-audit.json) · [Development results](CEDARMATCH_V04_RESULTS.md)
+For CM3-N11, the local snapshot matched the frozen hash. Page 1 visibly shows the full UK legal name and company number 13489193. The saved page has an empty text layer, so the application evidence gate still blocks it. Companies House separately corroborates the same name and number on its current register. An independently checked same-page OCR or a verified text-bearing version of the original source would need a new evidence hash and review. Keep the submitted value, gold label and prompt unchanged. [Companies House register](https://find-and-update.company-information.service.gov.uk/company/13489193)
+
+```sh
+python -m kyb.cedarmatch_audit --holdout
+python -m kyb.cedarmatch_audit --holdout --snapshot-dir path/to/frozen-source-snapshots
+```
+
+The first command works on a fresh checkout and reports any missing source. The second verifies each provided snapshot hash before testing the same grounding gate. [Archived machine-readable evidence audit](../data/evaluations/cedarmatch-v04/holdout-evidence-audit.json) · [Development results](CEDARMATCH_V04_RESULTS.md)

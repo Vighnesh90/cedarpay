@@ -70,4 +70,5 @@ def locate_report():
             "unknown_groups": sum(any(claim["quality"] == "UNKNOWN" for claim in group["claims"]) for group in groups),
         },
         "reserved_holdout_cases": sum(case["split"] == "holdout" for case in dataset["cases"]),
+        "development_cases": {case["id"]: case for case in dataset["cases"] if case["split"] == "development"},
     }

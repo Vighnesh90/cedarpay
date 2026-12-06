@@ -31,8 +31,9 @@ class SpendLimit(OpenAIError):
 class BudgetedResponses:
     """Reserve conservative estimated charges before concurrent requests can dispatch."""
 
-    def __init__(self, client):
+    def __init__(self, client, *, limit=BUDGET):
         self.client = client
+        self.limit = limit
         self.responses = self
         self.lock = Lock()
         self.priced = 0.0
@@ -66,7 +67,7 @@ class BudgetedResponses:
             "cached": 0, "output": request["max_output_tokens"],
         }) + tool_calls * SEARCH_PRICE
         with self.lock:
-            if self.blocked or self.priced + self.reserved + self.unknown + reserve > BUDGET:
+            if self.blocked or self.priced + self.reserved + self.unknown + reserve > self.limit:
                 self.withheld += 1
                 raise SpendLimit("Estimated maximum cost would exceed the approved limit.")
             self.reserved += reserve
@@ -93,7 +94,7 @@ class BudgetedResponses:
                     self.blocked |= actual > reserve
 
     def totals(self):
-        return {"limit_usd": BUDGET, "priced_usd": self.priced, "unknown_reserved_usd": self.unknown,
+        return {"limit_usd": self.limit, "priced_usd": self.priced, "unknown_reserved_usd": self.unknown,
                 "requests_dispatched": self.dispatched, "requests_withheld": self.withheld}
 
 

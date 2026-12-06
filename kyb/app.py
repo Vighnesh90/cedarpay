@@ -2,8 +2,9 @@
 import hashlib
 import json
 import os
-from datetime import date
+from datetime import date, datetime
 from statistics import median
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 
@@ -13,20 +14,26 @@ from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, STAGES
 from kyb.cedarmatch import HYBRID_CONTRACT
 from kyb.core import (OUTCOMES, ROOT, apply_result, ingest, mask, new_case, read_json,
                       record_event, review_case, reverse_corrections, valid_evidence)
-from kyb.evaluate import RUNS, run, save, workflow_fingerprint
-from kyb.eval_shared import RETRY_POLICY
+from kyb.demo_replay import recorded_result, validation_replay_cases
+from kyb.evaluate import RUNS, route_invocations, run, save, workflow_counts, workflow_fingerprint
+from kyb.eval_shared import RETRY_POLICY, percentile
 from kyb.impact import impact
-from kyb.manual_review import MANUAL_REVIEW_PROFILE, manual_demo_document, manual_review
+from kyb.manual_review import manual_review
 from kyb.merchant_dashboard import merchant_dashboard
 from kyb.phase1_results import (compare_row, comparison_table, historical_agent_results, phase1_results,
                                 recorded_traces, reliability_cells, reliability_columns, result_section,
                                 selected_model_section, sort_configurations)
 from kyb.phase2_results import guard_results
 from kyb.submission_results import load_report, locate_report, reconciled_report
+from kyb.scoring_methodology import render_scoring_methodology
+from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, panel_manifest
 
 POLICY = read_json("policies")
 PROFILES = {p["account_id"]: p for p in read_json("profiles")}
 ARCHIVED_EVALUATIONS = ROOT / "data" / "evaluations"
+REPOSITORY_FILES = "https://github.com/Vighnesh90/cedarpay/blob/codex/kyb-submission/kyb/data"
+HISTORICAL_GOLD = f"{REPOSITORY_FILES}/golden.json"
+PANEL_GOLD = f"{REPOSITORY_FILES}/evaluations/submission-validation-v2/golden.json"
 STAGE_NAMES = {
     "extraction": "CedarLens — Extraction, classification and translation",
     "identification": "Document eligibility",
@@ -40,17 +47,21 @@ STAGE_NAMES = {
     "integrity": "Integrity assessment",
     "matching": "Information matching",
 }
+VALIDATION_CASES = {case["id"]: case for case in panel_manifest()["cases"]}
+DEMO_PROFILES = {**PROFILES, **{rid: record["profile"] for rid, record in VALIDATION_CASES.items()
+                              if rid != PUBLIC_REFERENCE_CASE}}
 SCENARIOS = {
-    "Check a matching document": ("CP-K102", "The address differs only in abbreviation. Approval also requires corroborated document eligibility."),
-    "Flag conflicting registration": (
-        "CP-K104", "See how verification handles two conflicting registration numbers.",
-    ),
-    "Translate a Spanish document": ("CP-K103", "Read the Spanish evidence and compare all four details with the application."),
-    "Look up a missing address": ("CP-K121", "Search public sources for the missing address when the document and merchant pass initial checks."),
-    "Check an expired document": ("CP-K111", "Review the document’s expiry and whether it meets the source policy."),
+    "Check a matching document": ("CP-V201", "A complete fictional registration with four matching fields."),
+    "Translate a Spanish document": ("CP-V202", "Review the original Spanish evidence and its English translation."),
+    "Reconcile a reordered address": ("CP-V203", "Both addresses contain the same details in a different order."),
+    "Look up a missing address": ("CP-V205", "Try independent research for a fictional merchant with no corroborated address."),
+    "Inspect a suspicious registration": ("CP-V206", "The registration number has a visual alteration."),
+    "Check an expired document": ("CP-V207", "Review the labeled expiry on otherwise complete evidence."),
+    "Recorded smoke · Northstar Goods": ("CP-K102", "Original receipt: the issuer’s jurisdiction could not be corroborated."),
+    "Recorded smoke · Mar Azul Imports": ("CP-K103", "Original receipt: the visual check triggered review of Spanish evidence."),
+    "Recorded smoke · Opal Bike Works": ("CP-K126", "Original receipt: CedarGuard flagged possible alteration."),
 }
-MANUAL_SCENARIO = "Manual review walkthrough"
-MANUAL_ID = MANUAL_REVIEW_PROFILE["account_id"]
+REPLAY_CASES = {"CP-K102", "CP-K103", "CP-K126"}
 WORKFLOW_MODES = ("Before AI", "After AI")
 BUSINESS_FIELDS = {
     "legal_name": "Legal business name",
@@ -90,7 +101,8 @@ h1,h2,h3 {letter-spacing:-.035em;color:var(--cedar-ink);}
 
 
 def documents_path(profile):
-    return ROOT / "data" / "documents" / profile["file"]
+    directory = PANEL if profile["account_id"] in VALIDATION_CASES else ROOT / "data"
+    return directory / "documents" / profile["file"]
 
 
 def money(amount):
@@ -99,9 +111,10 @@ def money(amount):
 
 def saved_reports():
     reports = []
-    local_paths = sorted(RUNS.glob("*.json"))
+    local_paths = sorted([*RUNS.glob("*.json"), *RUNS.glob("*/submission-validation-v2.json")])
     archived_paths = sorted(ARCHIVED_EVALUATIONS.glob("registry-layout-*.json"))
     archived_paths.extend(sorted((ARCHIVED_EVALUATIONS / "submission-smoke").glob("*.json")))
+    archived_paths.extend(sorted(PANEL.glob("live-*.json")))
     seen = set()
     for path in [*local_paths, *archived_paths]:
         try:
@@ -118,7 +131,7 @@ def saved_reports():
 
 def document_digests():
     return {rid: hashlib.sha256(documents_path(profile).read_bytes()).hexdigest()
-            for rid, profile in PROFILES.items()}
+            for rid, profile in {**PROFILES, **{rid: case["profile"] for rid, case in VALIDATION_CASES.items()}}.items()}
 
 
 def report_matches_documents(report, digests):
@@ -142,11 +155,12 @@ def open_review(rid, mode):
 def merchant_status(case, mode):
     outcome = case["outcome"]
     result = case["decision"]
-    if outcome in {"verified", "human_verified"}:
+    if case.get("replay"):
+        st.info(f"Recorded disposition · {outcome_label(outcome)}. This replay leaves payments disabled.")
+    elif outcome in {"verified", "human_verified"}:
         st.success("Your business is verified.")
-    elif mode == "Before AI":
-        st.info("We’re reviewing your business details. This usually takes about 24 hours. "
-                "You can check Home for an update.")
+    elif mode == "Before AI" and outcome == "pending":
+        st.info("Risk Operations will review your application and document.")
     elif outcome == "error":
         st.error("Verification is temporarily unavailable. Risk Operations can review your submission.")
     elif outcome in {"resubmit", "more_evidence"}:
@@ -210,7 +224,7 @@ def business_summary(current, edit_key=None):
                         st.rerun()
 
 
-def submit_evidence(profile, case, rid, mode, pages):
+def submit_evidence(profile, case, rid, mode, pages, *, replay):
     st.subheader("Verify your business")
     st.markdown(f'**{profile["requirement"]}**')
     if case:
@@ -223,30 +237,56 @@ def submit_evidence(profile, case, rid, mode, pages):
              "registered address, and expiry date.")
     st.caption("Fictional documents only. PDF, PNG or JPEG, up to 12 MB.")
     uploaded = st.file_uploader("Document", type=["pdf", "png", "jpg", "jpeg"], key=f"upload-{rid}-{mode}")
+    other_mode = WORKFLOW_MODES[0] if mode == WORKFLOW_MODES[1] else WORKFLOW_MODES[1]
+    other_case = st.session_state.cases.get((rid, other_mode))
+    if replay:
+        st.caption("Replay uses the exact original submission and saved provider receipts. No API request is made.")
     first, second = st.columns(2)
     submit_upload = first.button("Submit uploaded document", disabled=uploaded is None, type="primary")
     submit_seed = second.button("Submit included sample", key=f"sample-{rid}-{mode}")
-    if not (submit_upload or submit_seed):
+    submit_same = False
+    if other_case:
+        submit_same = st.button("Submit same application and document", key=f"same-{rid}-{mode}")
+        st.caption(f"Copies the original submission from {other_mode}, including any application edits.")
+    if not (submit_upload or submit_seed or submit_same):
         return
     try:
-        if submit_upload:
+        if submit_same:
+            profile = other_case["submitted_profile"]
+            doc = other_case["document"]
+        elif submit_upload:
             doc = ingest(uploaded.name, uploaded.getvalue())
-        elif rid == MANUAL_ID:
-            doc = manual_demo_document()
         else:
             doc = ingest(profile["file"], documents_path(profile).read_bytes())
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         st.error(str(exc))
         return
     submitted = new_case(profile, doc)
+    submitted["submitted_profile"] = profile.copy()
     submitted["history"][-1]["action"] += f" · {doc.name}"
-    if mode == "After AI":
-        with st.status("Investigating the document", expanded=True) as status:
-            def progress(name):
-                st.write(f"{STAGE_NAMES[name]} completed")
-            result = investigate(submitted["document"], submitted["profile"], POLICY, progress=progress)
+    if replay:
+        result = recorded_result(profile, doc, DEMO_PROFILES[rid])
+        if result is None:
+            st.warning("Replay requires the exact original application values and document. Use Live AI for a changed submission.")
+            return
+        submitted.update(decision=result, outcome=result["outcome"], replay=True)
+        record_event(submitted, "Recorded replay", result["reason"])
+    elif mode == "After AI":
+        with st.status("Analyzing the submitted evidence", expanded=True) as status:
+            slots = {name: st.empty() for name in STAGES}
+
+            def show_finding(name, item, skip_reason=None):
+                with slots[name].container():
+                    if item is None:
+                        st.caption(f"{STAGE_NAMES[name]} · Skipped. {skip_reason}")
+                    else:
+                        with st.expander(finding_headline(name, item), expanded=True):
+                            stage_display(name, item)
+
+            result = investigate(doc, submitted["profile"], POLICY, on_finding=show_finding)
             apply_result(submitted, result, POLICY)
-            status.update(label="Verification analysis completed", state="complete")
+            status.update(label=outcome_label(result["outcome"]),
+                          state="error" if result["outcome"] == "error" else "complete")
     st.session_state.cases[(rid, mode)] = submitted
     pages[(rid, mode)] = REVIEW_AND_ACTIVATE
     st.session_state["risk_workflow"] = mode
@@ -261,7 +301,26 @@ def activation_review(case, rid, mode, pages):
 
     st.subheader("Review and activate")
     if case:
-        merchant_status(case, mode)
+        result = case["decision"]
+        if case.get("replay"):
+            st.caption(f"Recorded replay · {recorded_time(result['recorded_at']):%d %b %Y} SGT · {result['replay_source']}")
+            shown_key = f"replay-steps-{rid}"
+
+            def reveal_next():
+                st.session_state[shown_key] = st.session_state.get(shown_key, 0) + 1
+
+            shown = st.session_state.get(shown_key, 0)
+            if shown < len(STAGES):
+                st.button("Show next recorded finding", key=f"next-replay-{rid}", on_click=reveal_next)
+            if shown:
+                investigation_timeline(result, count=shown)
+            if shown == len(STAGES):
+                merchant_status(case, mode)
+        else:
+            merchant_status(case, mode)
+            if result:
+                with st.expander("Investigation timeline", expanded=True):
+                    investigation_timeline(result)
         st.button("View in Risk Operations", on_click=open_review, args=(rid, mode))
     else:
         st.info("Submit a business document to start verification.")
@@ -288,18 +347,17 @@ def merchant():
         mode = toggle.radio("Verification workflow", WORKFLOW_MODES, horizontal=True,
                             key="workflow", index=WORKFLOW_MODES.index(preferred))
         st.session_state["merchant_workflow"] = mode
-        if mode == "Before AI":
-            selection.markdown(f"**{MANUAL_SCENARIO}**")
-            selection.caption("See how a quick review can miss warning signs and approve the business.")
-            rid = MANUAL_ID
-        else:
-            options = list(SCENARIOS)
-            label = selection.selectbox("Use case", options, key="demo-scenario",
-                                        index=st.session_state.get("demo_scenario_index", 0))
-            st.session_state["demo_scenario_index"] = options.index(label)
-            rid, description = SCENARIOS[label]
-            selection.caption(description)
-    profile = MANUAL_REVIEW_PROFILE if rid == MANUAL_ID else PROFILES[rid]
+        options = list(SCENARIOS)
+        preferred_case = st.session_state.get("selected_demo_case", options[0])
+        label = selection.selectbox("Use case", options, index=options.index(preferred_case), key="demo-scenario")
+        st.session_state["selected_demo_case"] = label
+        rid, description = SCENARIOS[label]
+        selection.caption(description)
+        replay = False
+        if mode == "After AI" and (rid in REPLAY_CASES or rid in validation_replay_cases()):
+            replay = toggle.radio("Investigation source", ["Recorded replay", "Live AI"], horizontal=True,
+                                  key=f"investigation-{rid}", disabled=(rid, mode) in st.session_state.cases) == "Recorded replay"
+    profile = DEMO_PROFILES[rid]
     account = rid, mode
     st.session_state["merchant_account"] = account
     case = st.session_state.cases.get(account)
@@ -307,7 +365,7 @@ def merchant():
     step = pages.get(account, default)
     current = case["profile"] if case else {**profile, **st.session_state.get("business_drafts", {}).get(account, {})}
     outcome = case["outcome"] if case else "pending"
-    enabled = outcome in {"verified", "human_verified"}
+    enabled = outcome in {"verified", "human_verified"} and not case.get("replay")
     with header:
         st.title("Home" if step == DASHBOARD_HOME else "Accept payments", anchor=False)
         if step != DASHBOARD_HOME:
@@ -320,11 +378,11 @@ def merchant():
         onboarding_rail(step, pages, account)
     with form:
         if step == VERIFY_BUSINESS:
-            submit_evidence(current, case, rid, mode, pages)
+            submit_evidence(current, case, rid, mode, pages, replay=replay)
         else:
             activation_review(case, rid, mode, pages)
     with summary:
-        business_summary(current, edit_key=account if not case and rid != MANUAL_ID and step == VERIFY_BUSINESS else None)
+        business_summary(current, edit_key=account if not case and step == VERIFY_BUSINESS else None)
         if case and any(not change["reversed"] for change in case["corrections"]):
             st.caption("CedarPay standardized the address format using the submitted document.")
 
@@ -361,10 +419,11 @@ def stage_display(name, item):
     efforts = ", ".join(dict.fromkeys(exchange["request"].get("reasoning", {}).get("effort", "model default")
                                      for exchange in item.exchanges))
     if item.tool_result.get("execution") == "deterministic":
-        st.caption("Local policy rules · No OpenAI request")
+        st.caption(f"Local policy rules · {seconds(item.latency_ms)} s · No OpenAI request")
     else:
         st.caption(" · ".join(part for part in (
-            models or "No provider response", f"{efforts} reasoning" if efforts else "",
+            models or ("Local comparison · No model request" if name == "validation" and item.output
+                       else "No provider response"), f"{efforts} reasoning" if efforts else "",
             f"{item.latency_ms / 1000:.1f} s", money(item.estimated_cost),
         ) if part))
     if item.output is None:
@@ -374,7 +433,7 @@ def stage_display(name, item):
     if name in {"identification", "classification"}:
         issuer = out.issuer or "Authority unconfirmed"
         st.text(redact(f'{out.kind.replace("_", " ").title()} · {issuer}'))
-        st.text(redact(f'{out.verdict.title()} · {out.policy_id}'))
+        st.text(redact(f'{out.verdict.title()} · {out.policy_id} · Issuing jurisdiction {out.jurisdiction}'))
         if out.uncertainty:
             st.text(redact(out.uncertainty))
         if name == "identification" and item.tool_result:
@@ -424,6 +483,8 @@ def stage_display(name, item):
                        "Status": f.certainty, "Page": f.evidence.page if f.evidence else None,
                        **({"Translation": redact(f.translation)} if f.translation else {})}
                       for f in out.fields], hide_index=True, width="stretch")
+        if translation := getattr(out, "document_heading_translation", None):
+            st.text(redact(f"English heading: {translation}"))
         if out.translation_uncertainty:
             st.text(redact(out.translation_uncertainty))
     elif name == "address_verification":
@@ -431,6 +492,11 @@ def stage_display(name, item):
         if out.address:
             st.text(redact(out.address))
         st.text(redact(out.rationale))
+        if evidence := item.tool_result.get("evidence"):
+            st.dataframe([{"Source URL": row.get("url"), "Quality": row.get("quality"),
+                           "Support": row.get("support"), "Quoted evidence": redact(row.get("evidence")),
+                           "Consulted": row.get("consulted")}
+                          for row in evidence], hide_index=True)
     elif name == "decision":
         st.text(f"Verification outcome · {outcome_label(out.disposition)}")
         st.text(redact(out.rationale))
@@ -481,16 +547,52 @@ def document_preview(doc, key, width="stretch"):
 
 
 
+def finding_headline(name, item):
+    output = item.output
+    if not output:
+        finding = "Unavailable"
+    elif name == "extraction":
+        finding = "Classification uncertain" if getattr(output, "classification_uncertainty", None) else "Findings returned"
+    elif name == "cedar_guard":
+        finding = output.visual_tampering.risk_level.replace("_", " ").title()
+    elif name == "identification":
+        finding = output.verdict.title()
+    elif name == "address_verification":
+        finding = output.status.replace("_", " ").title()
+    elif name == "validation":
+        finding = item.tool_result.get("outcome", "Findings returned").title()
+    else:
+        finding = outcome_label(output.disposition)
+    return f"{STAGE_NAMES[name]} · {finding} · {seconds(item.latency_ms)} s"
+
+
+def investigation_timeline(result, *, count=None):
+    stages = result["stages"]
+    timing = (result.get("parallel_execution") or {}).get("stages", {})
+    visual = sorted(STAGES[:2], key=lambda name: timing.get(name, {}).get("finished_ms", 0))
+    ordered = [*visual, *STAGES[2:]]
+    st.caption(f"End-to-end time {seconds(result['latency_ms'])} s · Estimated provider cost {money(result['estimated_cost'])}")
+    if not stages:
+        st.write(result["reason"])
+        return
+    for name in ordered[:count]:
+        item = stages.get(name)
+        if not item:
+            reason = "The earlier checks did not support this step."
+            if name == "address_verification":
+                extraction = stages.get("extraction")
+                if extraction and extraction.output and any(field.name == "address" and field.value
+                                                             for field in extraction.output.fields):
+                    reason = "The document supplies an address."
+            st.caption(f"{STAGE_NAMES[name]} · Skipped. {reason}")
+            continue
+        with st.expander(finding_headline(name, item), expanded=name == "decision"):
+            stage_display(name, item)
+
+
 def record_manual_submission(case, review, outcome):
-    note = (f'Reviewer entered registration {review["recorded_registration_number"]} and '
-            f'address {review["recorded_address"]}.')
-    if review["omitted_checks"]:
-        note += " Skipped " + ", ".join(review["omitted_checks"]).lower() + "."
-    review_case(case, outcome, note)
+    review_case(case, outcome, f"{review['reason']} Visual finding: {review['visual_evidence']}")
     case["manual_review"] = review
-    if outcome == "human_verified":
-        st.session_state["onboarding_pages"][(MANUAL_ID, "Before AI")] = DASHBOARD_HOME
-        st.session_state["manual_review_completed"] = True
 
 
 def workbench():
@@ -511,11 +613,8 @@ def workbench():
                        format_func=lambda account: available[account]["profile"]["legal_name"])
     case = available[rid]
     if mode == "Before AI":
-        manual_review(
-            case, preview=document_preview,
-            approve=lambda review: record_manual_submission(case, review, "human_verified"),
-            refer=lambda review: record_manual_submission(case, review, "review"),
-        )
+        manual_review(case, POLICY, document_preview,
+                      lambda review, outcome: record_manual_submission(case, review, outcome))
         return
     result = case["decision"]
     doc = case["document"]
@@ -531,49 +630,35 @@ def workbench():
                 st.caption(f'Original automated disposition · {outcome_label(result["outcome"])}')
             st.write(result["reason"])
             st.caption(f'{result["latency_ms"] / 1000:.1f} s end to end · {money(result["estimated_cost"])}')
-            complete = sum(stage.output is not None for stage in result["stages"].values())
-            lookup_ran = "address_verification" in result["stages"]
-            expected = len(STAGES) if lookup_ran else len(STAGES) - 1
-            st.progress(min(complete / expected, 1.0), text=f"{complete}/{expected} structured findings available")
-            if not lookup_ran:
-                st.caption("Address lookup skipped. A complete document, missing required address, and supported business identity are required.")
-            for name in STAGES:
-                if name not in result["stages"]:
-                    continue
-                with st.expander(STAGE_NAMES[name], expanded=name in {"identification", "classification", "validation", "matching", "decision"}):
-                    stage_display(name, result["stages"][name])
+            if case.get("replay"):
+                st.info(f"Recorded replay · {result['replay_source']}. This case is read-only.")
+            investigation_timeline(result)
             request_details(result["stages"])
             with st.expander("What information was received from OpenAI?"):
                 for name, item in result["stages"].items():
                     if item.exchanges:
                         st.markdown(f"**{STAGE_NAMES[name]}**")
                         st.json([exchange.get("response") for exchange in item.exchanges], expanded=False)
-        st.subheader("Human review & audit")
-        if case["outcome"] == "verified" and case["audit"] == "Not selected":
-            if st.button("Select this decision for demo audit"):
-                case["audit"] = "Selected for audit"
-                record_event(case, "Risk Operations", "Selected for audit by explicit demo action.")
-                st.rerun()
-        if case["outcome"] in {"review", "more_evidence", "error", "resubmit", "rejected"} or case["audit"] == "Selected for audit":
-            with st.form(f"human-{rid}"):
-                outcome = st.selectbox("Disposition", ["review", "resubmit", "human_verified"],
-                                       format_func=OUTCOMES.get)
-                rationale = st.text_input("Reviewer rationale", max_chars=350)
-                submitted = st.form_submit_button("Record reviewer decision")
-                if submitted:
-                    try:
-                        review_case(case, outcome, rationale)
-                    except ValueError as exc:
-                        st.warning(str(exc))
-                    else:
-                        st.rerun()
-        if case["corrections"]:
-            st.dataframe(case["corrections"], hide_index=True, width="stretch")
-            if any(not item["reversed"] for item in case["corrections"]) and st.button("Reverse standardization"):
-                reverse_corrections(case)
-                case["outcome"] = "review"
-                record_event(case, "Risk Operations", "Returned to review after record restoration.")
-                st.rerun()
+        if not case.get("replay"):
+            st.subheader("Human review & audit")
+            if case["outcome"] == "verified" and case["audit"] == "Not selected":
+                if st.button("Select this decision for demo audit"):
+                    case["audit"] = "Selected for audit"
+                    case.pop("manual_review", None)
+                    record_event(case, "Risk Operations", "Selected for audit by explicit demo action.")
+                    st.rerun()
+            if case["outcome"] in {"review", "more_evidence", "error", "resubmit", "rejected"} or case["audit"] == "Selected for audit":
+                manual_review(case, POLICY, document_preview,
+                              lambda review, outcome: record_manual_submission(case, review, outcome),
+                              show_source=False, key_prefix="assisted-review")
+            if case["corrections"]:
+                st.dataframe(case["corrections"], hide_index=True, width="stretch")
+                if any(not item["reversed"] for item in case["corrections"]) and st.button("Reverse standardization"):
+                    reverse_corrections(case)
+                    case["outcome"] = "review"
+                    case.pop("manual_review", None)
+                    record_event(case, "Risk Operations", "Returned to review after record restoration.")
+                    st.rerun()
         st.subheader("Action history")
         st.dataframe(case["history"], hide_index=True, width="stretch")
     with right:
@@ -626,27 +711,49 @@ def stage_run_rows(report):
         }
 
 
-RESULT_METRICS = {
-    "Expected outcomes matched": (
-        "Final · correct disposition",
-        "A case matches when the final decision is the same as the expected decision.",
-    ),
-    "Incorrect approvals": (
-        "Final · false acceptance",
-        "Approvals among cases expected to stay unverified.",
-    ),
-    "Incorrect rejections": (
-        "Final · false rejection",
-        "Rejections or replacement requests among cases expected to be approved. Manual review is counted separately.",
-    ),
+WORKFLOW_METRICS = {
+    "Exact disposition": "Final decision equals the predeclared outcome.",
+    "Eligible approval rate": "Verified cases divided by all cases expected to be verified.",
+    "Automation coverage": "Verified, rejected or resubmission dispositions divided by all cases.",
+    "Manual-review rate": "Cases routed to a human divided by all cases. Requests for evidence are counted separately.",
+    "False approvals": "Verified cases among cases expected to remain unverified.",
+    "False rejections": "Rejection or resubmission among cases expected to verify. Human review is separate.",
 }
 
 
-def case_results(report, alternate):
+def rate_text(count, total):
+    return f"{count / total:.1%} ({count}/{total})" if total else "No eligible cases"
+
+
+def workflow_source(report):
+    if report.get("dataset"):
+        return f'{report["dataset"]["version"]} · {report["address_mode"]} · independent golden labels'
+    panel = (report.get("submission_smoke") or {}).get("panel")
+    if panel == "hosted":
+        return "Smoke v1 · hosted search configured. Actual tool invocation is reported below."
+    if panel == "semantic":
+        return "Smoke v1 · semantic route check on a fictional specimen"
+    if panel == "scored":
+        return "Smoke v1 · scored panel with fixture-backed address evidence"
+    return report.get("address_mode") or "Provider mode unavailable in this historical artifact"
+
+
+def workflow_route_table(rows):
+    attempts = [row.get("route_invocations") or route_invocations(row["stages"]) for row in rows]
+    routes = {"extraction": "CedarLens", "cedar_guard": "CedarGuard", "identification": "Document eligibility",
+              "address_verification": "CedarLocate stage", "hosted_request": "Hosted search request",
+              "hosted_search": "Hosted search tool receipt", "validation": "CedarMatch local comparison",
+              "semantic_request": "CedarMatch model request", "decision": "CedarResolve"}
+    st.dataframe([{"Route": label, "Invoked": f"{sum(item[key] for item in attempts)}/{len(rows)}",
+                   "Expected": f'{sum(row["expected"]["expected_routes"][key] for row in rows)}/{len(rows)}'
+                   if all(key in row["expected"].get("expected_routes", {}) for row in rows) else "—"}
+                  for key, label in routes.items()], hide_index=True)
+
+def case_results(report, alternate, key):
     ids = {row["id"]: row for row in report["rows"]}
     different = {row["id"]: row for row in alternate["rows"]} if alternate else {}
     filter_ = st.radio("Cases to show", ["All cases", "Outcome differences", "Review or more evidence"],
-                      horizontal=True, key="workflow-case-filter")
+                      horizontal=True, key=f"{key}-workflow-case-filter")
     if filter_ == "Outcome differences":
         ids = {rid: row for rid, row in ids.items()
                if row["actual"] != row["expected"]["outcome"]
@@ -659,13 +766,19 @@ def case_results(report, alternate):
         return
     st.dataframe([{"Case": rid, "Scenario": row["case_type"],
                    "Expected": outcome_label(row["expected"]["outcome"]), "Final outcome": outcome_label(row["actual"]),
+                   "Exact": row["actual"] == row["expected"]["outcome"],
+                   "Latency (s)": seconds(row["latency_ms"]), "Estimated cost": money(row["estimated_cost"]),
                    **({"Comparison outcome": outcome_label(different[rid]["actual"])} if alternate else {})}
                   for rid, row in ids.items()],
                  hide_index=True, width="stretch")
     rid = st.selectbox("Inspect a case", list(ids),
-                      format_func=lambda key: f'{key} · {ids[key]["case_type"]}', key="workflow-case")
+                      format_func=lambda key: f'{key} · {ids[key]["case_type"]}', key=f"{key}-workflow-case")
     row = ids[rid]
     st.caption(f'Expected outcome · {outcome_label(row["expected"]["outcome"])}')
+    if basis := row["expected"].get("label_basis"):
+        st.write(basis)
+        st.caption(f'Expected address route · {row["address_mode"].replace("_", " ").title()} · '
+                   f'{row["policy_version"]}')
     views = st.columns(2) if alternate else [st.container(border=True)]
     for view, selected_row, title in zip(views, (row, different.get(rid)), ("Selected run", "Comparison run")):
         with view:
@@ -682,11 +795,11 @@ def case_results(report, alternate):
                 st.caption(f'Agent recommendation · {outcome_label(verdict)}')
                 if recommendation.get("rationale"):
                     st.text(recommendation["rationale"])
-    if st.checkbox("Show stage evidence and reference labels", key="workflow-show-evidence"):
+    if st.checkbox("Show stage evidence and reference labels", key=f"{key}-workflow-show-evidence"):
         rules = report.get("deterministic_stages", [])
         stages = [name for name in STAGE_NAMES if name in report["models"] or name in rules]
         name = st.selectbox("Stage output", stages, index=stages.index("decision") if "decision" in stages else 0,
-                           format_func=lambda stage: STAGE_NAMES.get(stage, stage), key="workflow-agent")
+                           format_func=lambda stage: STAGE_NAMES.get(stage, stage), key=f"{key}-workflow-agent")
         if alternate:
             base, comparison = st.columns(2)
             with base:
@@ -699,11 +812,12 @@ def case_results(report, alternate):
         st.json(row["expected"], expanded=False)
 
 
-def workflow_run_label(report, setup):
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
+def recorded_time(timestamp):
+    return datetime.fromisoformat(timestamp).astimezone(ZoneInfo("Asia/Singapore"))
 
-    recorded = datetime.fromisoformat(report["timestamp"]).astimezone(ZoneInfo("Asia/Singapore"))
+
+def workflow_run_label(report, setup):
+    recorded = recorded_time(report["timestamp"])
     case_count = len(report["rows"])
     return f"{setup} · {case_count} {'sample' if case_count == 1 else 'samples'} · {recorded:%d %b %Y %H:%M:%S} SGT"
 
@@ -724,8 +838,10 @@ def workflow_methodology():
             "#### Accuracy\n"
             "Compare the enforced disposition with the golden decision for every workflow case. "
             "False acceptance uses expected non-approvals as the denominator. False rejection uses expected approvals. "
-            "Workflow evaluations use CedarPay synthetic golden cases. Check the address mode for each run. "
-            "[Golden case source](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)\n\n"
+            "Workflow v2 uses predeclared agreement labels independent of the Python comparator. "
+            "The exact policy outcome is counted even if a provider failed. Model task success separately "
+            "penalizes failed or unusable output. "
+            f"[Versioned answer key]({PANEL_GOLD}) · [Historical gold]({HISTORICAL_GOLD})\n\n"
             "#### Latency and cost\n"
             "Workflow timing covers parallel stages, conditional lookup, local policy, and any evaluation retries. "
             "Use terminal latency and the sum of priced model exchanges, including timed waits and billable retries. "
@@ -739,7 +855,7 @@ def workflow_methodology():
         )
 
 
-def workflow_runs(reports, digests, historical_matrix_report):
+def workflow_runs(reports, digests, historical_matrix_report, *, key="current"):
     if not reports:
         st.info("No results yet. Open Run a test to evaluate a sample document.")
         with st.expander("Underlying Measurements"):
@@ -754,8 +870,8 @@ def workflow_runs(reports, digests, historical_matrix_report):
 
     def setup_name(report):
         recorded = report["models"], report.get("reasoning", {})
-        if report.get("submission_smoke"):
-            return report["routing_label"]
+        if report.get("submission_smoke") or report.get("dataset"):
+            return report.get("routing_label") or report["dataset"]["version"]
         if recorded == configured:
             return "CedarPay setup"
         if recorded == baseline:
@@ -769,19 +885,18 @@ def workflow_runs(reports, digests, historical_matrix_report):
                and report_matches_documents(report, digests)]
     current.sort(key=lambda idx: (len(reports[idx]["rows"]), setup_name(reports[idx]) == "CedarPay setup"),
                  reverse=True)
-    matrix = st.container()
     summary = st.container()
     measurements = st.expander("Underlying Measurements")
     workflow_methodology()
     details = st.expander("Agent Details")
     with details:
         historical = [idx for idx in range(len(reports)) if idx not in current]
-        historical.sort(key=lambda idx: (len(reports[idx]["rows"]), setup_name(reports[idx]) == "CedarPay setup"),
-                        reverse=True)
-        show_all = bool(historical) and (not current or st.checkbox("Include previous revisions"))
-        choices = [*current, *historical] if show_all else current
+        show_all = bool(historical) and (
+            not current or reports[0].get("dataset") or st.checkbox("Include previous revisions", key=f"{key}-include-previous")
+        )
+        choices = [idx for idx in range(len(reports)) if idx in current or show_all]
         labels = {idx: workflow_run_label(reports[idx], setup_name(reports[idx])) for idx in choices}
-        picked = st.selectbox("Recorded run", choices, format_func=labels.__getitem__, key="workflow-run")
+        picked = st.selectbox("Recorded run", choices, format_func=labels.__getitem__, key=f"{key}-workflow-run")
         report = reports[picked]
         comparable = [idx for idx in choices if idx != picked and comparable_runs(report, reports[idx])]
         alternate = None
@@ -790,37 +905,43 @@ def workflow_runs(reports, digests, historical_matrix_report):
             suggested = next((i for i, idx in enumerate(comparable, start=1) if setup_name(reports[idx]) == preferred), 0)
             other = st.selectbox("Compare with", [None, *comparable], index=suggested,
                                  format_func=lambda idx: "No comparison" if idx is None else labels[idx],
-                                 key="workflow-comparison")
+                                 key=f"{key}-workflow-comparison")
             if other is not None:
                 alternate = reports[other]
     with summary:
         st.subheader(setup_name(report))
         st.caption(labels[picked].removeprefix(f"{setup_name(report)} · "))
+        st.caption(workflow_source(report))
         if picked not in current:
-            st.info("Historical run on fictional documents with simulated providers.")
-        for col, (label, (key, help_text)) in zip(st.columns(3), RESULT_METRICS.items()):
-            _, checks = report["metrics"].get(key, [0, 0])
-            help_text = (f'{help_text} Synthetic CedarPay golden cases · {len(report["rows"])} documents, '
-                         f'{checks} reference checks. [Answer key](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)')
-            col.metric(label, count_for(report, key).replace("/", " of "), help=help_text)
-        duration = seconds(report["median_latency_ms"])
-        timing = f"{duration:g} s per case (median)" if duration is not None else "Duration unavailable"
-        coverage = " in known charges with incomplete usage" if report.get("complete_cost_estimate") is False else ""
-        st.caption(f'{timing} · {money(report["total_estimated_cost"])} estimated model cost{coverage}')
-    with matrix:
-        st.dataframe([{
-            "Setup": setup_name(run),
-            **{label: count_for(run, key) for label, (key, _) in RESULT_METRICS.items()},
-            "Median time (s)": seconds(run["median_latency_ms"]),
-            "Model cost": money(run["total_estimated_cost"]),
-        } for run in (report, alternate) if run is not None], hide_index=True, width="stretch")
+            st.info("Historical workflow revision. These receipts describe the build that produced them.")
+        counts = workflow_counts(report["rows"])
+        for offset in (0, 3):
+            for col, label in zip(st.columns(3), list(counts)[offset:offset + 3]):
+                col.metric(label, rate_text(*counts[label]), help=WORKFLOW_METRICS[label])
+        times = [row["latency_ms"] / 1000 for row in report["rows"] if row.get("latency_ms") is not None]
+        if times:
+            st.caption(f"End-to-end latency · P50 {percentile(times, .5):.2f} s · P90 {percentile(times, .9):.2f} s")
+        priced = report.get("priced_requests")
+        attempts = report.get("attempted_requests")
+        coverage = f" · {priced}/{attempts} priced exchanges" if priced is not None else ""
+        st.caption(f'Estimated provider cost · {money(report["total_estimated_cost"])}{coverage}')
+        st.caption("Dispositions · " + " · ".join(f"{outcome_label(outcome)} {count}" for outcome, count in
+                   sorted({outcome: sum(row["actual"] == outcome for row in report["rows"])
+                           for outcome in {row["actual"] for row in report["rows"]}}.items())))
+        if alternate:
+            st.dataframe([{"Run": setup_name(item),
+                           **{label: rate_text(*count) for label, count in workflow_counts(item["rows"]).items()}}
+                          for item in (report, alternate)], hide_index=True)
     with details:
-        case_results(report, alternate)
+        case_results(report, alternate, key)
         if historical_matrix_report:
             with st.expander("Earlier decision model comparison"):
                 historical_agent_results("Historical decision recommendation", "decision",
                                          historical_matrix_report, details=False)
     with measurements:
+        st.markdown("**Route invocation coverage**")
+        workflow_route_table(report["rows"])
+        st.caption("A hosted tool receipt confirms execution. Invocation or a citation alone does not establish corroboration.")
         reliability = report.get("evaluation_reliability", {})
         if reliability:
             st.dataframe([
@@ -834,10 +955,10 @@ def workflow_runs(reports, digests, historical_matrix_report):
                                         for stage, values in reliability.get("stages", {}).items())]
             ], column_config=reliability_columns(
                 "Synthetic CedarPay golden cases. Correct usable responses divided by gradable responses. "
-                "[Golden case source](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)"
+                f"[Golden case source]({PANEL_GOLD if report.get('dataset') else HISTORICAL_GOLD})"
             ), hide_index=True, width="stretch")
         metrics = sorted(report["metrics"].keys() | alternate["metrics"].keys()) if alternate else report["metrics"]
-        golden = "[CedarPay synthetic golden cases](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)"
+        golden = f"[CedarPay golden cases]({PANEL_GOLD if report.get('dataset') else HISTORICAL_GOLD})"
         st.dataframe([{"Metric": name, "Selected run": count_for(report, name),
                        **({"Comparison run": count_for(alternate, name)} if alternate else {})}
                       for name in metrics],
@@ -859,9 +980,9 @@ def workflow_runs(reports, digests, historical_matrix_report):
         available = {"Selected run": report}
         if alternate:
             available["Comparison run"] = alternate
-        run = st.selectbox("Trace run", available, key="workflow-trace-run")
+        run = st.selectbox("Trace run", available, key=f"{key}-workflow-trace-run")
         cases = {row["id"]: row for row in available[run]["rows"]}
-        case = st.selectbox("Trace case", cases, key="workflow-trace-case")
+        case = st.selectbox("Trace case", cases, key=f"{key}-workflow-trace-case")
         if case:
             exchanges = {STAGE_NAMES.get(name, name): stage["exchanges"]
                          for name, stage in cases[case]["stages"].items() if stage.get("exchanges")}
@@ -962,7 +1083,8 @@ def sample_documents(labels):
     rid = st.selectbox("Sample document", options, index=options.index("CP-K126") if "CP-K126" in options else 0,
                        format_func=lambda key: f'{key} · {labels[key]["case_type"]}', key="sample-document")
     label = labels[rid]
-    profile = PROFILES[rid]
+    record = VALIDATION_CASES.get(rid)
+    profile = record["profile"] if record else PROFILES[rid]
     file = documents_path(profile)
     source = file.read_bytes()
     doc = ingest(file.name, source)
@@ -972,11 +1094,15 @@ def sample_documents(labels):
     with notes:
         st.subheader(label["case_type"])
         st.write(f'Expected outcome · {outcome_label(label["outcome"])}')
-        st.caption("Fictional sample used for live model evaluations.")
+        st.caption("Validation v2 · expected before inference" if record else "Historical synthetic corpus")
+        if record:
+            st.write(label["label_basis"])
+            for link in record.get("reference_sources", []):
+                st.markdown(f'[{link["basis"]}]({link["url"]})')
         st.download_button("Download source document", source, file_name=file.name,
                            mime="application/pdf" if file.suffix == ".pdf" else f"image/{file.suffix[1:]}")
     with st.expander("Golden cases and provenance"):
-        st.caption("Hand-authored synthetic reference labels. No expert adjudication or public benchmark results.")
+        st.caption("CedarPay synthetic reference labels. The v2 panel uses a public reference for its hosted positive control.")
         st.dataframe([{"Case": rid, "Scenario": item["case_type"], "Expected outcome": outcome_label(item["outcome"])}
                       for rid, item in labels.items()], hide_index=True, width="stretch")
 
@@ -1000,7 +1126,6 @@ def cedarmatch_lab(models, efforts):
         holdout = load_report("cedarmatch-v04/holdout-evidence-audit.json")
     except FileNotFoundError:
         holdout = None
-    status = "Development complete · holdout blocked by evidence" if holdout else "Development complete · holdout reserved"
     route = models["validation"], efforts["validation"]
     with selected_model_section(STAGE_NAMES["validation"], configurations, route):
         if recommendation:
@@ -1012,13 +1137,24 @@ def cedarmatch_lab(models, efforts):
                      f'{result["false_accepts"]} observed false accepts.')
         else:
             st.info("No configuration met the criteria for holdout selection.")
-        if holdout:
-            with st.expander("Holdout evidence audit"):
+        comparison_table([compare_row(config["model"], config["reasoning"], config["scores"], config["rank"])
+                          for config in sort_configurations(configurations)],
+                         "Balanced match and mismatch accuracy across the complete development workflow.")
+        with st.expander("Dataset, holdout and limitations"):
+            st.write(f'{report["dataset_version"]} · {report["development_cases"]} development cases · '
+                     f'{len(configurations)} configurations')
+            st.write("English-only, single-field comparisons use public registry material and controlled fictional sources. "
+                     "CedarMatch uses reference transcriptions in this benchmark. Real CedarLens extraction errors are outside its scope.")
+            st.caption(f'Configured route · {route[0]} · {route[1]} reasoning. Confirmation requires grounded holdout evidence.')
+            if holdout:
                 st.write(f'{holdout["evidence_passes"]}/{holdout["case_count"]} reserved cases passed source '
                          'validation. Luna Medium has no measured holdout accuracy or latency.')
                 st.caption(f'Holdout requests · {holdout["api_requests"]} · spend USD {holdout["api_cost_usd"]:.2f}')
                 st.dataframe([{"Case": row["case_id"], "Evidence blocker": row["evidence_gap"]}
                               for row in holdout["rows"]], hide_index=True, width="stretch")
+            else:
+                st.caption("The reserved holdout has no recorded result.")
+            st.markdown(f"[Source register and snapshots]({REPOSITORY_FILES}/evaluations/cedarmatch-v04/source-register.json)")
         with st.expander("Underlying Measurements"):
             known_cost = sum(config["known_cost_usd"] for config in configurations)
             unpriced = sum(config["unpriced_attempts"] for config in configurations)
@@ -1039,20 +1175,22 @@ def cedarmatch_lab(models, efforts):
                 "Unpriced attempts": config["unpriced_attempts"], "Timeouts": config["timeouts"],
                 "Retries": config["measurements"]["retries"], "Weighted score": config["scores"]["overall"],
             } for config in configurations], hide_index=True, width="stretch")
-        with st.expander("Scoring Methodology and Rationale"):
-            st.write("The composite weights workflow accuracy at 80%, latency at 10%, and cost at 10%. "
-                     "Holdout selection requires match recovery, zero observed false accepts, and usable answers "
-                     "for all expected mismatches routed to AI. Latency percentiles cover AI-eligible cases "
-                     "and include request retries.")
+        render_scoring_methodology(
+            "Accuracy averages match and mismatch correctness over the whole development workflow. "
+            "Holdout selection requires match recovery, zero observed false accepts, and usable answers for "
+            "all mismatches routed to AI. Timing and cost cover AI-eligible cases including retries.",
+            model_scope="This sweep measured Luna, Terra and Sol with API-compatible reasoning settings. "
+                        "Astra was outside the CedarMatch development protocol.\n\n",
+        )
         with st.expander("Agent Details"):
-            st.caption(status)
             config = st.selectbox("Evaluation configuration", range(len(configurations)),
                                   format_func=lambda i: f'{configurations[i]["model"]} · '
                                                         f'{configurations[i]["reasoning"]}',
                                   key="cedarmatch-development-config")
             selected = configurations[config]
             st.dataframe([{key: row.get(key) for key in (
-                "case_id", "field", "expected", "python", "route", "actual", "evaluation_outcome",
+                "case_id", "source_type", "source_id", "field", "expected", "python", "route", "actual",
+                "evaluation_outcome", "latency_ms", "known_cost_usd", "retries",
             )} for row in selected["rows"]], hide_index=True, width="stretch")
         with st.expander("Request and Response Traces"):
             contract = report["request_contract"]
@@ -1107,9 +1245,24 @@ def cedarlocate_lab(models, efforts):
              for config in configurations],
             "Equal average of address discovery and high-quality evidence accuracy.",
         )
+        with st.expander("Dataset, holdout and limitations"):
+            st.write(f'{development_results} recorded hosted-search development cases across {len(configurations)} configurations '
+                     f'({len(report["development_cases"])} distinct merchants).')
+            st.caption(f'{report["reserved_holdout_cases"]} reserved merchants. Source preflight is complete. '
+                       'Independent sign-off and hosted confirmation are pending.')
+            st.write("Public businesses, branch ambiguity and fictional negative controls. CedarLocate searches when "
+                     "an eligible document lacks a required address. Python verifies source support and identity. "
+                     "Unknown, conflicting or inconclusive evidence goes to manual review.")
+            st.write(f'Codex checked {review["groups"]} blinded evidence groups. {review["inconclusive_claims"]} claims '
+                     f'remained inconclusive, and {review["unknown_groups"]} groups retained unknown sources. '
+                     'Independent human adjudication is pending. Formatting and multi-branch ambiguity limit exact-match accuracy.')
+            st.markdown(f"[Dataset]({REPOSITORY_FILES}/cedarlocate/golden_v1.json) · "
+                        f"[Evidence audit]({REPOSITORY_FILES}/evaluations/cedarlocate-v1/final/source-audit.json)")
         with st.expander("Underlying Measurements"):
             spend = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
-            st.caption(f"Estimated development and compatibility spend · USD {spend:.2f}")
+            st.caption(f"Estimated development and compatibility spend · USD {spend:.2f} · "
+                       f'{report["unpriced_attempts"]} development attempts without pricing · '
+                       f'{failures} unusable response after retry')
             columns = {
                 "address_discovery": "Address discovery (50%)",
                 "high_quality_evidence": "High-quality evidence (50%)",
@@ -1123,37 +1276,45 @@ def cedarlocate_lab(models, efforts):
                     correct, total = counts["correct"], counts["checks"]
                     row[label] = f"{correct / total:.0%} ({correct}/{total})"
                 row.update({"P50 (s)": measured["p50_seconds"], "P90 (s)": measured["p90_seconds"],
-                            "Estimated US$ per case": measured["average_cost_usd"]})
+                            "Estimated US$ per case": measured["average_cost_usd"],
+                            "Priced cases": f'{measured["priced_documents"]}/{measured["attempted_documents"]}',
+                            "Retries": measured["retries"],
+                            "Unusable responses": sum(row["evaluation_outcome"] != "gradable" for row in config["rows"])})
                 rows.append(row)
             st.dataframe(rows, hide_index=True, width="stretch", column_config={
                 "P50 (s)": st.column_config.NumberColumn(format="%.2f"),
                 "P90 (s)": st.column_config.NumberColumn(format="%.2f"),
                 "Estimated US$ per case": st.column_config.NumberColumn(format="%.6f"),
             })
-        with st.expander("Scoring Methodology and Rationale"):
-            st.markdown(
-                "**Accuracy 80% · Latency 10% · Cost 10%**\n\n"
-                "| Metric | Weight within accuracy | How it is measured |\n"
-                "| --- | ---: | --- |\n"
-                "| Address discovery | 50% | Match the expected status and the normalized address when applicable. |\n"
-                "| High-quality evidence | 50% | Credit a correct address supported by verified evidence. |\n\n"
-                "Both components credit appropriate abstention. All attempted cases, including unusable responses, "
-                "count toward accuracy. Latency combines normalized P50 (75%) and P90 (25%). "
-                "Cost uses recorded token and search usage per attempt. Both latency and cost include retries."
-            )
+        render_scoring_methodology(
+            "| Metric | Weight within accuracy | How it is measured |\n"
+            "| --- | ---: | --- |\n"
+            "| Address discovery | 50% | Match the expected status and normalized address. |\n"
+            "| High-quality evidence | 50% | Support a correct address with verified evidence. |\n\n"
+            "Both components credit appropriate abstention and count unusable responses. Estimates include tool charges.",
+            model_scope="Luna Low led development and had the lowest P50, P90 and estimated cost per case. "
+                        "The compatibility check defined the tested Luna, Sol and Astra configurations.\n\n",
+        )
         with st.expander("Agent Details"):
-            st.caption(f'{development_results} development results across {len(configurations)} configurations. '
-                       f'{report["reserved_holdout_cases"]} holdout cases remain reserved.')
-            st.write("Luna Low led the development ranking and had the lowest P50, P90 and estimated cost per case.")
-            st.write("CedarLocate searches the public web when an eligible document lacks a required address. "
-                     "Python checks source quality, merchant identity and physical-address support. "
-                     "Unknown, conflicting or inconclusive evidence goes to manual review.")
-            st.write(f'Codex inspected public sources and applied deterministic checks to {review["groups"]} blinded '
-                     f'evidence groups. {review["inconclusive_claims"]} claims remained inconclusive and '
-                     f'{review["unknown_groups"]} groups retained unknown sources. The evaluation had no '
-                     'independent human adjudication or holdout validation.')
-            st.caption(f'{failures} development response remained unusable after retry. '
-                       'Material limitations include multi-branch ambiguity and exact-match sensitivity to formatting.')
+            pick = st.selectbox("Evaluation configuration", range(len(configurations)), key="cedarlocate-case-config",
+                                format_func=lambda i: f'{configurations[i]["model"]} · {configurations[i]["reasoning"]}')
+            rows = {row["case_id"]: row for row in configurations[pick]["rows"]}
+            definitions = report["development_cases"]
+            st.dataframe([{
+                "Case": rid, "Expected": definitions[rid]["expected_status"],
+                "Observed": (row["discovery"] or {}).get("status"),
+                "Correct address or abstention": bool(row["address_discovery_correct"]),
+                "Supported result": bool(row["high_quality_evidence_correct"]),
+                "Provider outcome": row["evaluation_outcome"], "Retries": row["retries"],
+                "Latency (s)": seconds(row["latency_ms"]), "Estimated cost": money(row["estimated_cost_usd"]),
+            } for rid, row in rows.items()], hide_index=True)
+            if rows:
+                rid = st.selectbox("Inspect evidence", rows, key="cedarlocate-case-evidence")
+                row = rows[rid]
+                st.caption(definitions[rid]["rationale"])
+                st.json({"reference_address": definitions[rid]["reference_address"], "result": row["discovery"],
+                         "retrieved_urls": row["retrieved_urls"], "adjudicated_evidence": row["graded_evidence"],
+                         "error": row["error"]}, expanded=False)
         recorded_traces(configurations, "cedarlocate")
 
 
@@ -1172,59 +1333,67 @@ def lab():
                       retrospective=load_report("cedarguard-text-removal/results.json"))
         cedarmatch_lab(models, efforts)
         cedarlocate_lab(models, efforts)
-        current = workflow_fingerprint()
+        fingerprint = workflow_fingerprint()
         all_reports = saved_reports()
-        reports = [report for report in all_reports if report.get("workflow_sha256") == current]
-        status = "Current workflow results" if reports else "Integrated workflow evaluation pending"
-        concerns = []
-        if reports:
-            latest = next((report for report in reports if (report.get("submission_smoke") or {}).get("panel") == "scored"), reports[0])
-            metrics = latest["metrics"]
-            for metric, label in (("Final · false acceptance", "false approvals"),
-                                  ("Final · false rejection", "false rejections")):
-                if count := metrics.get(metric, (0, 0))[0]:
-                    concerns.append(f"{count} {label}")
-            reliability = latest.get("evaluation_reliability", {}).get("workflow", {})
-            if failures := reliability.get("service_failures"):
-                concerns.append(f"{failures} service failure(s)")
+        current = [report for report in all_reports if report.get("workflow_sha256") == fingerprint
+                   and report_matches_documents(report, digests)]
+        validation = [report for report in all_reports if (report.get("dataset") or {}).get("version")
+                      == "submission-validation-v2"]
+        full_panel = next((report for report in validation if len(report["rows"]) == len(VALIDATION_CASES)), None)
+        follow_up = next((report for report in current if report.get("validation_scope") == "hosted_follow_up"), None)
+        earlier = [report for report in all_reports if report not in current]
+        smoke = {report["submission_smoke"]["panel"]: report for report in earlier if report.get("submission_smoke")}
+        latest = full_panel or next(iter(current), smoke.get("scored"))
         with result_section(STAGE_NAMES["decision"], status="Deterministic policy rules"):
-            st.write("CedarResolve makes the final verification decision from the evidence and policy checks. "
-                     "It uses Python rules and has no model score.")
-            if reports:
-                st.caption(f'{count_for(latest, "Final · correct disposition")} expected dispositions matched '
-                           "in the recorded workflow run.")
+            st.write("CedarResolve applies the final verification policy to the upstream evidence. "
+                     "It has no model score. Exact dispositions and reasons appear for each case.")
+            if latest:
+                st.caption(workflow_source(latest))
+                if latest in earlier:
+                    st.caption("Historical workflow revision")
                 st.dataframe([{
-                    "Case": row["id"],
-                    "Expected decision": outcome_label(row["expected"]["outcome"]),
-                    "Observed decision": outcome_label(row["actual"]),
-                    "Decision rationale": row["reason"],
+                    "Case": row["id"], "Expected decision": outcome_label(row["expected"]["outcome"]),
+                    "Observed decision": outcome_label(row["actual"]), "Decision rationale": row["reason"],
                 } for row in latest["rows"]], hide_index=True, width="stretch")
             else:
-                st.info("No verification decisions have been recorded for this build.")
-        concern = f"Scored workflow · {', '.join(concerns)}" if concerns else ""
-        with result_section("End-to-End Evaluation — Workflow outcomes", status=status, concern=concern):
-            previous = [report for report in all_reports if report.get("workflow_sha256") != current]
-            if not reports:
-                st.info("No end-to-end results are recorded for this build.")
-            if previous and st.checkbox("Show earlier workflow results"):
-                st.caption("Historical results used earlier code or routes and document/address fixtures.")
-                workflow_runs(previous, digests, historical)
-            elif reports:
-                smoke = {report["submission_smoke"]["panel"]: report for report in reports
-                         if report.get("submission_smoke")}
-                if smoke:
-                    st.caption("Accuracy uses the eight-case panel with explicit address fixtures. "
-                               "The hosted-search and semantic cases are separate smoke checks.")
-                hosted = smoke.get("hosted")
-                if hosted and all("address_verification" not in row["stages"] for row in hosted["rows"]):
-                    st.info("The two hosted-search cases stopped at document eligibility before any search request.")
-                semantic = smoke.get("semantic")
-                if semantic and semantic["rows"][0]["stages"].get("validation", {}).get("tool_result", {}).get("outcome") == "match":
-                    st.caption("In the semantic smoke case, CedarMatch matched the address. "
-                               f'CedarResolve disposition: {semantic["rows"][0]["actual"]}.')
-                workflow_runs(reports, digests, historical)
+                st.info("No workflow dispositions are available.")
+            if follow_up:
+                row = follow_up["rows"][0]
+                st.caption(f'Hosted follow-up · {row["id"]} · {outcome_label(row["actual"])}')
+                st.write(row["reason"])
+        status = ("Validation v2 and hosted follow-up recorded" if follow_up else
+                  "Validation v2 recorded · hosted follow-up pending" if full_panel else
+                  "Validation v2 prepared · awaiting live run")
+        with result_section("End-to-End Evaluation — Workflow outcomes", status=status):
+            if not full_panel:
+                st.info("The seven-case validation panel is frozen. Live outcomes, eligible approval, automation and "
+                        "hosted lookup coverage for this panel are pending the targeted run.")
+                st.caption("Sample documents contains the revised evidence and predeclared outcomes.")
+            if follow_up:
+                row = follow_up["rows"][0]
+                st.info(f'Current hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
+                        f'{seconds(row["latency_ms"])} s · {money(row["estimated_cost"])}')
+            ordered = ([full_panel] if full_panel else [])
+            ordered.extend(report for report in current if report is not full_panel)
+            if ordered:
+                workflow_runs(ordered, digests, historical)
+            historical_reports = [report for report in earlier if report is not full_panel]
+            if historical_reports and (not ordered or st.checkbox("Show historical smoke and older workflows",
+                                                                  key="previous-workflows")):
+                if len(smoke) == 3:
+                    recorded = [row for report in smoke.values() for row in report["rows"]]
+                    hits = workflow_counts(smoke["scored"]["rows"])["Exact disposition"]
+                    requests = sum(report["priced_requests"] for report in smoke.values())
+                    cost = sum(report["total_estimated_cost"] for report in smoke.values())
+                    latency = median(row["latency_ms"] for row in recorded) / 1000
+                    st.caption(f"Historical smoke v1 · {sum(row['actual'] == 'review' for row in recorded)}/{len(recorded)} "
+                               f"manual review · {hits[0]}/{hits[1]} exact on the scored panel · {latency:.2f} s median · "
+                               f"{money(cost)} across {requests} priced requests.")
+                workflow_runs([*([smoke["scored"]] if "scored" in smoke else []),
+                               *(report for report in historical_reports if report is not smoke.get("scored"))], digests, historical, key="historical")
     with samples:
-        sample_documents(labels)
+        revised = load_report("submission-validation-v2/golden.json")
+        sample_documents({**revised, **labels})
     with live:
         live_lab_controls(labels)
 
@@ -1235,10 +1404,6 @@ def main():
     st.html(CSS)
     if "cases" not in st.session_state:
         st.session_state.cases = {}
-    if st.session_state.pop("manual_review_completed", False):
-        st.session_state["workspace"] = "Merchant onboarding"
-        st.session_state["merchant_workflow"] = "Before AI"
-        st.session_state["workflow"] = "Before AI"
     with st.sidebar:
         st.header("CedarPay")
         st.caption("KYB Intelligence")
