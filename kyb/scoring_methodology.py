@@ -4,7 +4,7 @@ import streamlit as st
 
 
 def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
-    with st.expander("Scoring methodology and rationale"):
+    with st.expander("Scoring Methodology and Rationale"):
         st.markdown(
             "**Accuracy 80% · Latency 10% · Cost 10%**\n\n"
             "Accuracy comes first because incorrect document understanding can lead to incorrect KYB decisions. "

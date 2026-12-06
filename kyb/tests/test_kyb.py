@@ -690,25 +690,27 @@ class StreamlitFlow(unittest.TestCase):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
         app.radio(key="workspace").set_value("Evaluation lab").run()
         self.assertEqual([tab.label for tab in app.tabs], ["Results", "Sample documents", "Run a test"])
-        *agent_cards, workflow = app.tabs[0].children.values()
+        cards = list(app.tabs[0].children.values())
         names = ["CedarLens — Document understanding", "CedarGuard — Visual tampering detection",
-                 "CedarMatch — Information validation", "CedarLocate — Address verification"]
-        self.assertEqual(len(agent_cards), len(names))
-        for name, card in zip(names, agent_cards):
-            self.assertEqual(card.subheader[0].value, name)
+                 "CedarMatch — Merchant information validation", "CedarLocate — Independent address verification",
+                 "End-to-End Evaluation"]
+        self.assertEqual(len(cards), len(names))
+        for name, card in zip(names, cards):
+            self.assertTrue(card.label.startswith(f"**{name}"), card.label)
+            self.assertFalse(card.proto.expanded)
+            subsections = [child for child in card.children.values() if child.type == "expander"]
+            self.assertEqual([child.label for child in subsections], [
+                "Underlying Measurements", "Scoring Methodology and Rationale",
+                "Agent Details", "Request and Response Traces",
+            ])
+            self.assertTrue(all(not child.proto.expanded for child in subsections))
+        for card in cards[:4]:
             self.assertTrue(any(table.value.columns.tolist() == [
                 "Model", "Reasoning effort", "Accuracy score", "Latency score", "Cost score", "Overall score", "Rank"
             ] for table in card.dataframe))
-            underlying = next(box for box in card.expander if box.label == "Underlying Measurements")
-            self.assertFalse(underlying.proto.expanded)
-            self.assertTrue(any(box.label == "Scoring methodology and rationale" for box in card.expander))
-        self.assertEqual(workflow.subheader[0].value, "End-to-end workflow evaluation")
-        self.assertTrue(any("CedarResolve" in node.value for node in workflow.markdown))
         comparison_sections = [box.label for box in app.expander]
         self.assertNotIn("Full prompts and response schemas", comparison_sections)
         self.assertNotIn("Full API request, prompt and response schema", comparison_sections)
-        for card in agent_cards[:2]:
-            self.assertEqual([box.label for box in card.expander].count("Request and Response Traces"), 1)
         self.assertNotIn("Model stage to vary", [widget.label for widget in app.selectbox])
         specimen = app.selectbox(key="sample-document")
         self.assertEqual(len(specimen.options), len(PROFILES))

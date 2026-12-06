@@ -240,26 +240,47 @@ def phase1_measurements(report, configurations):
                  column_config=column_config, hide_index=True, width="stretch")
 
 
+def result_section(title, *, status, recommendation=None, concern=""):
+    """Use independent, native disclosures for each Evaluation Lab result."""
+    summary = [f"**{title}**"]
+    if recommendation:
+        model = recommendation["model"]
+        reasoning = recommendation.get("reasoning", recommendation.get("reasoning_effort"))
+        summary.append(f"{model} · {reasoning} reasoning" if reasoning else model)
+        score = recommendation.get("overall_score", recommendation.get("composite_score"))
+        if score is not None:
+            summary.append(f"{score:.2f}/100 overall")
+    summary.append(status)
+    if concern:
+        summary.append(concern)
+    return st.expander(" · ".join(summary), expanded=False)
+
+
+def result_status(report):
+    status = report.get("status")
+    if status in {"completed", "partial", "blocked"}:
+        return {"completed": "Evaluation complete", "partial": "Partial evaluation", "blocked": "Evaluation blocked"}[status]
+    if status and (status.endswith("running") or status == "starting"):
+        return "Evaluation in progress"
+    return "Evaluation results pending"
+
+
 def phase1_results(report, historical=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
-    with st.container(border=True):
-        st.subheader("CedarLens — Document understanding")
-        if recommendation := report.get("recommendation"):
-            score = recommendation["overall_score"]
-            result = f'**{recommendation["model"]}** · {recommendation["reasoning"]} reasoning · {score:.2f}/100 overall'
-            failures = recommendation.get("critical_failures")
-            if failures:
-                result += f" · {failures} critical failures require review before routing."
-            if report.get("ranking_status") != "comparable":
-                st.warning(f'Provisional historical leader · {result}. '
-                           'An authoritative ranking requires a full fixed-concurrency comparison.')
-            elif failures:
-                st.warning(result)
-            else:
-                st.markdown(result)
-        else:
-            st.markdown("A comparison is in progress." if configurations else "Evaluation results pending.")
+    recommendation = report.get("recommendation")
+    status = result_status(report)
+    concern = ""
+    if recommendation:
+        if report.get("ranking_status") != "comparable":
+            status += " / provisional leader"
+        if failures := recommendation.get("critical_failures"):
+            concern = f"{failures} critical failures · Review before routing"
+        holdout = (report.get("holdout") or {}).get("configuration") or {}
+        if failures := lens_reliability(holdout.get("rows", []))["service_failures"]:
+            concern = " · ".join(filter(None, (concern, f"{failures} holdout service failure(s)")))
+    with result_section("CedarLens — Document understanding", status=status,
+                        recommendation=recommendation, concern=concern):
         if detail := report.get("ranking_detail"):
             st.caption(detail)
         phase1_comparison(report, configurations)
@@ -269,7 +290,7 @@ def phase1_results(report, historical=None):
             else:
                 st.caption("Measurements appear after a live CedarLens run.")
         lens_scoring_methodology(report)
-        with st.expander("CedarLens details"):
+        with st.expander("Agent Details"):
             phase1_details(report, configurations)
             if historical:
                 with st.expander("Earlier extraction comparison"):
@@ -452,13 +473,18 @@ def case_details(configurations, holdout):
 
 
 def historical_agent_results(title, stage, report, details=True):
-    with st.container(border=details):
+    winner = (report or {}).get("winners", {}).get(stage)
+    if not details:
         st.subheader(title)
-        winner = (report or {}).get("winners", {}).get(stage)
         if winner:
             st.markdown(f'**{winner["model"]}** · {winner["reasoning_effort"]} reasoning · Historical leader')
-        else:
-            st.markdown("Evaluation results pending.")
+        historical_comparison(stage, report)
+        return
+    status = "Historical leader" if winner else "Evaluation results pending"
+    concern = ""
+    if winner and winner.get("service_failures"):
+        concern = f'{winner["service_failures"]} service failure(s)'
+    with result_section(title, status=status, recommendation=winner, concern=concern):
         historical_comparison(stage, report)
 
 
@@ -490,6 +516,8 @@ def historical_comparison(stage, report):
             st.caption("Historical measurements are unavailable.")
     if stage in scored_stages:
         downstream_methodology(stage, report)
+        with st.expander("Agent Details"):
+            st.write(historical_help(report, configs, metrics))
         trace_configurations = [
             {"model": config["model"], "reasoning": config["reasoning_effort"],
              "rows": [row for row in config.get("rows", []) if row.get("stage") == stage and not row.get("skipped")]}

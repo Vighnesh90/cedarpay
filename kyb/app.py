@@ -15,7 +15,7 @@ from kyb.evaluate import RUNS, run, save, workflow_fingerprint
 from kyb.impact import impact
 from kyb.manual_review import MANUAL_REVIEW_PROFILE, manual_demo_document, manual_review
 from kyb.merchant_dashboard import merchant_dashboard
-from kyb.phase1_results import (historical_agent_results, latest_report, phase1_results, reliability_cells,
+from kyb.phase1_results import (historical_agent_results, latest_report, phase1_results, reliability_cells, result_section,
                                 reliability_columns)
 from kyb.phase2_results import PHASE2_RUNS, guard_results
 
@@ -27,8 +27,8 @@ STAGE_NAMES = {
     "identification": "Document eligibility",
     "cedar_guard": "CedarGuard — Visual tampering detection",
     "fraud_quality": "Fraud and quality check",
-    "address_verification": "CedarLocate — Address verification",
-    "validation": "CedarMatch — Information validation",
+    "address_verification": "CedarLocate — Independent address verification",
+    "validation": "CedarMatch — Merchant information validation",
     "decision": "CedarResolve — Verification decision",
     "classification": "Classification",
     "quality": "Document quality",
@@ -706,9 +706,35 @@ def comparable_runs(report, alternate):
             and {row["id"] for row in report["rows"]} == {row["id"] for row in alternate["rows"]})
 
 
-def workflow_runs(reports, digests):
+def workflow_methodology():
+    with st.expander("Scoring Methodology and Rationale"):
+        st.markdown(
+            "#### Accuracy\n"
+            "Compare the enforced disposition with the golden decision for every workflow case. "
+            "False acceptance uses expected non-approvals as the denominator. False rejection uses expected approvals. "
+            "The recorded runs use CedarPay synthetic golden cases and simulated providers. "
+            "[Golden case source](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)\n\n"
+            "#### Latency and cost\n"
+            "Workflow timing covers parallel stages, conditional lookup, local policy, and any evaluation retries. "
+            "Use terminal latency and the sum of priced model exchanges, including timed waits and billable retries. "
+            "A run with missing usage has incomplete cost coverage.\n\n"
+            "#### Comparison and selection\n"
+            "Compare saved runs with matching case IDs, policy, report schema, corpus, workflow revision, "
+            "and provider mode. These workflow reports show measured outcomes, timings, and cost. "
+            "The agent matrices provide the 80/10/10 scores for isolated model selection."
+        )
+
+
+def workflow_runs(reports, digests, historical_matrix_report):
     if not reports:
         st.info("No results yet. Open Run a test to evaluate a sample document.")
+        with st.expander("Underlying Measurements"):
+            st.caption("Measurements appear after a recorded run.")
+        workflow_methodology()
+        with st.expander("Agent Details"):
+            st.caption("Case details appear after a recorded run.")
+        with st.expander("Request and Response Traces"):
+            st.caption("No workflow traces are recorded.")
         return
     configured, baseline = routing_settings(), baseline_settings()
 
@@ -727,8 +753,12 @@ def workflow_runs(reports, digests):
                and report_matches_documents(report, digests)]
     current.sort(key=lambda idx: (len(reports[idx]["rows"]), setup_name(reports[idx]) == "CedarPay setup"),
                  reverse=True)
+    matrix = st.container()
     summary = st.container()
-    with st.expander("Choose a run"):
+    measurements = st.expander("Underlying Measurements")
+    workflow_methodology()
+    details = st.expander("Agent Details")
+    with details:
         historical = [idx for idx in range(len(reports)) if idx not in current]
         historical.sort(key=lambda idx: (len(reports[idx]["rows"]), setup_name(reports[idx]) == "CedarPay setup"),
                         reverse=True)
@@ -761,16 +791,20 @@ def workflow_runs(reports, digests):
         timing = f"{duration:g} s per case (median)" if duration is not None else "Duration unavailable"
         coverage = " in known charges with incomplete usage" if report.get("complete_cost_estimate") is False else ""
         st.caption(f'{timing} · {money(report["total_estimated_cost"])} estimated model cost{coverage}')
-    if alternate:
+    with matrix:
         st.dataframe([{
             "Setup": setup_name(run),
             **{label: count_for(run, key) for label, (key, _) in RESULT_METRICS.items()},
             "Median time (s)": seconds(run["median_latency_ms"]),
             "Model cost": money(run["total_estimated_cost"]),
-        } for run in (report, alternate)], hide_index=True, width="stretch")
-    with st.expander("Explore case results"):
+        } for run in (report, alternate) if run is not None], hide_index=True, width="stretch")
+    with details:
         case_results(report, alternate)
-    with st.expander("Underlying Measurements"):
+        if historical_matrix_report:
+            with st.expander("Earlier decision model comparison"):
+                historical_agent_results("Historical decision recommendation", "decision",
+                                         historical_matrix_report, details=False)
+    with measurements:
         reliability = report.get("evaluation_reliability", {})
         if reliability:
             st.dataframe([
@@ -804,6 +838,21 @@ def workflow_runs(reports, digests):
             st.write("**Comparison stage performance**")
             st.dataframe(list(stage_run_rows(alternate)), hide_index=True, width="stretch")
         st.caption("Stage latency covers attempted stages. Average cost covers priced attempts.")
+
+    with st.expander("Request and Response Traces"):
+        available = {"Selected run": report}
+        if alternate:
+            available["Comparison run"] = alternate
+        run = st.selectbox("Trace run", available, key="workflow-trace-run")
+        cases = {row["id"]: row for row in available[run]["rows"]}
+        case = st.selectbox("Trace case", cases, key="workflow-trace-case")
+        if case:
+            exchanges = {STAGE_NAMES.get(name, name): stage["exchanges"]
+                         for name, stage in cases[case]["stages"].items() if stage.get("exchanges")}
+            if exchanges:
+                st.json(exchanges, expanded=False)
+            else:
+                st.caption("This case has no recorded API exchanges.")
 
 
 def count_for(report, name):
@@ -927,29 +976,22 @@ def lab():
         guard_results(latest_report(PHASE2_RUNS), historical)
         for stage in ("validation", "address_verification"):
             historical_agent_results(STAGE_NAMES[stage], stage, historical)
-        with st.container(border=True):
-            st.subheader("End-to-end workflow evaluation")
-            st.markdown("**CedarResolve** · Deterministic verification decision")
-            workflow_runs(saved_reports(), digests)
-            with st.expander("Scoring methodology and rationale"):
-                st.markdown(
-                    "#### Accuracy\n"
-                    "Compare the enforced disposition with the golden decision for every workflow case. "
-                    "False acceptance uses expected non-approvals as the denominator. False rejection uses expected approvals. "
-                    "The recorded runs use CedarPay synthetic golden cases and simulated providers. "
-                    "[Golden case source](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)\n\n"
-                    "#### Latency and cost\n"
-                    "Workflow timing covers parallel stages, conditional lookup, local policy, and any evaluation retries. "
-                    "Use terminal latency and the sum of priced model exchanges, including timed waits and billable retries. "
-                    "A run with missing usage has incomplete cost coverage.\n\n"
-                    "#### Comparison and selection\n"
-                    "Compare saved runs with matching case IDs, policy, report schema, corpus, workflow revision, "
-                    "and provider mode. These workflow reports show measured outcomes, timings, and cost. "
-                    "The agent matrices provide the 80/10/10 scores for isolated model selection."
-                )
-            if historical:
-                with st.expander("Earlier decision model comparison"):
-                    historical_agent_results("Historical decision recommendation", "decision", historical, details=False)
+        reports = saved_reports()
+        status = "Recorded workflow results" if reports else "Evaluation results pending"
+        concerns = []
+        if reports:
+            latest = reports[0]
+            metrics = latest["metrics"]
+            for metric, label in (("Final · false acceptance", "false approvals"),
+                                  ("Final · false rejection", "false rejections")):
+                if count := metrics.get(metric, (0, 0))[0]:
+                    concerns.append(f"{count} {label}")
+            reliability = latest.get("evaluation_reliability", {}).get("workflow", {})
+            if failures := reliability.get("service_failures"):
+                concerns.append(f"{failures} service failure(s)")
+        concern = f"Latest recorded run · {', '.join(concerns)}" if concerns else ""
+        with result_section("End-to-End Evaluation — Workflow outcomes", status=status, concern=concern):
+            workflow_runs(reports, digests, historical)
     with samples:
         sample_documents(labels)
     with live:
