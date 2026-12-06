@@ -1187,6 +1187,20 @@ def lab():
             reliability = latest.get("evaluation_reliability", {}).get("workflow", {})
             if failures := reliability.get("service_failures"):
                 concerns.append(f"{failures} service failure(s)")
+        with result_section(STAGE_NAMES["decision"], status="Deterministic policy rules"):
+            st.write("CedarResolve makes the final verification decision from the evidence and policy checks. "
+                     "It uses Python rules and has no model score.")
+            if reports:
+                st.caption(f'{count_for(latest, "Final · correct disposition")} expected dispositions matched '
+                           "in the recorded workflow run.")
+                st.dataframe([{
+                    "Case": row["id"],
+                    "Expected decision": outcome_label(row["expected"]["outcome"]),
+                    "Observed decision": outcome_label(row["actual"]),
+                    "Decision rationale": row["reason"],
+                } for row in latest["rows"]], hide_index=True, width="stretch")
+            else:
+                st.info("No verification decisions have been recorded for this build.")
         concern = f"Scored workflow · {', '.join(concerns)}" if concerns else ""
         with result_section("End-to-End Evaluation — Workflow outcomes", status=status, concern=concern):
             previous = [report for report in all_reports if report.get("workflow_sha256") != current]

@@ -790,7 +790,7 @@ class StreamlitFlow(unittest.TestCase):
         cards = list(app.tabs[0].children.values())
         names = ["CedarLens — Document understanding", "CedarGuard — Visual tampering detection",
                  "CedarMatch — Merchant information validation", "CedarLocate — Independent address verification",
-                 "End-to-End Evaluation"]
+                 "CedarResolve — Verification decision", "End-to-End Evaluation"]
         self.assertEqual(len(cards), len(names))
         for name, card in zip(names, cards):
             self.assertTrue(card.label.startswith(f"**{name}"), card.label)
@@ -824,8 +824,8 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual([box.label for box in locate.children.values() if box.type == "expander"], [
             "Underlying Measurements", "Scoring Methodology and Rationale", "Agent Details", "Request and Response Traces",
         ])
-        self.assertIn("Current workflow results", cards[4].label)
-        self.assertTrue(any("stopped at document eligibility" in item.value for item in cards[4].info))
+        self.assertIn("Current workflow results", cards[5].label)
+        self.assertTrue(any("stopped at document eligibility" in item.value for item in cards[5].info))
         self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in cards[2].markdown))
         guard_removal = next(box for box in cards[1].children.values() if box.type == "expander" and box.label == "Text-removal retrospective")
         self.assertEqual(len(guard_removal.dataframe[0].value), 16)
