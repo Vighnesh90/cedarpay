@@ -42,6 +42,6 @@ def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
             "| Luna | Evaluate lower-cost configurations. |\n"
             "| Terra | Evaluate the balance between capability and efficiency. |\n"
             "| Sol | Test whether higher capability justifies additional cost and latency. |\n"
-            "| Astra | Excluded to limit scope for this high-volume, repeatable workload. |\n\n"
+            "| Astra | Compare the five measured reasoning settings with the controlled sweep. |\n\n"
             "These are initial hypotheses. Final selection uses measured performance."
         )

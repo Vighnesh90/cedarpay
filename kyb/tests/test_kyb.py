@@ -805,8 +805,12 @@ class StreamlitFlow(unittest.TestCase):
                                     & (measurements["Reasoning effort"] == "max")].iloc[0]
             self.assertGreater(astra_max["Service failures"], 0)
         locate = cards[3]
-        self.assertIn("gpt-6-luna · low reasoning · 78.00/100 overall", locate.label)
-        self.assertIn("Independent holdout validation pending", locate.label)
+        for card, score, route in zip(cards[:4], ("85.56", "73.23", "97.22", "78.00"),
+                                     ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (Medium)",
+                                      "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
+            self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
+            self.assertFalse(any(child.type == "caption" for child in card.children.values()))
+        self.assertTrue(any("6 holdout cases remain reserved" in item.value for item in locate.caption))
         ranking, measurements = (table.value for table in locate.dataframe)
         self.assertEqual(len(ranking), 16)
         self.assertEqual(list(ranking["Rank"]), list(range(1, 17)))
@@ -817,7 +821,6 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual(measurements.iloc[0]["High-quality evidence (50%)"], "65% (13/20)")
         self.assertTrue(any("237 blinded" in item.value and "118 claims" in item.value
                             and "4 groups" in item.value for item in locate.markdown))
-        self.assertTrue(any("low reasoning · hosted web search" in item.value for item in locate.caption))
         self.assertEqual([box.label for box in locate.children.values() if box.type == "expander"], [
             "Underlying Measurements", "Scoring Methodology and Rationale", "Agent Details", "Request and Response Traces",
         ])

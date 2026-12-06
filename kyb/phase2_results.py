@@ -5,10 +5,10 @@ import streamlit as st
 
 from kyb.core import ROOT
 from kyb.eval_shared import latency_diagnostics, receipt_outcome, reliability
-from kyb.phase1_results import (MEASUREMENTS, MODEL_WEIGHTS, RATE_COMPONENTS, RELIABILITY_COUNTS,
+from kyb.phase1_results import (MEASUREMENTS, RATE_COMPONENTS, RELIABILITY_COUNTS,
                                 RELIABILITY_MEASUREMENTS, benchmark_route_and_cost, compare_row, comparison_table, historical_comparison,
                                 measurement_columns, recorded_outcome, recorded_traces, reliability_cells,
-                                reliability_columns, result_section, result_status, sort_configurations, span)
+                                reliability_columns, result_status, selected_model_section, sort_configurations, span)
 from kyb.scoring_methodology import render_scoring_methodology
 
 
@@ -107,17 +107,12 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
             status += " / provisional leader"
         if misses := recommendation.get("critical_failures"):
             concern = f"{misses} missed manipulations · Review before routing"
-    with result_section("CedarGuard — Visual tampering detection", status=status,
-                        recommendation=recommendation, concern=concern):
-        benchmark_route_and_cost(report, recommendation, route)
-        if detail := report.get("ranking_detail"):
-            st.caption(detail)
-            st.caption("Terra none and Sol medium are effectively tied. Suspicious or inconclusive findings go to manual review.")
-        st.caption(MODEL_WEIGHTS)
+    with selected_model_section("CedarGuard — Visual tampering detection", configurations, route):
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
                          benchmark_help(report, "Equal average of manipulated and unmanipulated detection rates."))
         with st.expander("Underlying Measurements"):
+            benchmark_route_and_cost(report, None, None)
             if configurations:
                 guard_measurements(report, configurations)
             else:
@@ -139,6 +134,11 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
                 } for item in rows], hide_index=True, width="stretch")
                 st.caption("Saved benchmark receipts and one analyst’s region adjudication. Zero new API calls.")
         with st.expander("Agent Details"):
+            st.caption(" · ".join(filter(None, (status, concern))))
+            benchmark_route_and_cost(report, recommendation, route, include_cost=False)
+            if detail := report.get("ranking_detail"):
+                st.caption(detail)
+                st.caption("Terra none and Sol medium are effectively tied. Suspicious or inconclusive findings go to manual review.")
             guard_evidence(report, configurations)
             if earlier_holdouts:
                 st.markdown("**Earlier holdouts on the same reserved receipts**")

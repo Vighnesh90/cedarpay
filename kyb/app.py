@@ -20,7 +20,7 @@ from kyb.manual_review import MANUAL_REVIEW_PROFILE, manual_demo_document, manua
 from kyb.merchant_dashboard import merchant_dashboard
 from kyb.phase1_results import (compare_row, comparison_table, historical_agent_results, phase1_results,
                                 recorded_traces, reliability_cells, reliability_columns, result_section,
-                                sort_configurations)
+                                selected_model_section, sort_configurations)
 from kyb.phase2_results import guard_results
 from kyb.submission_results import load_report, locate_report, reconciled_report
 
@@ -1001,14 +1001,8 @@ def cedarmatch_lab(models, efforts):
     except FileNotFoundError:
         holdout = None
     status = "Development complete · holdout blocked by evidence" if holdout else "Development complete · holdout reserved"
-    with result_section(STAGE_NAMES["validation"], status=status, recommendation=recommendation):
-        st.caption(f'Configured app route · {models["validation"]} · {efforts["validation"]} reasoning')
-        st.write(f'Python baseline · {baseline["correct"]}/{baseline["total"]} workflow cases correct and '
-                 f'{eligible["correct"]}/{eligible["total"]} AI-eligible cases correct. '
-                 f'{baseline["false_rejects"]} false rejections and {baseline["false_accepts"]} false accepts.')
-        known_cost = sum(config["known_cost_usd"] for config in configurations)
-        unpriced = sum(config["unpriced_attempts"] for config in configurations)
-        st.caption(f'Usage-based recorded spend · USD {known_cost:.5f} · {unpriced} attempts without pricing')
+    route = models["validation"], efforts["validation"]
+    with selected_model_section(STAGE_NAMES["validation"], configurations, route):
         if recommendation:
             result = recommendation["workflow"]
             st.write(f'Development accuracy · Python only {baseline["correct"]}/{baseline["total"]} '
@@ -1025,7 +1019,12 @@ def cedarmatch_lab(models, efforts):
                 st.caption(f'Holdout requests · {holdout["api_requests"]} · spend USD {holdout["api_cost_usd"]:.2f}')
                 st.dataframe([{"Case": row["case_id"], "Evidence blocker": row["evidence_gap"]}
                               for row in holdout["rows"]], hide_index=True, width="stretch")
-        with st.expander("Underlying Measurements", expanded=True):
+        with st.expander("Underlying Measurements"):
+            known_cost = sum(config["known_cost_usd"] for config in configurations)
+            unpriced = sum(config["unpriced_attempts"] for config in configurations)
+            st.caption(f'Usage-based recorded spend · USD {known_cost:.5f} · {unpriced} attempts without pricing')
+            st.caption(f'Python matched {eligible["correct"]}/{eligible["total"]} AI-eligible cases, '
+                       f'with {baseline["false_rejects"]} false rejections across all development cases.')
             st.dataframe([{
                 "Rank": config["rank"], "Model": config["model"], "Reasoning": config["reasoning"],
                 "Workflow correct": f'{config["workflow"]["correct"]}/{config["workflow"]["total"]}',
@@ -1046,6 +1045,7 @@ def cedarmatch_lab(models, efforts):
                      "for all expected mismatches routed to AI. Latency percentiles cover AI-eligible cases "
                      "and include request retries.")
         with st.expander("Agent Details"):
+            st.caption(status)
             config = st.selectbox("Evaluation configuration", range(len(configurations)),
                                   format_func=lambda i: f'{configurations[i]["model"]} · '
                                                         f'{configurations[i]["reasoning"]}',
@@ -1097,26 +1097,19 @@ def cedarmatch_offline_lab(models, efforts):
 def cedarlocate_lab(models, efforts):
     report = locate_report()
     configurations = sort_configurations(report["configurations"])
-    recommendation = report["recommendation"]
     review = report["evidence_review"]
     development_results = sum(len(config["rows"]) for config in configurations)
     failures = sum(row["evaluation_outcome"] != "gradable" for config in configurations for row in config["rows"])
-    with result_section(STAGE_NAMES["address_verification"], status="Development complete",
-                        recommendation=recommendation, concern="Independent holdout validation pending"):
+    route = models["address_verification"], efforts["address_verification"]
+    with selected_model_section(STAGE_NAMES["address_verification"], configurations, route):
         comparison_table(
             [compare_row(config["model"], config["reasoning"], config["scores"], config["rank"])
              for config in configurations],
             "Equal average of address discovery and high-quality evidence accuracy.",
         )
-        st.caption(f'Configured app route · {models["address_verification"]} · '
-                   f'{efforts["address_verification"]} reasoning · hosted web search')
-        st.write("Luna Low led the development ranking and had the lowest P50, P90 and estimated cost per case.")
-        st.caption(f'{development_results} development results across {len(configurations)} configurations. '
-                   f'{report["reserved_holdout_cases"]} reserved cases were never run.')
-        spend = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
-        st.caption(f"Estimated development and compatibility spend · USD {spend:.2f}")
-
         with st.expander("Underlying Measurements"):
+            spend = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
+            st.caption(f"Estimated development and compatibility spend · USD {spend:.2f}")
             columns = {
                 "address_discovery": "Address discovery (50%)",
                 "high_quality_evidence": "High-quality evidence (50%)",
@@ -1149,6 +1142,9 @@ def cedarlocate_lab(models, efforts):
                 "Cost uses recorded token and search usage per attempt. Both latency and cost include retries."
             )
         with st.expander("Agent Details"):
+            st.caption(f'{development_results} development results across {len(configurations)} configurations. '
+                       f'{report["reserved_holdout_cases"]} holdout cases remain reserved.')
+            st.write("Luna Low led the development ranking and had the lowest P50, P90 and estimated cost per case.")
             st.write("CedarLocate searches the public web when an eligible document lacks a required address. "
                      "Python checks source quality, merchant identity and physical-address support. "
                      "Unknown, conflicting or inconclusive evidence goes to manual review.")

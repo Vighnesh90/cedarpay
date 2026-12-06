@@ -332,6 +332,23 @@ def result_section(title, *, status, recommendation=None, concern=""):
     return st.expander(" · ".join(summary), expanded=False)
 
 
+def selected_model_section(title, configurations, route):
+    """Headline the configured route's score, even when another model ranks first."""
+    if not route:
+        return st.expander(f"**{title}**", expanded=False)
+    model, reasoning = route
+    selected = next((config for config in configurations
+                     if (config["model"], config["reasoning"]) == route), {})
+    score = selected.get("scores", {}).get("overall")
+    score_label = f"**{score:.2f} / 100**" if score is not None else "Score unavailable"
+    family, separator, name = model.rpartition("-")
+    display_model = f"{family.replace('gpt-', 'GPT-', 1)} {name.title()}" if separator and name in {
+        "luna", "terra", "sol", "astra",
+    } else model
+    effort = "No reasoning" if reasoning == "none" else reasoning.upper() if reasoning == "xhigh" else reasoning.title()
+    return st.expander(f"**{title}** · {score_label} selected score · {display_model} ({effort})", expanded=False)
+
+
 def result_status(report):
     status = report.get("status")
     if status in {"completed", "partial", "blocked"}:
@@ -341,12 +358,12 @@ def result_status(report):
     return "Evaluation results pending"
 
 
-def benchmark_route_and_cost(report, recommendation, route):
+def benchmark_route_and_cost(report, recommendation, route, *, include_cost=True):
     if recommendation:
         st.caption(f'Benchmark leader · {recommendation["model"]} · {recommendation["reasoning"]} reasoning')
     if route:
         st.caption(f"Configured app route · {route[0]} · {route[1]} reasoning")
-    if "extension_estimated_missing_usd" in report:
+    if include_cost and "extension_estimated_missing_usd" in report:
         known = report["budget"]["known_estimated_spend_usd"]
         estimated = report["extension_estimated_missing_usd"]
         st.caption(f"Astra extension · USD {known:.2f} from usage receipts · USD {estimated:.2f} estimated missing usage.")
@@ -371,20 +388,20 @@ def phase1_results(report, historical=None, *, route=None):
         holdout = (report.get("holdout") or {}).get("configuration") or {}
         if failures := lens_reliability(holdout.get("rows", []))["service_failures"]:
             concern = " · ".join(filter(None, (concern, f"{failures} holdout service failure(s)")))
-    with result_section("CedarLens — Document understanding", status=status,
-                        recommendation=recommendation, concern=concern):
-        benchmark_route_and_cost(report, recommendation, route)
-        if ranking_detail:
-            st.caption(ranking_detail)
-            st.caption("Spanish translation labels remain provisional pending independent bilingual confirmation.")
-        phase1_comparison(report, configurations)
+    with selected_model_section("CedarLens — Document understanding", configurations, route):
+        phase1_comparison(configurations)
         with st.expander("Underlying Measurements"):
+            phase1_measurement_notes(report, configurations)
             if configurations:
                 phase1_measurements(report, configurations)
             else:
                 st.caption("Measurements appear after a live CedarLens run.")
         lens_scoring_methodology(report)
         with st.expander("Agent Details"):
+            st.caption(" · ".join(filter(None, (status, concern))))
+            if ranking_detail:
+                st.caption(ranking_detail)
+                st.caption("Spanish translation labels remain provisional pending independent bilingual confirmation.")
             phase1_details(report, configurations)
             if historical:
                 with st.expander("Earlier extraction comparison"):
@@ -393,8 +410,8 @@ def phase1_results(report, historical=None, *, route=None):
                         report.get("contract"), include_translation=True)
 
 
-def phase1_comparison(report, configurations):
-    st.caption(MODEL_WEIGHTS)
+def phase1_measurement_notes(report, configurations):
+    benchmark_route_and_cost(report, report.get("recommendation"), None)
     if report.get("operating_conditions", {}).get("workers") == 1 and not report.get("retest"):
         st.caption("Single controlled run · one request in flight · up to one retry per eligible failure.")
     unpriced = [config for config in configurations if (measured := config.get("measurements", {}))
@@ -407,6 +424,9 @@ def phase1_comparison(report, configurations):
     if retest := report.get("retest"):
         ranked = sum(config.get("rank") is not None for config in configurations)
         st.caption(f'{ranked} configurations ranked · {len(retest["configurations"])} retested on the original documents')
+
+
+def phase1_comparison(configurations):
     comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                       for config in configurations],
                      "Equal average of extraction, classification and translation accuracy. See the measurements for dataset details.")
