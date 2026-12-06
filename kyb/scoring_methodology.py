@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from kyb.eval_shared import RETRY_POLICY
+
 
 def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
     with st.expander("Scoring Methodology and Rationale"):
@@ -30,7 +32,7 @@ def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
             "#### 5. Evaluation assumptions\n"
             "- Use identical datasets, prompts, and response schemas.\n"
             f"- Use consistent concurrency across configurations.{concurrency}\n"
-            "- Allow one retry for eligible failures. Include retry latency and cost.\n"
+            f"- {RETRY_POLICY} Include both attempts, the wait, and all known charges.\n"
             "- Report service failures separately from wrong answers and retain them in applicable accuracy denominators.\n"
             "- Exclude evaluation-only calls from operational measurements.\n\n"
             "#### 6. Model-selection rationale\n"

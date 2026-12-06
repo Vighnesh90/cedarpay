@@ -8,16 +8,20 @@ from statistics import median
 import streamlit as st
 
 from kyb.agent_matrix import OUTPUT_DIRECTORY as MATRIX_RUNS
-from kyb.agents import BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, STAGES, investigate, redact, routing_settings, settings
+from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, STAGES, cedarmatch_contract,
+                        investigate, redact, routing_settings, settings)
+from kyb.cedarmatch import HYBRID_CONTRACT
 from kyb.core import (OUTCOMES, ROOT, apply_result, ingest, mask, new_case, read_json,
                       record_event, review_case, reverse_corrections, valid_evidence)
 from kyb.evaluate import RUNS, run, save, workflow_fingerprint
+from kyb.eval_shared import RETRY_POLICY
 from kyb.impact import impact
 from kyb.manual_review import MANUAL_REVIEW_PROFILE, manual_demo_document, manual_review
 from kyb.merchant_dashboard import merchant_dashboard
-from kyb.phase1_results import (historical_agent_results, latest_report, phase1_results, reliability_cells, result_section,
+from kyb.phase1_results import (historical_agent_results, phase1_results, reliability_cells, result_section,
                                 reliability_columns)
-from kyb.phase2_results import PHASE2_RUNS, guard_results
+from kyb.phase2_results import guard_results
+from kyb.submission_results import load_report, locate_report, reconciled_report
 
 POLICY = read_json("policies")
 PROFILES = {p["account_id"]: p for p in read_json("profiles")}
@@ -41,7 +45,7 @@ SCENARIOS = {
         "CP-K104", "See how verification handles two conflicting registration numbers.",
     ),
     "Translate a Spanish document": ("CP-K103", "Read the Spanish evidence and compare all four details with the application."),
-    "Look up a missing address": ("CP-K121", "Find the address in the business directory and match it to the application."),
+    "Look up a missing address": ("CP-K121", "Search public sources for the missing address when the document and merchant pass initial checks."),
     "Catch an expired document": ("CP-K111", "The details can match and the expired document still needs replacing."),
 }
 MANUAL_SCENARIO = "Manual review walkthrough"
@@ -94,7 +98,7 @@ def money(amount):
 
 def saved_reports():
     reports = []
-    local_paths = sorted(RUNS.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+    local_paths = sorted(RUNS.glob("*.json"))
     archived_paths = sorted(ARCHIVED_EVALUATIONS.glob("registry-layout-*.json"))
     seen = set()
     for path in [*local_paths, *archived_paths]:
@@ -107,7 +111,7 @@ def saved_reports():
         if identity not in seen:
             reports.append(report)
             seen.add(identity)
-    return reports
+    return sorted(reports, key=lambda report: report["timestamp"], reverse=True)
 
 
 def document_digests():
@@ -431,8 +435,14 @@ def stage_display(name, item):
         if fraud_check := item.tool_result.get("fraud_check"):
             st.caption(f'CedarGuard policy action · {fraud_check.replace("_", " ").title()}')
     elif name in {"validation", "matching"}:
+        evidence_rows = {row["field"]: row for row in item.tool_result.get("fields", [])} if (
+            item.tool_result.get("contract") == HYBRID_CONTRACT) else {}
+        if evidence_rows:
+            st.caption(f'CedarMatch outcome · {item.tool_result["outcome"].title()}')
         st.dataframe([{"Field": BUSINESS_FIELDS.get(f.name, f.name.replace("_", " ")), "Result": f.state,
-                       "Submitted": mask(f.name, f.submitted), "Observed": mask(f.name, f.observed)}
+                       "Submitted": mask(f.name, f.submitted), "Observed": mask(f.name, f.observed),
+                       **({"Reason": evidence_rows[f.name]["reason"],
+                           "Failure reason": evidence_rows[f.name].get("failure_reason")} if f.name in evidence_rows else {})}
                       for f in out.fields], hide_index=True, width="stretch")
         if out.address_interpretation:
             st.text(redact(out.address_interpretation))
@@ -712,12 +722,14 @@ def workflow_methodology():
             "#### Accuracy\n"
             "Compare the enforced disposition with the golden decision for every workflow case. "
             "False acceptance uses expected non-approvals as the denominator. False rejection uses expected approvals. "
-            "The recorded runs use CedarPay synthetic golden cases and simulated providers. "
+            "Workflow evaluations use CedarPay synthetic golden cases. Check the address mode for each run. "
             "[Golden case source](https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json)\n\n"
             "#### Latency and cost\n"
             "Workflow timing covers parallel stages, conditional lookup, local policy, and any evaluation retries. "
             "Use terminal latency and the sum of priced model exchanges, including timed waits and billable retries. "
             "A run with missing usage has incomplete cost coverage.\n\n"
+            "#### Evaluation retry policy\n"
+            f"{RETRY_POLICY} Grade recovered answers normally and record terminal service failures separately from wrong answers.\n\n"
             "#### Comparison and selection\n"
             "Compare saved runs with matching case IDs, policy, report schema, corpus, workflow revision, "
             "and provider mode. These workflow reports show measured outcomes, timings, and cost. "
@@ -922,7 +934,7 @@ def live_lab_controls(labels):
         configurations.append(("Custom model comparison", comparison, efforts))
         ready = ready and bool(model)
 
-    st.caption("Runs use live OpenAI requests on fictional samples. Address lookup responses are simulated.")
+    st.caption("Running a test incurs OpenAI API charges. This workspace uses fictional samples and simulated address lookup responses.")
     if not st.button("Run test", type="primary", disabled=not ready):
         return
     if not os.getenv("OPENAI_API_KEY"):
@@ -965,6 +977,69 @@ def sample_documents(labels):
                       for rid, item in labels.items()], hide_index=True, width="stretch")
 
 
+def cedarmatch_lab(models, efforts):
+    offline = load_report("cedarmatch-v04/offline-audit.json")
+    baseline = offline["python_baseline"]
+    with result_section(STAGE_NAMES["validation"], status="v0.4 offline validation · human review pending"):
+        st.caption(f'Configured app route · {models["validation"]} · {efforts["validation"]} reasoning, only for grounded ambiguous fields')
+        st.write(f'Python baseline: {baseline["correct"]}/{baseline["total"]} correct. '
+                 f'{baseline["false_rejects"]} false rejections and {baseline["false_accepts"]} false accepts.')
+        eligible = offline["python_baseline_for_ai_eligible_cases"]
+        st.write(f'{eligible["total"]} cases reach the AI comparison. The Python baseline on those cases is '
+                 f'{eligible["correct"]}/{eligible["total"]}. Six holdout cases remain reserved.')
+        st.caption("No model comparison was run. API spend was USD 0.00.")
+        with st.expander("Underlying Measurements"):
+            st.dataframe(offline["matrix"], hide_index=True, width="stretch")
+        with st.expander("Scoring Methodology and Rationale"):
+            st.write("Python handles exact matches and definite mismatches. The model receives only ambiguous names "
+                     "and addresses with verified document evidence. Registration number and expiry remain deterministic. "
+                     "The human-reviewed answer key is required before a paid comparison.")
+        with st.expander("Agent Details"):
+            st.dataframe(offline["cases"], hide_index=True, width="stretch")
+        with st.expander("Request and Response Traces"):
+            contract = cedarmatch_contract()
+            st.caption(f'Prompt version · {contract["prompt_version"]} · Offline validation; no model receipts.')
+            st.code(contract["system_prompt"], language="text", wrap_lines=True)
+            st.json(contract["input_structure"], expanded=False)
+            st.json(contract["output_schema"], expanded=False)
+
+
+def cedarlocate_lab(models, efforts):
+    report = locate_report()
+    pending = report.get("ranking_status") == "review_required"
+    status = "Development complete · evidence review pending" if pending else "Development complete"
+    with result_section(STAGE_NAMES["address_verification"], status=status,
+                        recommendation=report.get("recommendation")):
+        st.caption(f'Configured app route · {models["address_verification"]} · {efforts["address_verification"]} reasoning')
+        st.write("320 development results across 16 configurations. Six holdout cases were reserved and have yet to run.")
+        if pending:
+            st.info("Independent source review is pending. A discovery can be correct before the source supports it.")
+        cost = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
+        st.caption(f"Estimated spend including compatibility checks and search calls · USD {cost:.2f}")
+        with st.expander("Underlying Measurements"):
+            rows = []
+            for config in report["configurations"]:
+                accuracy = config["accuracy"]
+                measured = config["measurements"]
+                rows.append({
+                    "Model": config["model"], "Reasoning": config["reasoning"],
+                    "Discovery correct": accuracy["address_discovery"]["correct"],
+                    "Evidence credited": accuracy["high_quality_evidence"]["correct"],
+                    "Cases": accuracy["address_discovery"]["checks"],
+                    "P50 (s)": round(measured["p50_seconds"], 2),
+                    "P90 (s)": round(measured["p90_seconds"], 2),
+                    "Estimated US$ per case": round(measured["average_cost_usd"], 6),
+                    "Retries": measured["retries"],
+                    "Unusable responses": sum(row.get("evaluation_outcome") in {
+                        "service_failure", "incomplete_response", "invalid_response", "model_refusal"
+                    } for row in config["rows"]),
+                })
+            st.dataframe(rows, hide_index=True, width="stretch")
+        with st.expander("Scoring Methodology and Rationale"):
+            st.write("Address discovery and independently supported evidence each contribute half the accuracy score. "
+                     "An appropriate abstention is credited for ambiguous or fictional merchants. "
+                     "Final model ranks require source review.")
+
 def lab():
     st.title("Evaluation Lab")
     labels = read_json("golden")
@@ -972,12 +1047,17 @@ def lab():
     results, samples, live = st.tabs(["Results", "Sample documents", "Run a test"])
     with results:
         historical = historical_matrix()
-        phase1_results(latest_report(), historical)
-        guard_results(latest_report(PHASE2_RUNS), historical)
-        for stage in ("validation", "address_verification"):
-            historical_agent_results(STAGE_NAMES[stage], stage, historical)
-        reports = saved_reports()
-        status = "Recorded workflow results" if reports else "Evaluation results pending"
+        models, efforts = routing_settings()
+        phase1_results(reconciled_report("lens"), historical, route=(models["extraction"], efforts["extraction"]))
+        guard_results(reconciled_report("guard"), historical,
+                      route=(models["cedar_guard"], efforts["cedar_guard"]),
+                      earlier_holdouts=load_report("cedarguard-historical-holdouts-v1.json"))
+        cedarmatch_lab(models, efforts)
+        cedarlocate_lab(models, efforts)
+        current = workflow_fingerprint()
+        all_reports = saved_reports()
+        reports = [report for report in all_reports if report.get("workflow_sha256") == current]
+        status = "Current workflow results" if reports else "Integrated workflow evaluation pending"
         concerns = []
         if reports:
             latest = reports[0]
@@ -991,7 +1071,14 @@ def lab():
                 concerns.append(f"{failures} service failure(s)")
         concern = f"Latest recorded run · {', '.join(concerns)}" if concerns else ""
         with result_section("End-to-End Evaluation — Workflow outcomes", status=status, concern=concern):
-            workflow_runs(reports, digests, historical)
+            previous = [report for report in all_reports if report.get("workflow_sha256") != current]
+            if not reports:
+                st.info("No end-to-end results are recorded for this build.")
+            if previous and st.checkbox("Show earlier workflow results"):
+                st.caption("Historical results used earlier code or routes and document/address fixtures.")
+                workflow_runs(previous, digests, historical)
+            elif reports:
+                workflow_runs(reports, digests, historical)
     with samples:
         sample_documents(labels)
     with live:

@@ -11,6 +11,7 @@ from kyb.core import ROOT
 from kyb.downstream_methodology import downstream_methodology
 from kyb.eval_shared import latency_diagnostics, receipt_outcome
 from kyb.evaluate import PRIMARY_METRICS
+from kyb.phase1_eval import classify_ranking
 from kyb.phase1_grading import lens_reliability
 from kyb.scoring_methodology import render_scoring_methodology
 
@@ -23,6 +24,14 @@ METRICS = {
     "extraction": ("Extraction accuracy", "Whitespace-only exact comparison with the original printed value."),
     "classification": ("Classification accuracy", "Exact agreement with canonical document type, issuer, language and jurisdiction labels."),
     "translation": ("Translation accuracy", "Binary semantic agreement with independent English references, graded by a fixed evaluator."),
+}
+TRANSLATION_LANGUAGES = {"es": "Spanish", "fr": "French"}
+TRANSLATION_REFERENCES = {
+    "official_parallel": "Official publisher parallel",
+    "official_terminology": "Official terminology",
+    "human_validated": "Independently human-validated",
+    "provisional": "Provisional reference",
+    "provisional_ai": "Provisional AI-generated reference",
 }
 MEASUREMENTS = {
     "p50_seconds": "P50 latency (s)",
@@ -38,6 +47,8 @@ MEASUREMENTS = {
     "average_cost_usd": "Estimated API cost per document (US$)",
     "known_average_cost_usd": "Known API charges per document (US$)",
     "priced_documents": "Fully priced documents",
+    "retries": "Retry attempts",
+    "cost_basis": "Cost basis",
 }
 RELIABILITY_MEASUREMENTS = {
     "answer_accuracy": "Answer accuracy",
@@ -72,7 +83,10 @@ HISTORICAL_SOURCE = "https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/da
 
 def latest_report(directory=PHASE1_RUNS):
     unmeasured = None
-    for path in sorted(Path(directory).glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    directory = Path(directory)
+    recorded = sorted(directory.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+    bundled = ROOT / "data" / "evaluations" / f"{directory.name}.json"
+    for path in [*recorded, bundled]:
         try:
             report = json.loads(path.read_text())
         except (OSError, ValueError):
@@ -120,7 +134,64 @@ def metric_tooltip(metric, report):
         if source.get("source_url"):
             dataset = f'[{dataset}]({source["source_url"]})'
         lines.append(f'- {dataset} ({source["source_type"]}) · {source["documents"]} documents, {source["checks"]} checks')
-    return "\n\n".join((method, coverage, "\n".join(lines)))
+    sections = [method, coverage, "\n".join(lines)]
+    if metric == "translation":
+        reference_help = translation_reference_help(report)
+        if reference_help:
+            sections.append(reference_help)
+    return "\n\n".join(sections)
+
+
+def translation_observations(configuration, cases):
+    """Attach gold language and reference provenance to the checks actually recorded."""
+    for row in configuration.get("rows", []):
+        case = cases.get(row["case_id"], {})
+        if case.get("split") == "holdout":
+            continue
+        references = {(label["field"], label["source"]): label
+                      for label in case.get("translations", [])}
+        for check in row.get("checks", {}).get("translation", []):
+            label = references.get((check.get("key"), check.get("source")), {})
+            language = check.get("language") or case.get("classification", {}).get("language")
+            reference = check.get("reference_status") or label.get("reference_status")
+            yield (TRANSLATION_LANGUAGES.get(language, language or "Unspecified language"),
+                   TRANSLATION_REFERENCES.get(reference, "Unspecified reference provenance"), check["passed"])
+
+
+def translation_reference_help(report):
+    dataset = report.get("dataset", {})
+    cases = {case["id"]: case for case in dataset.get("cases", [])}
+    measured = [Counter((language, reference) for language, reference, _ in translation_observations(config, cases))
+                for config in report.get("configurations", []) if config.get("rows")]
+    pairs = {pair for configuration in measured for pair in configuration}
+    if not pairs:
+        return report.get("translation_provenance_help", "")
+    lines = []
+    for language, reference in sorted(pairs):
+        counts = [configuration[language, reference] for configuration in measured]
+        low, high = min(counts), max(counts)
+        displayed_count = str(high) if low == high else f"{low}–{high}"
+        unit = "check" if low == high == 1 else "checks"
+        lines.append(f"- {language} · {reference} · {displayed_count} {unit} per configuration")
+    version = dataset.get("dataset_version")
+    heading = "**Reference provenance for recorded checks**"
+    if version:
+        heading += f" · {version}"
+    return "\n".join((heading, *lines))
+
+
+def translation_language_rows(report, configurations):
+    cases = {case["id"]: case for case in report.get("dataset", {}).get("cases", [])}
+    rows = []
+    for config in configurations:
+        counts, correct = Counter(), Counter()
+        for language, _, passed in translation_observations(config, cases):
+            counts[language] += 1
+            correct[language] += int(bool(passed))
+        for language, count in sorted(counts.items()):
+            rows.append({"Model": config["model"], "Reasoning effort": config["reasoning"], "Source language": language,
+                         "Checks passed": f"{correct[language]}/{count}", "Translation accuracy": 100 * correct[language] / count})
+    return rows or report.get("translation_language_summary", [])
 
 
 def measured_sources(metric, report):
@@ -181,8 +252,8 @@ def reliability_columns(answer_help, task_help=None):
 
 def measurement_columns():
     return {
-        label: st.column_config.NumberColumn(
-            format="%d" if key == "priced_documents" else "%.6f" if "cost" in key else "%.2f"
+        label: st.column_config.TextColumn() if key == "cost_basis" else st.column_config.NumberColumn(
+            format="%d" if key in {"priced_documents", "retries"} else "%.6f" if "cost" in key else "%.2f"
         )
         for key, label in MEASUREMENTS.items()
     }
@@ -234,10 +305,15 @@ def phase1_measurements(report, configurations):
                        measured_configurations, "total_cases"),
     ))
     st.caption("Latency breakdowns show time through a successful response or a terminal failure. "
-               "Known API charges include recorded usage. Missing costs remain blank.")
+               "Known charges use recorded usage. The cost basis identifies rows with estimates for missing usage.")
     st.dataframe(pd.DataFrame(rows, columns=["Model", "Reasoning effort", *metric_labels, *check_labels.values(), *MEASUREMENTS.values(),
                                            *RELIABILITY_COUNTS.values(), *RELIABILITY_MEASUREMENTS.values()]),
                  column_config=column_config, hide_index=True, width="stretch")
+    if by_language := translation_language_rows(report, configurations):
+        st.markdown("**Translation accuracy by source language**")
+        st.dataframe(by_language, hide_index=True, width="stretch", column_config={
+            "Translation accuracy": st.column_config.NumberColumn(format="%.2f%%", help=metric_tooltip("translation", report)),
+        })
 
 
 def result_section(title, *, status, recommendation=None, concern=""):
@@ -265,14 +341,30 @@ def result_status(report):
     return "Evaluation results pending"
 
 
-def phase1_results(report, historical=None):
+def benchmark_route_and_cost(report, recommendation, route):
+    if recommendation:
+        st.caption(f'Benchmark leader · {recommendation["model"]} · {recommendation["reasoning"]} reasoning')
+    if route:
+        st.caption(f"Configured app route · {route[0]} · {route[1]} reasoning")
+    if "extension_estimated_missing_usd" in report:
+        known = report["budget"]["known_estimated_spend_usd"]
+        estimated = report["extension_estimated_missing_usd"]
+        st.caption(f"Astra extension · USD {known:.2f} from usage receipts · USD {estimated:.2f} estimated missing usage.")
+
+
+def phase1_results(report, historical=None, *, route=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
     recommendation = report.get("recommendation")
     status = result_status(report)
     concern = ""
+    ranking_status = report.get("ranking_status")
+    ranking_detail = report.get("ranking_detail")
     if recommendation:
-        if report.get("ranking_status") != "comparable":
+        if ranking_status is None:
+            ranked = [configuration for configuration in configurations if configuration.get("rank") is not None]
+            ranking_status, ranking_detail = classify_ranking(report, ranked)
+        if ranking_status != "comparable":
             status += " / provisional leader"
         if failures := recommendation.get("critical_failures"):
             concern = f"{failures} critical failures · Review before routing"
@@ -281,8 +373,10 @@ def phase1_results(report, historical=None):
             concern = " · ".join(filter(None, (concern, f"{failures} holdout service failure(s)")))
     with result_section("CedarLens — Document understanding", status=status,
                         recommendation=recommendation, concern=concern):
-        if detail := report.get("ranking_detail"):
-            st.caption(detail)
+        benchmark_route_and_cost(report, recommendation, route)
+        if ranking_detail:
+            st.caption(ranking_detail)
+            st.caption("Spanish translation labels remain provisional pending independent bilingual confirmation.")
         phase1_comparison(report, configurations)
         with st.expander("Underlying Measurements"):
             if configurations:
@@ -307,7 +401,7 @@ def phase1_comparison(report, configurations):
                 and measured.get("priced_documents") != measured.get("attempted_documents")]
     if unpriced:
         ranked = sum(config.get("rank") is not None for config in configurations)
-        st.caption(f"{ranked} configurations ranked · {len(unpriced)} with incomplete usage")
+        st.caption(f"{ranked} configurations ranked · {len(unpriced)} with incomplete receipt usage")
     elif not configurations and report.get("status"):
         st.caption(report.get("detail") or f'Run status · {report["status"].replace("_", " ")}')
     if retest := report.get("retest"):

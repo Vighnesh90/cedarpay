@@ -5,6 +5,7 @@ from unittest.mock import patch
 from kyb.agent_matrix import run, score_configurations, source_lookup_probe
 from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, AddressVerification, Evidence, ExtractedField,
                         Extraction, StageResult, identify_document)
+from kyb.cedarmatch import run_hybrid
 from kyb.core import ROOT, ingest, read_json
 from kyb.evaluate import address_checks, decision_checks, rank_matrix, simulated_provider
 
@@ -20,19 +21,19 @@ class MatrixTests(unittest.TestCase):
 
         with patch.dict("os.environ", {"KYB_REASONING_VALIDATION": "medium"}), patch(
             "kyb.agent_matrix.run_evaluated_stage", side_effect=recorded
-        ):
+        ), patch("kyb.agent_matrix.run_hybrid", wraps=run_hybrid) as validator:
             report = run(["CP-K101"], ["model-a", "model-b"], ["low", "high"], None,
                          stages=["validation"], workers=1)
             self.assertEqual(os.environ["KYB_REASONING_VALIDATION"], "medium")
-        validation = calls[1:]
-        self.assertEqual([entry[0] for entry in calls], ["extraction", *(["validation"] * 4)])
+        self.assertEqual([entry[0] for entry in calls], ["extraction"])
         self.assertEqual((calls[0][1], calls[0][3]), (BASELINE_MODEL, BASELINE_REASONING))
-        self.assertEqual([entry[3] for entry in validation], ["low", "high", "low", "high"])
-        self.assertTrue(all(entry[2] == validation[0][2] for entry in validation))
-        self.assertEqual(set(validation[0][2]), {"required_fields", "submitted", "extracted", "external_address"})
-        self.assertEqual(validation[0][2]["extracted"], [])
+        contexts = [call.args[0] for call in validator.call_args_list]
+        self.assertEqual(len(contexts), 4)
+        self.assertTrue(all(context == contexts[0] for context in contexts))
+        self.assertEqual(set(contexts[0]), {"required_fields", "submitted", "extracted", "external_address"})
+        self.assertEqual(contexts[0]["extracted"], [])
         self.assertEqual(report["configurations"][0]["stages"]["validation"]["metrics"]
-                         ["Validation · reconciliation"], [0, 4])
+                         ["Validation · reconciliation"], [4, 4])
         self.assertEqual(report["deterministic_stages"], ["identification", "decision"])
         self.assertNotIn("identification", report["configurations"][0]["stages"])
         self.assertEqual(report["deterministic_identification"]["cases"]["CP-K101"]["exchanges"], [])

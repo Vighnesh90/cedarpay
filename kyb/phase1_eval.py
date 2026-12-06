@@ -41,6 +41,9 @@ MODELS = {
     "gpt-6.1-terra": ((1.00, .05, 5.00), EFFORTS),
     "gpt-6.2-sol": ((2.00, .10, 10.00), EFFORTS[1:]),
 }
+ASTRA_MODEL = "gpt-6.2-astra"
+ASTRA_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+ASTRA_RATES = (8.0, 0.4, 40.0)
 JUDGE_RATES = (2.50, .25, 15.00)
 JUDGE_PROMPT = (
     "Judge the candidate English translation against the supplied source text and independent reference. "
@@ -169,7 +172,7 @@ def model_rates(model):
     if model in {JUDGE_MODEL, "gpt-5.4"}:
         return JUDGE_RATES
     family = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", model or "")
-    return MODELS[family][0] if family in MODELS else None
+    return ASTRA_RATES if family == ASTRA_MODEL else MODELS[family][0] if family in MODELS else None
 
 
 def usage_cost(model, tokens):
@@ -296,7 +299,7 @@ def reserve_judge(source, reference, candidate):
 
 def smoke_candidates(report, client, budget, smoke_document):
     access = {}
-    for model in MODELS:
+    for model in dict.fromkeys(config["model"] for config in report["candidate_checks"]):
         try:
             result = client.models.retrieve(model)
             access[model] = {"available": True, "id": result.id, "request_id": getattr(result, "_request_id", None)}
@@ -306,7 +309,7 @@ def smoke_candidates(report, client, budget, smoke_document):
     contract = report["contract"]["extraction"]
     for config in report["candidate_checks"]:
         model, effort = config["model"], config["reasoning"]
-        if effort not in MODELS[model][1]:
+        if effort not in (ASTRA_EFFORTS if model == ASTRA_MODEL else MODELS[model][1]):
             config.update(available=False, reason="OpenAI model documentation excludes this reasoning effort.")
             continue
         if not access[model]["available"]:
@@ -479,7 +482,13 @@ def evaluation_plan(dataset):
 
 def classify_ranking(report, ranked):
     """Distinguish comparable development results from partial or historical evidence."""
-    if report.get("retest") or report.get("operating_conditions", {}).get("protocol") != RANKING_PROTOCOL:
+    conditions = report.get("operating_conditions", {})
+    # The first controlled sweep started before the protocol identifier was added.
+    serial_receipt = (conditions.get("protocol") is None and conditions.get("workers") == 1
+                      and conditions.get("max_sdk_retries") == 0
+                      and conditions.get("schedule") == "One case at a time with deterministic rotation of candidate order."
+                      and conditions.get("methodology", "").startswith("Run one attempt and retry once"))
+    if report.get("retest") or (conditions.get("protocol") != RANKING_PROTOCOL and not serial_receipt):
         return "provisional", "Historical execution conditions cannot establish a comparable candidate ranking."
     supported = {(model, effort) for model, (_, efforts) in MODELS.items() for effort in efforts}
     compared = {(config["model"], config["reasoning"]) for config in ranked}
@@ -556,11 +565,18 @@ def run_evaluation(dataset, client, *, workers=DEFAULT_WORKERS, budget_usd=10.0,
     with ThreadPoolExecutor(max_workers=workers) as pool:
         complete = evaluate_split(pool, client, budget, report, dataset, development, measured, publish)
         ranked = rank_configurations(measured, len(development))
-        if not complete or not ranked:
-            reason = "No full candidate score has comparable cost and translation results."
-            if not complete:
-                reason = "The remaining dollar budget could not cover a full case round or evaluator batch."
-            report.update(status="partial", detail=reason, ranking_status="provisional", ranking_detail=reason)
+        if not complete:
+            report.update(status="partial",
+                          detail="The remaining dollar budget could not cover a full case round or evaluator batch.",
+                          ranking_status="provisional")
+            publish()
+            return report
+        if not ranked:
+            adjudicated = all(not row.get("grading_incomplete") for row in measured)
+            report.update(status="completed" if adjudicated else "partial",
+                          ranking_status="provisional",
+                          ranking_detail="No candidate has enough comparable cost and grading data.",
+                          holdout={"status": "pending_selection"})
             publish()
             return report
         report["ranking_status"], report["ranking_detail"] = classify_ranking(report, ranked)
@@ -586,9 +602,11 @@ def run_evaluation(dataset, client, *, workers=DEFAULT_WORKERS, budget_usd=10.0,
             report["holdout"]["status"] = "completed" if completed and adjudicated else "partial"
         else:
             report["holdout"] = {"status": "unavailable", "detail": "The frozen dataset has no holdout cases."}
-    report["status"] = "completed" if (len(ranked) == len(measured) and report["holdout"]["status"] == "completed") else "partial"
+    graded = all(not config.get("grading_incomplete") for config in measured)
+    holdout_complete = report["holdout"]["status"] in {"completed", "unavailable"}
+    report["status"] = "completed" if graded and holdout_complete else "partial"
     if report["status"] == "partial":
-        report["detail"] = "Some candidate measurements or the holdout were incomplete."
+        report["detail"] = "Some translation grading or the holdout was incomplete."
     publish()
     return report
 

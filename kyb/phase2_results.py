@@ -6,7 +6,7 @@ import streamlit as st
 from kyb.core import ROOT
 from kyb.eval_shared import latency_diagnostics, receipt_outcome, reliability
 from kyb.phase1_results import (MEASUREMENTS, MODEL_WEIGHTS, RATE_COMPONENTS, RELIABILITY_COUNTS,
-                                RELIABILITY_MEASUREMENTS, compare_row, comparison_table, historical_comparison,
+                                RELIABILITY_MEASUREMENTS, benchmark_route_and_cost, compare_row, comparison_table, historical_comparison,
                                 measurement_columns, recorded_outcome, recorded_traces, reliability_cells,
                                 reliability_columns, result_section, result_status, sort_configurations, span)
 from kyb.scoring_methodology import render_scoring_methodology
@@ -23,6 +23,7 @@ DETECTION_RATES = {
 
 def selection_cases(report):
     measured = {row["case_id"] for config in report.get("configurations", []) for row in config.get("rows", [])}
+    measured.update(report.get("measured_case_ids", []))
     return [case for case in report.get("dataset", {}).get("cases", []) if case["id"] in measured
             and case.get("split") != "holdout"]
 
@@ -87,7 +88,7 @@ def guard_measurements(report, configurations):
                        span(row["total_cases"] for row in measured_configurations if row.get("total_cases") is not None)),
     ))
     st.caption("Latency breakdowns show time through a successful response or a terminal failure. "
-               "Known API charges include recorded usage. Missing costs remain blank.")
+               "Known charges use recorded usage. The cost basis identifies rows with estimates for missing usage.")
     st.dataframe(pd.DataFrame(
         rows, columns=["Model", "Reasoning effort", *[label for label, _ in DETECTION_RATES.values()],
                        "Correct manipulated", "Correct unmanipulated", "Missed manipulations", "False flags",
@@ -95,7 +96,7 @@ def guard_measurements(report, configurations):
     ), column_config=columns, hide_index=True, width="stretch")
 
 
-def guard_results(report, historical=None):
+def guard_results(report, historical=None, *, route=None, earlier_holdouts=()):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
     recommendation = report.get("recommendation")
@@ -108,6 +109,10 @@ def guard_results(report, historical=None):
             concern = f"{misses} missed manipulations · Review before routing"
     with result_section("CedarGuard — Visual tampering detection", status=status,
                         recommendation=recommendation, concern=concern):
+        benchmark_route_and_cost(report, recommendation, route)
+        if detail := report.get("ranking_detail"):
+            st.caption(detail)
+            st.caption("Terra none and Sol medium are effectively tied. Visual LOW alone cannot clear an application.")
         st.caption(MODEL_WEIGHTS)
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
@@ -120,6 +125,14 @@ def guard_results(report, historical=None):
         guard_scoring_methodology(report)
         with st.expander("Agent Details"):
             guard_evidence(report, configurations)
+            if earlier_holdouts:
+                st.markdown("**Earlier holdouts on the same reserved receipts**")
+                st.dataframe([{
+                    "Model": c["model"], "Reasoning": c["reasoning"],
+                    "Manipulations detected": c["accuracy"]["manipulated"]["correct"],
+                    "Clean receipts cleared": c["accuracy"]["unmanipulated"]["correct"],
+                } for holdout in earlier_holdouts for c in [holdout["configuration"]]],
+                    hide_index=True, width="stretch")
             if historical:
                 with st.expander("Earlier fraud and quality comparison"):
                     historical_comparison("fraud_quality", historical)

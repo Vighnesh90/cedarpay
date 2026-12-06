@@ -1,0 +1,865 @@
+{
+  "status": "completed",
+  "ranking_status": "provisional",
+  "detail": null,
+  "source": {
+    "filename": "lens-20261206T142319Z.json",
+    "sha256": "d24473d18a014a4f3d48ebfd0a96ba26762e10575bf45d2be00e14465d95fdc5"
+  },
+  "dataset_version": "cedarpay-agent1-v1.0.0",
+  "contract_sha256": "decd6acc5de76652600f37db633f7945d46f2df26d8b6fc731ffb242161d619c",
+  "scoring": {
+    "accuracy": 0.8,
+    "latency": 0.1,
+    "cost": 0.1,
+    "p50": 0.75,
+    "p90": 0.25,
+    "accuracy_metrics": {
+      "extraction": "Compare original values exactly after whitespace normalization. Absent values require explicit nulls.",
+      "classification": "Match the four canonical document attributes. Issuing authorities use text normalization and explicit aliases.",
+      "translation": "A fixed OpenAI evaluator compares each required field translation with its independent reference and source text."
+    }
+  },
+  "operating_conditions": {
+    "protocol": "fixed-worker-v1",
+    "workers": 5,
+    "concurrency_scope": "One shared pool per sweep. Each document round completes before the next. Translation judging runs separately.",
+    "request_timeout_seconds": 90,
+    "technical_retry_delay_seconds": 0.5,
+    "max_sdk_retries": 0,
+    "schedule": "One case at a time with deterministic rotation of candidate order.",
+    "methodology": "Run one attempt and retry once after a timeout, connection error, rate limit, or transient server error. Retry only the failed OpenAI request and reuse any tool result already returned. An output-token-limit response uses the same allowance when a higher cap is available. SDK retries are disabled. Grade the final returned answer, include both attempts and the retry delay in measured latency, and retain all known charges with separate coverage for unpriced requests. Answer accuracy considers gradable answers. Incorrect answers do not trigger retries. Report unsuccessful requests, unusable outputs and refusals separately. Model-selection accuracy and task success retain all applicable cases. Response and failure latency are also reported separately as diagnostics.",
+    "cache": "Measured provider caching, shared SDK client, no application cache.",
+    "service_tier": "Standard",
+    "cost_limit_usd": null,
+    "prior_workers": 1,
+    "comparison_window_documents": 1
+  },
+  "configurations": [
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "rank": 1,
+      "scores": {
+        "accuracy": 84.98918172831216,
+        "latency": 85.08876456513006,
+        "cost": 90.54986034102545,
+        "overall": 85.55520787326527
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 106,
+          "checks": 111,
+          "documents": 23,
+          "score": 95.49549549549549
+        },
+        "classification": {
+          "correct": 81,
+          "checks": 92,
+          "documents": 23,
+          "score": 88.04347826086956
+        },
+        "translation": {
+          "correct": 5,
+          "checks": 7,
+          "documents": 7,
+          "score": 71.42857142857143
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 9.112,
+        "p90_seconds": 10.693800000000001,
+        "average_cost_usd": 0.016077652173913045,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "rank": 2,
+      "scores": {
+        "accuracy": 80.4655587264283,
+        "latency": 88.13759360752138,
+        "cost": 90.98422288507881,
+        "overall": 82.28462863040266
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 108,
+          "checks": 111,
+          "documents": 23,
+          "score": 97.29729729729729
+        },
+        "classification": {
+          "correct": 80,
+          "checks": 92,
+          "documents": 23,
+          "score": 86.95652173913044
+        },
+        "translation": {
+          "correct": 4,
+          "checks": 7,
+          "documents": 7,
+          "score": 57.142857142857146
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 8.119,
+        "p90_seconds": 8.877400000000002,
+        "average_cost_usd": 0.015366347826086956,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "rank": 3,
+      "scores": {
+        "accuracy": 80.827877567008,
+        "latency": 78.24757854975125,
+        "cost": 88.88940597029828,
+        "overall": 81.37600050561136
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 108,
+          "checks": 111,
+          "documents": 23,
+          "score": 97.29729729729729
+        },
+        "classification": {
+          "correct": 81,
+          "checks": 92,
+          "documents": 23,
+          "score": 88.04347826086956
+        },
+        "translation": {
+          "correct": 4,
+          "checks": 7,
+          "documents": 7,
+          "score": 57.142857142857146
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 11.319,
+        "p90_seconds": 15.159,
+        "average_cost_usd": 0.01879678260869565,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "high",
+      "rank": 4,
+      "scores": {
+        "accuracy": 71.7284054240576,
+        "latency": 76.79581135815823,
+        "cost": 99.51991787765448,
+        "overall": 75.01429726282736
+      },
+      "critical_failures": 1,
+      "accuracy": {
+        "extraction": {
+          "correct": 107,
+          "checks": 111,
+          "documents": 23,
+          "score": 96.3963963963964
+        },
+        "classification": {
+          "correct": 83,
+          "checks": 92,
+          "documents": 23,
+          "score": 90.21739130434783
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 11.679,
+        "p90_seconds": 18.1,
+        "average_cost_usd": 0.0013884460869565216,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "rank": 5,
+      "scores": {
+        "accuracy": 69.07792886053755,
+        "latency": 95.81609892827795,
+        "cost": 99.9551565808737,
+        "overall": 74.83946863934521
+      },
+      "critical_failures": 1,
+      "accuracy": {
+        "extraction": {
+          "correct": 103,
+          "checks": 111,
+          "documents": 23,
+          "score": 92.7927927927928
+        },
+        "classification": {
+          "correct": 79,
+          "checks": 92,
+          "documents": 23,
+          "score": 85.8695652173913
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 5.335,
+        "p90_seconds": 9.5118,
+        "average_cost_usd": 0.0006757069565217391,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "low",
+      "rank": 6,
+      "scores": {
+        "accuracy": 68.2908063342846,
+        "latency": 91.01904028442885,
+        "cost": 97.00707905276701,
+        "overall": 73.43525700114728
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 99,
+          "checks": 111,
+          "documents": 23,
+          "score": 89.1891891891892
+        },
+        "classification": {
+          "correct": 67,
+          "checks": 92,
+          "documents": 23,
+          "score": 72.82608695652173
+        },
+        "translation": {
+          "correct": 3,
+          "checks": 7,
+          "documents": 7,
+          "score": 42.857142857142854
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 7.019,
+        "p90_seconds": 10.1324,
+        "average_cost_usd": 0.005503426086956522,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "none",
+      "rank": 7,
+      "scores": {
+        "accuracy": 66.72775259731782,
+        "latency": 100.0,
+        "cost": 100.0,
+        "overall": 73.38220207785426
+      },
+      "critical_failures": 2,
+      "accuracy": {
+        "extraction": {
+          "correct": 100,
+          "checks": 111,
+          "documents": 23,
+          "score": 90.09009009009009
+        },
+        "classification": {
+          "correct": 75,
+          "checks": 92,
+          "documents": 23,
+          "score": 81.52173913043478
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 4.095,
+        "p90_seconds": 4.7618,
+        "average_cost_usd": 0.0006022721739130434,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "rank": 8,
+      "scores": {
+        "accuracy": 70.64144890231847,
+        "latency": 84.76173817157165,
+        "cost": 63.30508042166747,
+        "overall": 71.31984098117869
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 107,
+          "checks": 111,
+          "documents": 23,
+          "score": 96.3963963963964
+        },
+        "classification": {
+          "correct": 80,
+          "checks": 92,
+          "documents": 23,
+          "score": 86.95652173913044
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 9.178,
+        "p90_seconds": 11.634,
+        "average_cost_usd": 0.06069321739130435,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "rank": 9,
+      "scores": {
+        "accuracy": 66.24139667617928,
+        "latency": 84.92907952814274,
+        "cost": 96.26738831454414,
+        "overall": 71.11276412521212
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 102,
+          "checks": 111,
+          "documents": 23,
+          "score": 91.89189189189189
+        },
+        "classification": {
+          "correct": 72,
+          "checks": 92,
+          "documents": 23,
+          "score": 78.26086956521739
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 8.94,
+        "p90_seconds": 14.910400000000001,
+        "average_cost_usd": 0.00671473043478261,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "medium",
+      "rank": 10,
+      "scores": {
+        "accuracy": 70.27913006173875,
+        "latency": 76.68136362481505,
+        "cost": 63.014089377485035,
+        "overall": 70.19284934962101
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 107,
+          "checks": 111,
+          "documents": 23,
+          "score": 96.3963963963964
+        },
+        "classification": {
+          "correct": 79,
+          "checks": 92,
+          "documents": 23,
+          "score": 85.8695652173913
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 11.677,
+        "p90_seconds": 18.8908,
+        "average_cost_usd": 0.06116973913043478,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "high",
+      "rank": 11,
+      "scores": {
+        "accuracy": 70.34114860201817,
+        "latency": 75.26844870714172,
+        "cost": 57.03709084953332,
+        "overall": 69.50347283728205
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 106,
+          "checks": 111,
+          "documents": 23,
+          "score": 95.49549549549549
+        },
+        "classification": {
+          "correct": 80,
+          "checks": 92,
+          "documents": 23,
+          "score": 86.95652173913044
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 12.012,
+        "p90_seconds": 22.035800000000002,
+        "average_cost_usd": 0.0709575652173913,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "xhigh",
+      "rank": 12,
+      "scores": {
+        "accuracy": 71.7284054240576,
+        "latency": 68.02471655249921,
+        "cost": 46.13979484823402,
+        "overall": 68.7991754793194
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 107,
+          "checks": 111,
+          "documents": 23,
+          "score": 96.3963963963964
+        },
+        "classification": {
+          "correct": 83,
+          "checks": 92,
+          "documents": 23,
+          "score": 90.21739130434783
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 14.037,
+        "p90_seconds": 32.5016,
+        "average_cost_usd": 0.08880278260869565,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "rank": 13,
+      "scores": {
+        "accuracy": 60.09223509223509,
+        "latency": 94.31725705876808,
+        "cost": 97.37599516215705,
+        "overall": 67.24311329588059
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 101,
+          "checks": 111,
+          "documents": 23,
+          "score": 90.990990990991
+        },
+        "classification": {
+          "correct": 69,
+          "checks": 92,
+          "documents": 23,
+          "score": 75.0
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 6.035,
+        "p90_seconds": 6.5074000000000005,
+        "average_cost_usd": 0.0048992956521739135,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "medium",
+      "rank": 14,
+      "scores": {
+        "accuracy": 59.129781955868914,
+        "latency": 89.8082854978626,
+        "cost": 99.76929136145773,
+        "overall": 66.26158325062717
+      },
+      "critical_failures": 1,
+      "accuracy": {
+        "extraction": {
+          "correct": 104,
+          "checks": 111,
+          "documents": 23,
+          "score": 93.69369369369369
+        },
+        "classification": {
+          "correct": 77,
+          "checks": 92,
+          "documents": 23,
+          "score": 83.69565217391305
+        },
+        "translation": {
+          "correct": 0,
+          "checks": 7,
+          "documents": 7,
+          "score": 0.0
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 7.404,
+        "p90_seconds": 11.0256,
+        "average_cost_usd": 0.0009800765217391305,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "high",
+      "rank": 15,
+      "scores": {
+        "accuracy": 63.40533079663514,
+        "latency": 61.07674894406807,
+        "cost": 94.04366980126856,
+        "overall": 66.23630651184178
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 106,
+          "checks": 111,
+          "documents": 23,
+          "score": 95.49549549549549
+        },
+        "classification": {
+          "correct": 74,
+          "checks": 92,
+          "documents": 23,
+          "score": 80.43478260869566
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 16.76,
+        "p90_seconds": 28.176600000000004,
+        "average_cost_usd": 0.010356252173913044,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "rank": 16,
+      "scores": {
+        "accuracy": 58.166862514688596,
+        "latency": 0.0,
+        "cost": 0.0,
+        "overall": 46.53349001175088
+      },
+      "critical_failures": 0,
+      "accuracy": {
+        "extraction": {
+          "correct": 102,
+          "checks": 111,
+          "documents": 23,
+          "score": 91.89189189189189
+        },
+        "classification": {
+          "correct": 76,
+          "checks": 92,
+          "documents": 23,
+          "score": 82.6086956521739
+        },
+        "translation": {
+          "correct": 0,
+          "checks": 7,
+          "documents": 7,
+          "score": 0.0
+        }
+      },
+      "measurements": {
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "p50_seconds": 30.951,
+        "p90_seconds": 169.46640000000002,
+        "average_cost_usd": 0.16436048695652172,
+        "cost_basis": "Includes estimates",
+        "retries": 4,
+        "service_failures": 2,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.077341559754458
+      }
+    }
+  ],
+  "recommendation": {
+    "model": "gpt-6.2-sol",
+    "reasoning": "medium",
+    "critical_failures": 0,
+    "state": "provisional",
+    "overall_score": 85.55520787326527
+  },
+  "holdout": {
+    "status": "completed",
+    "model": "gpt-6.2-sol",
+    "reasoning": "medium",
+    "from_prior": true
+  },
+  "budget": {
+    "limit_usd": null,
+    "known_estimated_spend_usd": 9.987009400000002,
+    "reserved_for_unknown_usd": 3.138935600000001
+  },
+  "ranking_sensitivity": {
+    "scenario_count": 2,
+    "possible_leaders": [
+      [
+        "gpt-6.2-sol",
+        "medium"
+      ]
+    ]
+  },
+  "ledger": [
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "known_usd": 2.9992484,
+      "missing_attempts": [
+        {
+          "case_id": "es-transform-5288",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 173860,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 11,
+          "estimate_usd": 0.1306,
+          "range_usd": [
+            0.10268,
+            0.2606
+          ]
+        },
+        {
+          "case_id": "ca-koho",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 181462,
+          "basis": "same page count and cap",
+          "reference_attempts": 21,
+          "estimate_usd": 0.12916,
+          "range_usd": [
+            0.090488,
+            0.2606
+          ]
+        },
+        {
+          "case_id": "ca-koho",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 181462,
+          "basis": "same page count and cap",
+          "reference_attempts": 21,
+          "estimate_usd": 0.12916,
+          "range_usd": [
+            0.090488,
+            0.2606
+          ]
+        },
+        {
+          "case_id": "ca-cidel",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 181450,
+          "basis": "same page count and cap",
+          "reference_attempts": 21,
+          "estimate_usd": 0.12916,
+          "range_usd": [
+            0.090488,
+            0.2606
+          ]
+        },
+        {
+          "case_id": "ca-cidel",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 181450,
+          "basis": "same page count and cap",
+          "reference_attempts": 21,
+          "estimate_usd": 0.12916,
+          "range_usd": [
+            0.090488,
+            0.2606
+          ]
+        },
+        {
+          "case_id": "CP-K110",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 151892,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 5,
+          "estimate_usd": 0.1338028,
+          "range_usd": [
+            0.100784,
+            0.198184
+          ]
+        }
+      ]
+    }
+  ]
+}

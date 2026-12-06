@@ -1,8 +1,52 @@
 # CedarPay KYB · Phase 1 live results
 
-## Provisional model comparison
+## Controlled serial comparison
 
-The original sweep and four-configuration retest ran under different concurrency and retry conditions. The pooled historical scores below use seven configurations from the original sweep and four from the retest. A fresh fixed-worker sweep has not run. [Recorded pooled measurements and traces](../../runs/kyb-phase1/agent1-phase1-retest-v2-complete.json)
+On 6 December 2026 SGT, all 11 supported CedarLens configurations processed the same 23 documents with **one request in flight**. The comparison contains 17 genuine documents and six fictional specimens. Candidate order rotated across documents. The run used Standard service tier, disabled SDK retries, and allowed one request-level retry for eligible failures. The comparison recorded **253 of 253 valid, priced responses**, zero service failures, zero invalid outputs, and zero retries. All 77 comparison translation judgments returned a verdict on the first attempt. All ranks were recomputed from this run's receipts. [Controlled run and request receipts](../../runs/kyb-phase1/2026-12-06-cedarlens-controlled-serial-v1.json) · [Methods and reproduction](PHASE1.md)
+
+**GPT‑6.2 Sol with medium reasoning ranked first at 75.88/100 overall.** It scored 84.99/100 on accuracy, passing 106/111 extraction checks, 81/92 classification checks, and 5/7 translation checks. It had zero critical comparison failures. Its P50 was 9.112 s, P90 was 10.694 s, and estimated cost was $0.01608 per document. Its lead was 1.90 composite points. One translation verdict is worth 3.81 composite points when the other scores stay fixed, so the ranking is sensitive to the seven translation checks. Some Spanish references are provisional pending bilingual review. [Dataset and label provenance](../data/phase1/README.md)
+
+### Ranked model matrix
+
+Accuracy contributes 80%, latency contributes 10%, and cost contributes 10%. Latency combines normalized P50 at 75% and P90 at 25%. Scores are out of 100.
+
+| Rank | Model | Reasoning | Accuracy | Latency score | Cost score | Overall |
+|---:|---|---|---:|---:|---:|---:|
+| 1 | gpt-6.2-sol | medium | 84.99 | 63.96 | 14.94 | **75.88** |
+| 2 | gpt-6-luna | low | 69.08 | 87.59 | 99.60 | 73.98 |
+| 3 | gpt-6.2-sol | low | 80.47 | 71.78 | 18.85 | 73.44 |
+| 4 | gpt-6-luna | none | 66.73 | 100.00 | 100.00 | 73.38 |
+| 5 | gpt-6-luna | high | 71.73 | 40.85 | 95.68 | 71.04 |
+| 6 | gpt-6.1-terra | low | 68.29 | 76.95 | 73.06 | 69.63 |
+| 7 | gpt-6.2-sol | high | 80.83 | 46.12 | 0.00 | 69.27 |
+| 8 | gpt-6.1-terra | medium | 66.24 | 60.47 | 66.40 | 65.68 |
+| 9 | gpt-6-luna | medium | 59.13 | 73.72 | 97.92 | 64.47 |
+| 10 | gpt-6.1-terra | none | 60.09 | 86.65 | 76.38 | 64.38 |
+| 11 | gpt-6.1-terra | high | 63.41 | 0.00 | 46.39 | 55.36 |
+
+### Underlying measurements
+
+Each configuration had 23 valid, priced answers. A wrong answer here is a valid document response with at least one incorrect applicable check. The strict case-level count was 60 wholly correct cases and 193 cases with an error. The ranking accuracy averages check-level extraction, classification, and translation percentages. Service failures and invalid outputs each have their own recorded counts, both zero in this run. Retry recovery rate requires at least one retry.
+
+| Model | Reasoning | Extraction | Classification | Translation | P50 s | P90 s | US$ per case | Wrong answers |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| gpt-6.2-sol | medium | 95.50% | 88.04% | 71.43% | 9.112 | 10.694 | 0.016078 | 14 |
+| gpt-6-luna | low | 92.79% | 85.87% | 28.57% | 5.335 | 9.512 | 0.000676 | 19 |
+| gpt-6.2-sol | low | 97.30% | 86.96% | 57.14% | 8.119 | 8.877 | 0.015366 | 14 |
+| gpt-6-luna | none | 90.09% | 81.52% | 28.57% | 4.095 | 4.762 | 0.000602 | 17 |
+| gpt-6-luna | high | 96.40% | 90.22% | 28.57% | 11.679 | 18.100 | 0.001388 | 15 |
+| gpt-6.1-terra | low | 89.19% | 72.83% | 42.86% | 7.019 | 10.132 | 0.005503 | 22 |
+| gpt-6.2-sol | high | 97.30% | 88.04% | 57.14% | 11.319 | 15.159 | 0.018797 | 14 |
+| gpt-6.1-terra | medium | 91.89% | 78.26% | 28.57% | 8.940 | 14.910 | 0.006715 | 21 |
+| gpt-6-luna | medium | 93.69% | 83.70% | 0.00% | 7.404 | 11.026 | 0.000980 | 20 |
+| gpt-6.1-terra | none | 90.99% | 75.00% | 14.29% | 6.035 | 6.507 | 0.004899 | 20 |
+| gpt-6.1-terra | high | 95.50% | 80.43% | 14.29% | 16.760 | 28.177 | 0.010356 | 17 |
+
+After ranking, Sol medium returned answers for all three holdout documents and passed 10/10 extraction checks, 11/12 classification checks, and 1/2 translation checks. Holdout results are separate from the ranking. Total estimated spend was **$2.19355** against the $10 cap, including smoke checks, grader calibration, grading, and holdout. The six historical reports and attempt records retain their original SHA-256 hashes.
+
+## Historical pooled retest
+
+The original sweep and four-configuration retest ran under different concurrency and retry conditions. The pooled historical scores below use seven configurations from the original sweep and four from the retest. [Recorded pooled measurements and traces](../../runs/kyb-phase1/agent1-phase1-retest-v2-complete.json)
 
 | Model | Reasoning effort | Accuracy score | Latency score | Cost score | Overall score | Rank |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -38,7 +82,7 @@ The original run used one shared pool capped at 11 workers, and the retest used 
 - The retest references the original file digest and identical dataset and request-contract digests. All 92 paired first-request views match, including instructions, schema, model, effort, token limit, service tier and input image descriptors. The receipt views record image metadata in place of raw bytes. The matching source-code fingerprints and frozen document hashes establish the expected rendering path and case bytes. Provider-side execution remained unobserved.
 - Across the 22 matched priced cases per Terra configuration, mean input stayed at 4,399.32 tokens and mean cached input moved from 1,712.00 tokens to 1,634.18 in the retest. Sol's matched mean input stayed at 4,493.32 with zero cache hits in both runs. Mean billed output changed in every retested configuration. For example, Terra medium rose from 858.50 to 902.59 tokens and Sol low fell from 636.41 to 625.23.
 
-Some percentiles improved while others worsened. The repeat used a selected subset in a different execution window, with changed cache and output usage. The records do not establish how much latency or reliability difference the worker limit caused. A sequential comparison is prepared and remains pending. [Fixed-concurrency protocol and cost estimate](PHASE1.md#fixed-concurrency-reproduction)
+Some percentiles improved while others worsened. The repeat used a selected subset in a different execution window, with changed cache and output usage. These historical runs leave the effect of the worker limit on latency and reliability unresolved. [Fixed-concurrency protocol and cost estimate](PHASE1.md#fixed-concurrency-reproduction)
 
 The recorded original, subset retest and later holdout total US$3.03144 in known estimated API spend. Another US$1.182 was reserved for unknown usage, so full spend remains unknown. Retesting added US$0.92065 in known estimated spend and the further holdout added US$0.02816. Retained comparison and current holdout translation-grading receipts total US$0.15420, separate from operational cost. The original run also retains superseded candidate grades.
 

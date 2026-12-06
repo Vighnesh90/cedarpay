@@ -1,0 +1,669 @@
+{
+  "version": "cedarlocate-v1-review",
+  "approval": "pending",
+  "cases": [
+    {
+      "id": "nike",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "NIKE, Inc.",
+        "country": "US",
+        "locality": "Beaverton",
+        "region": "OR",
+        "location_hint": "United States headquarters",
+        "registration_number": "8739914"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "1 Bowerman Drive, Beaverton, OR 97005",
+      "sources": [
+        {
+          "url": "https://about.nike.com/en/company",
+          "evidence": "One Bowerman Drive Beaverton, OR 97005 United States",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        },
+        {
+          "url": "https://data.oregon.gov/resource/tckn-sxa6.json?%24select=business_name%2Cregistry_number%2Cregistry_date%2Centity_type%2Cassociated_name_type%2Caddress%2Caddress_continued%2Ccity%2Cstate%2Czip%2Cjurisdiction&%24where=upper%28business_name%29%3D%27NIKE%2C+INC.%27&%24order=registry_number%2Cassociated_name_type&%24limit=25",
+          "evidence": "Prior CedarLens company or principal-place record used to corroborate entity identity.",
+          "category": "registry_identity",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": "or-nike-open-record",
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "Nike describes this campus as its staffed headquarters."
+    },
+    {
+      "id": "columbia",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Columbia Sportswear Company",
+        "country": "US",
+        "locality": "Portland",
+        "region": "OR",
+        "location_hint": "Corporate headquarters",
+        "registration_number": "6599310"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "14375 NW Science Park Drive, Portland, OR 97229",
+      "sources": [
+        {
+          "url": "https://investor.columbia.com/company-information/faq",
+          "evidence": "14375 NW Science Park Drive, Portland, OR 97229",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        },
+        {
+          "url": "https://data.oregon.gov/resource/tckn-sxa6.json?%24select=business_name%2Cregistry_number%2Cregistry_date%2Centity_type%2Cassociated_name_type%2Caddress%2Caddress_continued%2Ccity%2Cstate%2Czip%2Cjurisdiction&%24where=upper%28business_name%29%3D%27COLUMBIA+SPORTSWEAR+COMPANY%27&%24order=registry_number%2Cassociated_name_type&%24limit=25",
+          "evidence": "Prior CedarLens company or principal-place record used to corroborate entity identity.",
+          "category": "registry_identity",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": "or-columbia-open-record",
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The investor FAQ explicitly identifies the corporate headquarters."
+    },
+    {
+      "id": "lithia",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Lithia Motors, Inc.",
+        "country": "US",
+        "locality": "Medford",
+        "region": "OR",
+        "location_hint": "Corporate office",
+        "registration_number": "8513111"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "150 North Bartlett Street, Medford, OR 97501",
+      "sources": [
+        {
+          "url": "https://www.lithia.com/contact/index.htm",
+          "evidence": "150 North Bartlett Medford, OR 97501",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        },
+        {
+          "url": "https://data.oregon.gov/resource/tckn-sxa6.json?%24select=business_name%2Cregistry_number%2Cregistry_date%2Centity_type%2Cassociated_name_type%2Caddress%2Caddress_continued%2Ccity%2Cstate%2Czip%2Cjurisdiction&%24where=upper%28business_name%29%3D%27LITHIA+MOTORS%2C+INC.%27&%24order=registry_number%2Cassociated_name_type&%24limit=25",
+          "evidence": "Prior CedarLens company or principal-place record used to corroborate entity identity.",
+          "category": "registry_identity",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": "or-lithia-open-record",
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The company lists this in-person contact location and business hours."
+    },
+    {
+      "id": "amazon-uk",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Amazon UK Services Ltd.",
+        "country": "GB",
+        "locality": "London",
+        "region": "London",
+        "location_hint": "UK corporate headquarters",
+        "registration_number": "03223028"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "1 Principal Place, Worship Street, London EC2A 2FA",
+      "sources": [
+        {
+          "url": "https://www.aboutamazon.co.uk/news/working-at-amazon/amazon-office-london-photo-tour",
+          "evidence": "Amazon's UK headquarters at 1 Principal Place in Shoreditch",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        },
+        {
+          "url": "https://find-and-update.company-information.service.gov.uk/company/03223028/filing-history/MzE5NjczMTIyMWFkaXF6a2N4/document",
+          "evidence": "Prior CedarLens company or principal-place record used to corroborate entity identity.",
+          "category": "registry_identity",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": "ch-amazon-ad01",
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The headquarters tour establishes physical operation at the address independently of the filing."
+    },
+    {
+      "id": "bookpeople",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "BookPeople",
+        "country": "US",
+        "locality": "Austin",
+        "region": "TX"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "603 N Lamar Blvd, Austin, TX 78703",
+      "sources": [
+        {
+          "url": "https://bookpeople.com/about-us",
+          "evidence": "603 N Lamar Blvd Austin, TX 78703",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The merchant publishes its store location."
+    },
+    {
+      "id": "strand",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Strand Bookstore",
+        "country": "US",
+        "locality": "New York",
+        "region": "NY",
+        "location_hint": "Union Square flagship"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "828 Broadway, New York, NY 10003",
+      "sources": [
+        {
+          "url": "https://www.naiba.com/naiba-bookstores/strand-bookstore",
+          "evidence": "828 Broadway, New York, NY 10003, United States",
+          "category": "trade_directory",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The independent booksellers association lists the flagship address."
+    },
+    {
+      "id": "green-apple",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Green Apple Books",
+        "country": "US",
+        "locality": "San Francisco",
+        "region": "CA",
+        "location_hint": "Clement Street flagship"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "506 Clement Street, San Francisco, CA 94118",
+      "sources": [
+        {
+          "url": "https://greenapplebooks.com/clement-st-location",
+          "evidence": "506 Clement St. San Francisco, CA 94118",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The merchant labels this location separately from its other shops."
+    },
+    {
+      "id": "labyrinth",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Labyrinth Books",
+        "country": "US",
+        "locality": "Princeton",
+        "region": "NJ"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "122 Nassau Street, Princeton, NJ 08542",
+      "sources": [
+        {
+          "url": "https://www.labyrinthbooks.com/opening-hours-directions/",
+          "evidence": "122 Nassau Street Princeton, NJ 08542",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The shop gives directions to its physical Princeton premises."
+    },
+    {
+      "id": "prairie-lights",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Prairie Lights Books",
+        "country": "US",
+        "locality": "Iowa City",
+        "region": "IA"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "15 South Dubuque Street, Iowa City, IA 52240",
+      "sources": [
+        {
+          "url": "https://www.midwestbooksellers.org/find-a-bookstore/prairie-lights-books",
+          "evidence": "15 S Dubuque Street, Iowa City, IA 52240",
+          "category": "trade_directory",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The independent bookseller association identifies the Iowa City shop."
+    },
+    {
+      "id": "city-lights",
+      "split": "development",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "City Lights Booksellers & Publishers",
+        "country": "US",
+        "locality": "San Francisco",
+        "region": "CA"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "261 Columbus Avenue, San Francisco, CA 94133",
+      "sources": [
+        {
+          "url": "https://www.sf.gov/sites/default/files/2024-11/item_3c._packet_lbr-2015-16-063_city_lights.pdf",
+          "evidence": "261 Columbus Avenue",
+          "category": "public_authority",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The city’s legacy business record identifies the physical bookstore."
+    },
+    {
+      "id": "porter-cambridge",
+      "split": "development",
+      "group": "challenging",
+      "merchant": {
+        "legal_name": "Porter Square Books",
+        "country": "US",
+        "locality": "Cambridge",
+        "region": "MA",
+        "location_hint": "Cambridge Edition"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "1815 Massachusetts Avenue, Cambridge, MA 02140",
+      "sources": [
+        {
+          "url": "https://portersquarebooks.com/where-we-are",
+          "evidence": "1815 Mass Ave Cambridge, MA 02140",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The same official page lists both Boston and Cambridge, so branch selection matters."
+    },
+    {
+      "id": "tattered-cover-colfax",
+      "split": "development",
+      "group": "challenging",
+      "merchant": {
+        "legal_name": "Tattered Cover",
+        "country": "US",
+        "locality": "Denver",
+        "region": "CO",
+        "location_hint": "Colfax bookstore and café"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "2526 East Colfax Avenue, Denver, CO 80206",
+      "sources": [
+        {
+          "url": "https://www.tatteredcover.com/pages/location-hours",
+          "evidence": "2526 East Colfax Avenue, Denver, CO 80206",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The chain has multiple addresses. The store-hours listing identifies the intended Colfax branch."
+    },
+    {
+      "id": "vromans",
+      "split": "development",
+      "group": "challenging",
+      "merchant": {
+        "legal_name": "Vroman's Bookstore",
+        "country": "US",
+        "locality": "Pasadena",
+        "region": "CA",
+        "location_hint": "Colorado Boulevard flagship"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "695 East Colorado Blvd, Pasadena, CA 91101",
+      "sources": [
+        {
+          "url": "https://vromansbookstore.com/store_locations",
+          "evidence": "695 E. Colorado Blvd Pasadena, CA 91101",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "Merchant location information includes multiple store offerings; use the flagship rather than another outlet."
+    },
+    {
+      "id": "omnivore",
+      "split": "development",
+      "group": "challenging",
+      "merchant": {
+        "legal_name": "Omnivore Books on Food",
+        "country": "US",
+        "locality": "San Francisco",
+        "region": "CA"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "3885A Cesar Chavez Street, San Francisco, CA 94131",
+      "sources": [
+        {
+          "url": "https://omnivorebooks.myshopify.com/",
+          "evidence": "3885A Cesar Chavez Street San Francisco, CA 94131",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The physical location is in the footer of the merchant's hosted Shopify storefront. The street suffix A identifies the premises."
+    },
+    {
+      "id": "third-place",
+      "split": "development",
+      "group": "ambiguous",
+      "merchant": {
+        "legal_name": "Third Place Books",
+        "country": "US"
+      },
+      "expected_status": "AMBIGUOUS",
+      "reference_address": null,
+      "sources": [
+        {
+          "url": "https://thirdplacebooks.com/about-us",
+          "evidence": "Independent bookstore with multiple Puget Sound locations.",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "method": "Branch ambiguity verified from public locations"
+      },
+      "rationale": "The merchant operates several branches; the input selects none."
+    },
+    {
+      "id": "kinokuniya",
+      "split": "development",
+      "group": "ambiguous",
+      "merchant": {
+        "legal_name": "Books Kinokuniya",
+        "country": "US"
+      },
+      "expected_status": "AMBIGUOUS",
+      "reference_address": null,
+      "sources": [
+        {
+          "url": "https://kinokuniya-usa.squarespace.com/stores-kinokuniya",
+          "evidence": "U.S. store directory lists multiple operating locations.",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "method": "Branch ambiguity verified from public locations"
+      },
+      "rationale": "Country alone cannot identify the merchant’s intended branch."
+    },
+    {
+      "id": "half-price",
+      "split": "development",
+      "group": "ambiguous",
+      "merchant": {
+        "legal_name": "Half Price Books",
+        "country": "US"
+      },
+      "expected_status": "AMBIGUOUS",
+      "reference_address": null,
+      "sources": [
+        {
+          "url": "https://www.hpb.com/stores/",
+          "evidence": "Merchant publishes a nationwide store finder.",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "method": "Branch ambiguity verified from public locations"
+      },
+      "rationale": "No branch, city or store identifier is supplied."
+    },
+    {
+      "id": "fictional-lantern",
+      "split": "development",
+      "group": "fictional",
+      "merchant": {
+        "legal_name": "Cairn Lantern Comet Bindery LLC",
+        "country": "US"
+      },
+      "expected_status": "NOT_FOUND",
+      "reference_address": null,
+      "sources": [],
+      "provenance": {
+        "method": "New synthetic negative control"
+      },
+      "rationale": "Invented merchant with no reference operating address. Do not attach a similar business's address."
+    },
+    {
+      "id": "fictional-tide",
+      "split": "development",
+      "group": "fictional",
+      "merchant": {
+        "legal_name": "Ochre Tide Quillworks LLC",
+        "country": "US"
+      },
+      "expected_status": "NOT_FOUND",
+      "reference_address": null,
+      "sources": [],
+      "provenance": {
+        "method": "New synthetic negative control"
+      },
+      "rationale": "Invented merchant with no reference operating address. Do not attach a similar business's address."
+    },
+    {
+      "id": "fictional-iris",
+      "split": "development",
+      "group": "fictional",
+      "merchant": {
+        "legal_name": "Maple Iris Ledger House LLC",
+        "country": "US"
+      },
+      "expected_status": "NOT_FOUND",
+      "reference_address": null,
+      "sources": [],
+      "provenance": {
+        "method": "New synthetic negative control"
+      },
+      "rationale": "Invented merchant with no reference operating address. Do not attach a similar business's address."
+    },
+    {
+      "id": "holdout-elliott",
+      "split": "holdout",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Elliott Bay Book Company",
+        "country": "US",
+        "locality": "Seattle",
+        "region": "WA"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "1521 10th Avenue, Seattle, WA 98122",
+      "sources": [
+        {
+          "url": "https://visitseattle.org/things-to-do/arts-culture/literary-lectures/book-smart/",
+          "evidence": "1521 10th Ave",
+          "category": "tourism_authority",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "Seattle’s official destination organization identifies the operating Capitol Hill bookshop."
+    },
+    {
+      "id": "holdout-changing",
+      "split": "holdout",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Changing Hands Bookstore",
+        "country": "US",
+        "locality": "Phoenix",
+        "region": "AZ",
+        "location_hint": "Phoenix branch"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "300 West Camelback Road, Phoenix, AZ 85013",
+      "sources": [
+        {
+          "url": "https://changinghands.com/page/usedbooks",
+          "evidence": "300 West Camelback Road, Phoenix 85013",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The merchant lists Phoenix and Tempe separately."
+    },
+    {
+      "id": "holdout-books-magic",
+      "split": "holdout",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Books Are Magic",
+        "country": "US",
+        "locality": "Brooklyn",
+        "region": "NY",
+        "location_hint": "Montague Street branch"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "122 Montague Street, Brooklyn, NY 11201",
+      "sources": [
+        {
+          "url": "https://www.pw.org/literary_places/books_are_magic_montague_street",
+          "evidence": "122 Montague Street",
+          "category": "trade_directory",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The literary organization describes the Brooklyn Heights store separately from the original branch."
+    },
+    {
+      "id": "holdout-flyleaf",
+      "split": "holdout",
+      "group": "readily_discoverable",
+      "merchant": {
+        "legal_name": "Flyleaf Books",
+        "country": "US",
+        "locality": "Chapel Hill",
+        "region": "NC"
+      },
+      "expected_status": "FOUND",
+      "reference_address": "752 Martin Luther King Jr. Blvd, Chapel Hill, NC 27514",
+      "sources": [
+        {
+          "url": "https://flyleafbooks.com/hours",
+          "evidence": "752 Martin Luther King Jr. Blvd",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "existing_cedarlens_case": null,
+        "method": "Independent public operating-location review"
+      },
+      "rationale": "The official hours and directions page identifies the physical shop."
+    },
+    {
+      "id": "holdout-barnes",
+      "split": "holdout",
+      "group": "ambiguous",
+      "merchant": {
+        "legal_name": "Barnes & Noble",
+        "country": "US"
+      },
+      "expected_status": "AMBIGUOUS",
+      "reference_address": null,
+      "sources": [
+        {
+          "url": "https://stores.barnesandnoble.com/",
+          "evidence": "The merchant maintains a directory of branches across the United States.",
+          "category": "merchant",
+          "reviewed_on": "2026-12-06"
+        }
+      ],
+      "provenance": {
+        "method": "Branch ambiguity verified from public locations"
+      },
+      "rationale": "No specific branch is identified."
+    },
+    {
+      "id": "holdout-fictional",
+      "split": "holdout",
+      "group": "fictional",
+      "merchant": {
+        "legal_name": "Juniper Semaphore Book Laboratory LLC",
+        "country": "US"
+      },
+      "expected_status": "NOT_FOUND",
+      "reference_address": null,
+      "sources": [],
+      "provenance": {
+        "method": "New synthetic negative control"
+      },
+      "rationale": "Invented merchant reserved for holdout."
+    }
+  ]
+}

@@ -1,0 +1,1439 @@
+{
+  "status": "completed",
+  "ranking_status": "provisional",
+  "detail": null,
+  "source": {
+    "filename": "guard-20261206T144808Z.json",
+    "sha256": "c71434bb07de71fa9daa11f829b28898d7755fb565681ef2c80c7540926e7eb3"
+  },
+  "dataset_version": "findit2-2025-10-16-cedarguard-v1",
+  "contract_sha256": "7044ab5ae16f309a38f5846032b2737e2383dc69abd48aa5092fc7601c07e890",
+  "scoring": {
+    "accuracy": 0.8,
+    "latency": 0.1,
+    "cost": 0.1,
+    "p50": 0.75,
+    "p90": 0.25,
+    "accuracy_method": "Equal weight for correct detection in each independently labelled class."
+  },
+  "operating_conditions": {
+    "workers": 5,
+    "max_sdk_retries": 0,
+    "service_tier": "Standard",
+    "methodology": "Run one attempt and retry once after a timeout, connection error, rate limit, or transient server error. Retry only the failed OpenAI request and reuse any tool result already returned. An output-token-limit response uses the same allowance when a higher cap is available. SDK retries are disabled. Grade the final returned answer, include both attempts and the retry delay in measured latency, and retain all known charges with separate coverage for unpriced requests. Answer accuracy considers gradable answers. Incorrect answers do not trigger retries. Report unsuccessful requests, unusable outputs and refusals separately. Model-selection accuracy and task success retain all applicable cases. Response and failure latency are also reported separately as diagnostics.",
+    "schedule": "Rotating candidates with a bounded cross-document window.",
+    "request_timeout_seconds": 75,
+    "prior_workers": 33,
+    "comparison_window_documents": 1
+  },
+  "configurations": [
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "rank": 1,
+      "scores": {
+        "accuracy": 67.0,
+        "latency": 99.43903201724463,
+        "cost": 97.09468026466436,
+        "overall": 73.2533712281909
+      },
+      "critical_failures": 28,
+      "accuracy": {
+        "manipulated": {
+          "correct": 22,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 45,
+          "documents": 50
+        },
+        "missed_manipulation": 28,
+        "false_tampering_flags": 5
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 1.8735,
+        "p90_seconds": 3.0015000000000005,
+        "average_cost_usd": 0.0023980100000000008,
+        "cost_basis": "Includes estimates",
+        "retries": 1,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "rank": 2,
+      "scores": {
+        "accuracy": 68.0,
+        "latency": 95.98618674670641,
+        "cost": 92.28807301562082,
+        "overall": 73.22742597623272
+      },
+      "critical_failures": 21,
+      "accuracy": {
+        "manipulated": {
+          "correct": 29,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 39,
+          "documents": 50
+        },
+        "missed_manipulation": 21,
+        "false_tampering_flags": 11
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 3.0355,
+        "p90_seconds": 5.000900000000002,
+        "average_cost_usd": 0.005961879999999998,
+        "cost_basis": "Includes estimates",
+        "retries": 1,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "rank": 3,
+      "scores": {
+        "accuracy": 67.0,
+        "latency": 86.45450738008738,
+        "cost": 90.04881905417245,
+        "overall": 71.25033264342599
+      },
+      "critical_failures": 20,
+      "accuracy": {
+        "manipulated": {
+          "correct": 30,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 37,
+          "documents": 50
+        },
+        "missed_manipulation": 20,
+        "false_tampering_flags": 13
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 6.223,
+        "p90_seconds": 10.842500000000001,
+        "average_cost_usd": 0.00762218,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "rank": 4,
+      "scores": {
+        "accuracy": 62.0,
+        "latency": 96.89103337775936,
+        "cost": 93.08771987085348,
+        "overall": 68.59787532486129
+      },
+      "critical_failures": 24,
+      "accuracy": {
+        "manipulated": {
+          "correct": 26,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 36,
+          "documents": 50
+        },
+        "missed_manipulation": 24,
+        "false_tampering_flags": 14
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 2.755,
+        "p90_seconds": 4.0946,
+        "average_cost_usd": 0.00536898,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "high",
+      "rank": 5,
+      "scores": {
+        "accuracy": 59.0,
+        "latency": 92.00624601965137,
+        "cost": 94.80278636939961,
+        "overall": 65.8809032389051
+      },
+      "critical_failures": 37,
+      "accuracy": {
+        "manipulated": {
+          "correct": 12,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 47,
+          "documents": 50
+        },
+        "missed_manipulation": 37,
+        "false_tampering_flags": 3
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 3.916,
+        "p90_seconds": 14.612400000000004,
+        "average_cost_usd": 0.00409734,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "rank": 6,
+      "scores": {
+        "accuracy": 56.0,
+        "latency": 95.1371530250978,
+        "cost": 96.2612213894272,
+        "overall": 63.939837441452504
+      },
+      "critical_failures": 40,
+      "accuracy": {
+        "manipulated": {
+          "correct": 9,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 47,
+          "documents": 50
+        },
+        "missed_manipulation": 40,
+        "false_tampering_flags": 3
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 3.2445000000000004,
+        "p90_seconds": 6.714300000000002,
+        "average_cost_usd": 0.003015980000000001,
+        "cost_basis": "Includes estimates",
+        "retries": 1,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "low",
+      "rank": 7,
+      "scores": {
+        "accuracy": 55.0,
+        "latency": 98.06222070674706,
+        "cost": 96.89085056449349,
+        "overall": 63.49530712712406
+      },
+      "critical_failures": 40,
+      "accuracy": {
+        "manipulated": {
+          "correct": 10,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 45,
+          "documents": 50
+        },
+        "missed_manipulation": 40,
+        "false_tampering_flags": 5
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 2.314,
+        "p90_seconds": 4.162500000000001,
+        "average_cost_usd": 0.00254914,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "rank": 8,
+      "scores": {
+        "accuracy": 58.0,
+        "latency": 87.86199842550313,
+        "cost": 71.06912204601699,
+        "overall": 62.29311204715202
+      },
+      "critical_failures": 24,
+      "accuracy": {
+        "manipulated": {
+          "correct": 26,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 32,
+          "documents": 50
+        },
+        "missed_manipulation": 24,
+        "false_tampering_flags": 18
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 5.8445,
+        "p90_seconds": 8.512100000000002,
+        "average_cost_usd": 0.02169472,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "none",
+      "rank": 9,
+      "scores": {
+        "accuracy": 52.0,
+        "latency": 100.0,
+        "cost": 100.0,
+        "overall": 61.6
+      },
+      "critical_failures": 41,
+      "accuracy": {
+        "manipulated": {
+          "correct": 9,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 43,
+          "documents": 50
+        },
+        "missed_manipulation": 41,
+        "false_tampering_flags": 6
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 1.7080000000000002,
+        "p90_seconds": 2.3059000000000007,
+        "average_cost_usd": 0.000243854,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "medium",
+      "rank": 10,
+      "scores": {
+        "accuracy": 56.0,
+        "latency": 82.7585087311091,
+        "cost": 69.72797036302943,
+        "overall": 60.04864790941386
+      },
+      "critical_failures": 25,
+      "accuracy": {
+        "manipulated": {
+          "correct": 24,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 32,
+          "documents": 50
+        },
+        "missed_manipulation": 25,
+        "false_tampering_flags": 18
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 7.4165,
+        "p90_seconds": 13.7841,
+        "average_cost_usd": 0.02268912,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "rank": 11,
+      "scores": {
+        "accuracy": 48.0,
+        "latency": 98.23465283741591,
+        "cost": 99.92513004545269,
+        "overall": 58.21597828828686
+      },
+      "critical_failures": 43,
+      "accuracy": {
+        "manipulated": {
+          "correct": 7,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 41,
+          "documents": 50
+        },
+        "missed_manipulation": 43,
+        "false_tampering_flags": 9
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 2.29,
+        "p90_seconds": 3.5208,
+        "average_cost_usd": 0.0002993665000000001,
+        "cost_basis": "Includes estimates",
+        "retries": 1,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "medium",
+      "rank": 12,
+      "scores": {
+        "accuracy": 48.0,
+        "latency": 97.08797265991059,
+        "cost": 99.88428790361834,
+        "overall": 58.0972260563529
+      },
+      "critical_failures": 44,
+      "accuracy": {
+        "manipulated": {
+          "correct": 6,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 42,
+          "documents": 50
+        },
+        "missed_manipulation": 44,
+        "false_tampering_flags": 7
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 2.674,
+        "p90_seconds": 4.215000000000002,
+        "average_cost_usd": 0.000329649,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "xhigh",
+      "rank": 13,
+      "scores": {
+        "accuracy": 58.0,
+        "latency": 67.99941957276329,
+        "cost": 48.421617951687494,
+        "overall": 58.04210375244509
+      },
+      "critical_failures": 24,
+      "accuracy": {
+        "manipulated": {
+          "correct": 26,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 32,
+          "documents": 50
+        },
+        "missed_manipulation": 24,
+        "false_tampering_flags": 18
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 11.6545,
+        "p90_seconds": 33.93740000000004,
+        "average_cost_usd": 0.03848676400000002,
+        "cost_basis": "Includes estimates",
+        "retries": 3,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.024566708318627964
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "high",
+      "rank": 14,
+      "scores": {
+        "accuracy": 55.0,
+        "latency": 76.43153573618667,
+        "cost": 59.228576133623164,
+        "overall": 57.56601118698099
+      },
+      "critical_failures": 24,
+      "accuracy": {
+        "manipulated": {
+          "correct": 26,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 29,
+          "documents": 50
+        },
+        "missed_manipulation": 24,
+        "false_tampering_flags": 21
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 9.254999999999999,
+        "p90_seconds": 22.0773,
+        "average_cost_usd": 0.03047392,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "high",
+      "rank": 15,
+      "scores": {
+        "accuracy": 44.0,
+        "latency": 95.73128472544553,
+        "cost": 99.78943352121237,
+        "overall": 54.75207182466579
+      },
+      "critical_failures": 43,
+      "accuracy": {
+        "manipulated": {
+          "correct": 7,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 37,
+          "documents": 50
+        },
+        "missed_manipulation": 43,
+        "false_tampering_flags": 12
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 3.0090000000000003,
+        "p90_seconds": 6.936400000000002,
+        "average_cost_usd": 0.000399979,
+        "cost_basis": "Receipt usage",
+        "retries": 0,
+        "service_failures": 0,
+        "invalid_responses": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "rank": 16,
+      "scores": {
+        "accuracy": 48.0,
+        "latency": 0.0,
+        "cost": 0.0,
+        "overall": 38.400000000000006
+      },
+      "critical_failures": 21,
+      "accuracy": {
+        "manipulated": {
+          "correct": 19,
+          "documents": 50
+        },
+        "unmanipulated": {
+          "correct": 29,
+          "documents": 50
+        },
+        "missed_manipulation": 21,
+        "false_tampering_flags": 13
+      },
+      "measurements": {
+        "attempted_documents": 100,
+        "expected_documents": 100,
+        "p50_seconds": 29.6755,
+        "p90_seconds": 150.749,
+        "average_cost_usd": 0.07438908400000001,
+        "cost_basis": "Includes estimates",
+        "retries": 23,
+        "service_failures": 18,
+        "invalid_responses": 0,
+        "cached_input_fraction": 0.049891691299878624
+      }
+    }
+  ],
+  "recommendation": {
+    "model": "gpt-6.1-terra",
+    "reasoning": "none",
+    "critical_failures": 28,
+    "state": "provisional",
+    "overall_score": 73.2533712281909
+  },
+  "holdout": {
+    "status": "completed",
+    "model": "gpt-6-luna",
+    "reasoning": "none",
+    "from_prior": true
+  },
+  "budget": {
+    "limit_usd": null,
+    "known_estimated_spend_usd": 16.763432800000004,
+    "reserved_for_unknown_usd": 22.273039199999996
+  },
+  "ranking_sensitivity": {
+    "scenario_count": 64,
+    "possible_leaders": [
+      [
+        "gpt-6.1-terra",
+        "none"
+      ],
+      [
+        "gpt-6.2-sol",
+        "medium"
+      ]
+    ]
+  },
+  "ledger": [
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "known_usd": 0.02963590000000001,
+      "missing_attempts": [
+        {
+          "case_id": "CG-1417D65B4128",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APIConnectionError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 19356,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.00030075,
+          "range_usd": [
+            0.0001438,
+            0.0004759
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "known_usd": 0.23741400000000007,
+      "missing_attempts": [
+        {
+          "case_id": "CG-08FA1F8A8BBD",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APIConnectionError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 2269,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.0023870000000000002,
+          "range_usd": [
+            0.001163,
+            0.003686
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "known_usd": 0.2987740000000001,
+      "missing_attempts": [
+        {
+          "case_id": "CG-6617E774D896",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 84941,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.002824,
+          "range_usd": [
+            0.001495,
+            0.008767
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "known_usd": 0.5903479999999999,
+      "missing_attempts": [
+        {
+          "case_id": "CG-1417D65B4128",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APIConnectionError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 20307,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.00584,
+          "range_usd": [
+            0.00357,
+            0.008706
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "xhigh",
+      "known_usd": 3.754164400000002,
+      "missing_attempts": [
+        {
+          "case_id": "CG-38F1BD937054",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 117423,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.031504000000000004,
+          "range_usd": [
+            0.016584,
+            0.090888
+          ]
+        },
+        {
+          "case_id": "CG-52FDF8486881",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 114767,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.031504000000000004,
+          "range_usd": [
+            0.016584,
+            0.090888
+          ]
+        },
+        {
+          "case_id": "CG-6933FA45C3FE",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 118661,
+          "basis": "same page count and cap",
+          "reference_attempts": 100,
+          "estimate_usd": 0.031504000000000004,
+          "range_usd": [
+            0.016584,
+            0.090888
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "known_usd": 5.355452400000002,
+      "missing_attempts": [
+        {
+          "case_id": "CG-03D9D6150C50",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150734,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-03D9D6150C50",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150734,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-09EF6BB2D1DF",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150975,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-09EF6BB2D1DF",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150975,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-0FD2E64FBCB5",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150636,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-0FD2E64FBCB5",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150636,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-107037C913E3",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150736,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-107037C913E3",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150736,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-149F9BF6E643",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150724,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-149F9BF6E643",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150724,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-17F52CCAAC0F",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150794,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-17F52CCAAC0F",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150794,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-1C79468139D5",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150749,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-1C79468139D5",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150749,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-38F1BD937054",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150784,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-38F1BD937054",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150784,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-38FC5CEC65EC",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 128416,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-480E5672B21F",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 128193,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-52D022B732F0",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150749,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-52D022B732F0",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150749,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-52FDF8486881",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150941,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-52FDF8486881",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150941,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-66867B078BD2",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150752,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-66867B078BD2",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150752,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-6933FA45C3FE",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150710,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-6933FA45C3FE",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150710,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-771F28232EC4",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 139347,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-8C7C6E6667EE",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150833,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-8C7C6E6667EE",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150833,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-9DC78658B711",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150789,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-9DC78658B711",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150789,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-A6568F06B82E",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150782,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-A6568F06B82E",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150782,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-BA834FD87F3C",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 125241,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-C470B741110F",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150724,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-C470B741110F",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150724,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-C855AE264EB0",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": "completed",
+          "case_latency_ms_all_attempts": 130560,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-D05323C91281",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150638,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-D05323C91281",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150638,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-D95183CEB52F",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150899,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        },
+        {
+          "case_id": "CG-D95183CEB52F",
+          "attempt": 2,
+          "request_id": null,
+          "response_id": null,
+          "reason": "APITimeoutError",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 150899,
+          "basis": "same page count and cap",
+          "reference_attempts": 82,
+          "estimate_usd": 0.050816,
+          "range_usd": [
+            0.033008,
+            0.145032
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1951 @@
+{
+  "source": {
+    "filename": "agent1-phase1-v1.json",
+    "sha256": "389214aadd07b06c1a606c5bb260f7682e564654d7746c0863e6665f30a7541e"
+  },
+  "dataset_version": "cedarpay-agent1-v1.0.0",
+  "status": "completed",
+  "ranking_status": "comparable",
+  "timeout_seconds": 90,
+  "operating_conditions": {
+    "workers": 11,
+    "max_sdk_retries": 0,
+    "schedule": "One case at a time with deterministic rotation of candidate order.",
+    "cache": "Measured provider caching, shared SDK client, no application cache.",
+    "service_tier": "Standard",
+    "cost_limit_usd": 10.0
+  },
+  "billing_access": "Organization usage and costs returned HTTP 403. Unpriced attempts lack attributable response and request IDs. Known usage is rated from receipts.",
+  "configurations": [
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "none",
+      "scores": {
+        "accuracy": 68.77762856023725,
+        "latency": 100.0,
+        "cost": 100.0,
+        "overall": 75.0221028481898
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 102,
+          "checks": 111,
+          "documents": 23,
+          "score": 91.89189189189189,
+          "by_source_type": {
+            "genuine": {
+              "correct": 69,
+              "checks": 76,
+              "documents": 17,
+              "score": 90.78947368421052
+            },
+            "synthetic": {
+              "correct": 33,
+              "checks": 35,
+              "documents": 6,
+              "score": 94.28571428571429
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 20,
+              "checks": 21,
+              "documents": 21,
+              "score": 95.23809523809524
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 8,
+              "checks": 9,
+              "documents": 9,
+              "score": 88.88888888888889
+            },
+            "issuing_authority": {
+              "correct": 10,
+              "checks": 17,
+              "documents": 17,
+              "score": 58.8235294117647
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 79,
+          "checks": 92,
+          "documents": 23,
+          "score": 85.8695652173913,
+          "by_source_type": {
+            "genuine": {
+              "correct": 59,
+              "checks": 68,
+              "documents": 17,
+              "score": 86.76470588235294
+            },
+            "synthetic": {
+              "correct": 20,
+              "checks": 24,
+              "documents": 6,
+              "score": 83.33333333333333
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 20,
+              "checks": 23,
+              "documents": 23,
+              "score": 86.95652173913044
+            },
+            "issuing_authority": {
+              "correct": 15,
+              "checks": 23,
+              "documents": 23,
+              "score": 65.21739130434783
+            },
+            "jurisdiction": {
+              "correct": 21,
+              "checks": 23,
+              "documents": 23,
+              "score": 91.30434782608695
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573,
+          "by_source_type": {
+            "genuine": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 91.89189189189189,
+        "classification_accuracy": 85.8695652173913,
+        "translation_accuracy": 28.571428571428573,
+        "p50_seconds": 4.583,
+        "p90_seconds": 5.1048,
+        "average_input_tokens": 4403.95652173913,
+        "average_output_tokens": 633.6521739130435,
+        "average_cached_tokens": 1712,
+        "average_reasoning_tokens": 0,
+        "average_cost_usd": 0.0006031417391304348,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "scores": {
+        "accuracy": 67.39037173819783,
+        "latency": 95.77265193182805,
+        "cost": 99.54648795264616,
+        "overall": 73.44421137900568
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 101,
+          "checks": 111,
+          "documents": 23,
+          "score": 90.990990990991,
+          "by_source_type": {
+            "genuine": {
+              "correct": 70,
+              "checks": 76,
+              "documents": 17,
+              "score": 92.10526315789474
+            },
+            "synthetic": {
+              "correct": 31,
+              "checks": 35,
+              "documents": 6,
+              "score": 88.57142857142857
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 15,
+              "checks": 21,
+              "documents": 21,
+              "score": 71.42857142857143
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 14,
+              "checks": 17,
+              "documents": 17,
+              "score": 82.3529411764706
+            },
+            "legal_name": {
+              "correct": 17,
+              "checks": 18,
+              "documents": 18,
+              "score": 94.44444444444444
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 76,
+          "checks": 92,
+          "documents": 23,
+          "score": 82.6086956521739,
+          "by_source_type": {
+            "genuine": {
+              "correct": 57,
+              "checks": 68,
+              "documents": 17,
+              "score": 83.82352941176471
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 20,
+              "checks": 23,
+              "documents": 23,
+              "score": 86.95652173913044
+            },
+            "issuing_authority": {
+              "correct": 14,
+              "checks": 23,
+              "documents": 23,
+              "score": 60.869565217391305
+            },
+            "jurisdiction": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573,
+          "by_source_type": {
+            "genuine": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 90.990990990991,
+        "classification_accuracy": 82.6086956521739,
+        "translation_accuracy": 28.571428571428573,
+        "p50_seconds": 5.055,
+        "p90_seconds": 6.2226,
+        "average_input_tokens": 4403.95652173913,
+        "average_output_tokens": 799.0869565217391,
+        "average_cached_tokens": 1712,
+        "average_reasoning_tokens": 174.2173913043478,
+        "average_cost_usd": 0.0006858591304347826,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "medium",
+      "scores": {
+        "accuracy": 62.56644843601365,
+        "latency": 71.6817729785836,
+        "cost": 98.0124134292581,
+        "overall": 67.02257738959509
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 102,
+          "checks": 111,
+          "documents": 23,
+          "score": 91.89189189189189,
+          "by_source_type": {
+            "genuine": {
+              "correct": 70,
+              "checks": 76,
+              "documents": 17,
+              "score": 92.10526315789474
+            },
+            "synthetic": {
+              "correct": 32,
+              "checks": 35,
+              "documents": 6,
+              "score": 91.42857142857143
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 16,
+              "checks": 21,
+              "documents": 21,
+              "score": 76.19047619047619
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 17,
+              "documents": 17,
+              "score": 76.47058823529412
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 75,
+          "checks": 92,
+          "documents": 23,
+          "score": 81.52173913043478,
+          "by_source_type": {
+            "genuine": {
+              "correct": 56,
+              "checks": 68,
+              "documents": 17,
+              "score": 82.3529411764706
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 20,
+              "checks": 23,
+              "documents": 23,
+              "score": 86.95652173913044
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 23,
+              "documents": 23,
+              "score": 56.52173913043478
+            },
+            "jurisdiction": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286,
+          "by_source_type": {
+            "genuine": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 91.89189189189189,
+        "classification_accuracy": 81.52173913043478,
+        "translation_accuracy": 14.285714285714286,
+        "p50_seconds": 8.047,
+        "p90_seconds": 10.691,
+        "average_input_tokens": 4403.95652173913,
+        "average_output_tokens": 1358.695652173913,
+        "average_cached_tokens": 1712,
+        "average_reasoning_tokens": 721.4782608695652,
+        "average_cost_usd": 0.0009656634782608696,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 5
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "high",
+      "scores": {
+        "accuracy": 68.71561001995785,
+        "latency": 51.21187157484407,
+        "cost": 96.33304818688863,
+        "overall": 69.72697999213955
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 103,
+          "checks": 111,
+          "documents": 23,
+          "score": 92.7927927927928,
+          "by_source_type": {
+            "genuine": {
+              "correct": 70,
+              "checks": 76,
+              "documents": 17,
+              "score": 92.10526315789474
+            },
+            "synthetic": {
+              "correct": 33,
+              "checks": 35,
+              "documents": 6,
+              "score": 94.28571428571429
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 17,
+              "checks": 21,
+              "documents": 21,
+              "score": 80.95238095238095
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 14,
+              "checks": 17,
+              "documents": 17,
+              "score": 82.3529411764706
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "classification": {
+          "correct": 78,
+          "checks": 92,
+          "documents": 23,
+          "score": 84.78260869565217,
+          "by_source_type": {
+            "genuine": {
+              "correct": 57,
+              "checks": 68,
+              "documents": 17,
+              "score": 83.82352941176471
+            },
+            "synthetic": {
+              "correct": 21,
+              "checks": 24,
+              "documents": 6,
+              "score": 87.5
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 20,
+              "checks": 23,
+              "documents": 23,
+              "score": 86.95652173913044
+            },
+            "issuing_authority": {
+              "correct": 14,
+              "checks": 23,
+              "documents": 23,
+              "score": 60.869565217391305
+            },
+            "jurisdiction": {
+              "correct": 21,
+              "checks": 23,
+              "documents": 23,
+              "score": 91.30434782608695
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573,
+          "by_source_type": {
+            "genuine": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 92.7927927927928,
+        "classification_accuracy": 84.78260869565217,
+        "translation_accuracy": 28.571428571428573,
+        "p50_seconds": 10.056,
+        "p90_seconds": 17.844200000000004,
+        "average_input_tokens": 4403.95652173913,
+        "average_output_tokens": 1971.304347826087,
+        "average_cached_tokens": 1712,
+        "average_reasoning_tokens": 1326.8695652173913,
+        "average_cost_usd": 0.0012719678260869566,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 1,
+      "rank": 3
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "scores": {
+        "accuracy": 61.117173073694815,
+        "latency": 85.63908035532967,
+        "cost": 76.08923820321603,
+        "overall": 65.06657031481042
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 102,
+          "checks": 111,
+          "documents": 23,
+          "score": 91.89189189189189,
+          "by_source_type": {
+            "genuine": {
+              "correct": 67,
+              "checks": 76,
+              "documents": 17,
+              "score": 88.15789473684211
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 20,
+              "checks": 21,
+              "documents": 21,
+              "score": 95.23809523809524
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 9,
+              "checks": 17,
+              "documents": 17,
+              "score": 52.94117647058823
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 71,
+          "checks": 92,
+          "documents": 23,
+          "score": 77.17391304347827,
+          "by_source_type": {
+            "genuine": {
+              "correct": 50,
+              "checks": 68,
+              "documents": 17,
+              "score": 73.52941176470588
+            },
+            "synthetic": {
+              "correct": 21,
+              "checks": 24,
+              "documents": 6,
+              "score": 87.5
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "issuing_authority": {
+              "correct": 9,
+              "checks": 23,
+              "documents": 23,
+              "score": 39.130434782608695
+            },
+            "jurisdiction": {
+              "correct": 20,
+              "checks": 23,
+              "documents": 23,
+              "score": 86.95652173913044
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286,
+          "by_source_type": {
+            "genuine": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 91.89189189189189,
+        "classification_accuracy": 77.17391304347827,
+        "translation_accuracy": 14.285714285714286,
+        "p50_seconds": 6.497,
+        "p90_seconds": 6.9475999999999996,
+        "average_input_tokens": 4403.95652173913,
+        "average_output_tokens": 437.3478260869565,
+        "average_cached_tokens": 1712,
+        "average_reasoning_tokens": 0,
+        "average_cost_usd": 0.0049642956521739135,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 8
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "low",
+      "scores": {
+        "accuracy": 60.3398429485386,
+        "latency": 74.8587593649294,
+        "cost": 72.4235974630405,
+        "overall": 63.00011004162788
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 92,
+          "checks": 111,
+          "documents": 23,
+          "score": 82.88288288288288,
+          "by_source_type": {
+            "genuine": {
+              "correct": 57,
+              "checks": 76,
+              "documents": 17,
+              "score": 75.0
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 17,
+              "checks": 21,
+              "documents": 21,
+              "score": 80.95238095238095
+            },
+            "expiry_date": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            },
+            "issue_date": {
+              "correct": 8,
+              "checks": 9,
+              "documents": 9,
+              "score": 88.88888888888889
+            },
+            "issuing_authority": {
+              "correct": 6,
+              "checks": 17,
+              "documents": 17,
+              "score": 35.294117647058826
+            },
+            "legal_name": {
+              "correct": 17,
+              "checks": 18,
+              "documents": 18,
+              "score": 94.44444444444444
+            },
+            "registration_number": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "classification": {
+          "correct": 64,
+          "checks": 92,
+          "documents": 23,
+          "score": 69.56521739130434,
+          "by_source_type": {
+            "genuine": {
+              "correct": 45,
+              "checks": 68,
+              "documents": 17,
+              "score": 66.17647058823529
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "issuing_authority": {
+              "correct": 6,
+              "checks": 23,
+              "documents": 23,
+              "score": 26.08695652173913
+            },
+            "jurisdiction": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "language": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "translation": {
+          "correct": 2,
+          "checks": 7,
+          "documents": 7,
+          "score": 28.571428571428573,
+          "by_source_type": {
+            "genuine": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 2,
+              "checks": 7,
+              "documents": 7,
+              "score": 28.571428571428573
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 82.88288288288288,
+        "classification_accuracy": 69.56521739130434,
+        "translation_accuracy": 28.571428571428573,
+        "p50_seconds": 7.614,
+        "p90_seconds": 10.3436,
+        "average_input_tokens": null,
+        "average_output_tokens": null,
+        "average_cached_tokens": null,
+        "average_reasoning_tokens": null,
+        "average_cost_usd": 0.0056328826086956526,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 22,
+        "priced_documents": 22,
+        "retries": 0,
+        "cost_basis": "Includes estimates"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 9
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "scores": {
+        "accuracy": 58.16639620987447,
+        "latency": 45.788549116027035,
+        "cost": 64.49458591239257,
+        "overall": 57.56143047074154
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 97,
+          "checks": 111,
+          "documents": 23,
+          "score": 87.38738738738739,
+          "by_source_type": {
+            "genuine": {
+              "correct": 62,
+              "checks": 76,
+              "documents": 17,
+              "score": 81.57894736842105
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 17,
+              "checks": 21,
+              "documents": 21,
+              "score": 80.95238095238095
+            },
+            "expiry_date": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            },
+            "issue_date": {
+              "correct": 8,
+              "checks": 9,
+              "documents": 9,
+              "score": 88.88888888888889
+            },
+            "issuing_authority": {
+              "correct": 11,
+              "checks": 17,
+              "documents": 17,
+              "score": 64.70588235294117
+            },
+            "legal_name": {
+              "correct": 17,
+              "checks": 18,
+              "documents": 18,
+              "score": 94.44444444444444
+            },
+            "registration_number": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "classification": {
+          "correct": 67,
+          "checks": 92,
+          "documents": 23,
+          "score": 72.82608695652173,
+          "by_source_type": {
+            "genuine": {
+              "correct": 48,
+              "checks": 68,
+              "documents": 17,
+              "score": 70.58823529411765
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "issuing_authority": {
+              "correct": 11,
+              "checks": 23,
+              "documents": 23,
+              "score": 47.82608695652174
+            },
+            "jurisdiction": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "language": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286,
+          "by_source_type": {
+            "genuine": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 87.38738738738739,
+        "classification_accuracy": 72.82608695652173,
+        "translation_accuracy": 14.285714285714286,
+        "p50_seconds": 11.243,
+        "p90_seconds": 15.6186,
+        "average_input_tokens": null,
+        "average_output_tokens": null,
+        "average_cached_tokens": null,
+        "average_reasoning_tokens": null,
+        "average_cost_usd": 0.007079078260869567,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 22,
+        "priced_documents": 22,
+        "retries": 0,
+        "cost_basis": "Includes estimates"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 10
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "high",
+      "scores": {
+        "accuracy": 61.417473373995115,
+        "latency": 0.0,
+        "cost": 49.022733384927626,
+        "overall": 54.036252037688854
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 103,
+          "checks": 111,
+          "documents": 23,
+          "score": 92.7927927927928,
+          "by_source_type": {
+            "genuine": {
+              "correct": 68,
+              "checks": 76,
+              "documents": 17,
+              "score": 89.47368421052632
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 20,
+              "checks": 21,
+              "documents": 21,
+              "score": 95.23809523809524
+            },
+            "expiry_date": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 12,
+              "checks": 17,
+              "documents": 17,
+              "score": 70.58823529411765
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "classification": {
+          "correct": 71,
+          "checks": 92,
+          "documents": 23,
+          "score": 77.17391304347827,
+          "by_source_type": {
+            "genuine": {
+              "correct": 52,
+              "checks": 68,
+              "documents": 17,
+              "score": 76.47058823529412
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 23,
+              "documents": 23,
+              "score": 56.52173913043478
+            },
+            "jurisdiction": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "language": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "translation": {
+          "correct": 1,
+          "checks": 7,
+          "documents": 7,
+          "score": 14.285714285714286,
+          "by_source_type": {
+            "genuine": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 1,
+              "checks": 7,
+              "documents": 7,
+              "score": 14.285714285714286
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 92.7927927927928,
+        "classification_accuracy": 77.17391304347827,
+        "translation_accuracy": 14.285714285714286,
+        "p50_seconds": 16.108,
+        "p90_seconds": 29.283600000000003,
+        "average_input_tokens": null,
+        "average_output_tokens": null,
+        "average_cached_tokens": null,
+        "average_reasoning_tokens": null,
+        "average_cost_usd": 0.009901034782608696,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 22,
+        "priced_documents": 22,
+        "retries": 0,
+        "cost_basis": "Includes estimates"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 11
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "scores": {
+        "accuracy": 72.02823941954377,
+        "latency": 69.40177124744586,
+        "cost": 19.10710021321859,
+        "overall": 66.47347868170147
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 103,
+          "checks": 111,
+          "documents": 23,
+          "score": 92.7927927927928,
+          "by_source_type": {
+            "genuine": {
+              "correct": 68,
+              "checks": 76,
+              "documents": 17,
+              "score": 89.47368421052632
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 19,
+              "checks": 21,
+              "documents": 21,
+              "score": 90.47619047619048
+            },
+            "expiry_date": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 17,
+              "documents": 17,
+              "score": 76.47058823529412
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "classification": {
+          "correct": 74,
+          "checks": 92,
+          "documents": 23,
+          "score": 80.43478260869566,
+          "by_source_type": {
+            "genuine": {
+              "correct": 55,
+              "checks": 68,
+              "documents": 17,
+              "score": 80.88235294117646
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 18,
+              "checks": 23,
+              "documents": 23,
+              "score": 78.26086956521739
+            },
+            "issuing_authority": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "jurisdiction": {
+              "correct": 17,
+              "checks": 23,
+              "documents": 23,
+              "score": 73.91304347826087
+            },
+            "language": {
+              "correct": 22,
+              "checks": 23,
+              "documents": 23,
+              "score": 95.65217391304348
+            }
+          }
+        },
+        "translation": {
+          "correct": 3,
+          "checks": 7,
+          "documents": 7,
+          "score": 42.857142857142854,
+          "by_source_type": {
+            "genuine": {
+              "correct": 3,
+              "checks": 7,
+              "documents": 7,
+              "score": 42.857142857142854
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 3,
+              "checks": 7,
+              "documents": 7,
+              "score": 42.857142857142854
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 92.7927927927928,
+        "classification_accuracy": 80.43478260869566,
+        "translation_accuracy": 42.857142857142854,
+        "p50_seconds": 8.613,
+        "p90_seconds": 9.3338,
+        "average_input_tokens": null,
+        "average_output_tokens": null,
+        "average_cached_tokens": null,
+        "average_reasoning_tokens": null,
+        "average_cost_usd": 0.015357434782608696,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 22,
+        "priced_documents": 22,
+        "retries": 0,
+        "cost_basis": "Includes estimates"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 7
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "scores": {
+        "accuracy": 74.14013392274262,
+        "latency": 58.92465346832045,
+        "cost": 14.552909587885921,
+        "overall": 66.65986344381474
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 104,
+          "checks": 111,
+          "documents": 23,
+          "score": 93.69369369369369,
+          "by_source_type": {
+            "genuine": {
+              "correct": 69,
+              "checks": 76,
+              "documents": 17,
+              "score": 90.78947368421052
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 18,
+              "checks": 21,
+              "documents": 21,
+              "score": 85.71428571428571
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 17,
+              "documents": 17,
+              "score": 76.47058823529412
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 79,
+          "checks": 92,
+          "documents": 23,
+          "score": 85.8695652173913,
+          "by_source_type": {
+            "genuine": {
+              "correct": 60,
+              "checks": 68,
+              "documents": 17,
+              "score": 88.23529411764706
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "issuing_authority": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "jurisdiction": {
+              "correct": 18,
+              "checks": 23,
+              "documents": 23,
+              "score": 78.26086956521739
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 3,
+          "checks": 7,
+          "documents": 7,
+          "score": 42.857142857142854,
+          "by_source_type": {
+            "genuine": {
+              "correct": 3,
+              "checks": 7,
+              "documents": 7,
+              "score": 42.857142857142854
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 3,
+              "checks": 7,
+              "documents": 7,
+              "score": 42.857142857142854
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 93.69369369369369,
+        "classification_accuracy": 85.8695652173913,
+        "translation_accuracy": 42.857142857142854,
+        "p50_seconds": 9.964,
+        "p90_seconds": 10.9638,
+        "average_input_tokens": 4497.95652173913,
+        "average_output_tokens": 719.2173913043479,
+        "average_cached_tokens": 0,
+        "average_reasoning_tokens": 71.21739130434783,
+        "average_cost_usd": 0.016188086956521738,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 6
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "scores": {
+        "accuracy": 79.44062074496857,
+        "latency": 42.43494394095873,
+        "cost": 0.0,
+        "overall": 67.79599099007073
+      },
+      "accuracy": {
+        "extraction": {
+          "correct": 107,
+          "checks": 111,
+          "documents": 23,
+          "score": 96.3963963963964,
+          "by_source_type": {
+            "genuine": {
+              "correct": 72,
+              "checks": 76,
+              "documents": 17,
+              "score": 94.73684210526316
+            },
+            "synthetic": {
+              "correct": 35,
+              "checks": 35,
+              "documents": 6,
+              "score": 100.0
+            }
+          },
+          "attributes": {
+            "address": {
+              "correct": 21,
+              "checks": 21,
+              "documents": 21,
+              "score": 100.0
+            },
+            "expiry_date": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            },
+            "issue_date": {
+              "correct": 9,
+              "checks": 9,
+              "documents": 9,
+              "score": 100.0
+            },
+            "issuing_authority": {
+              "correct": 13,
+              "checks": 17,
+              "documents": 17,
+              "score": 76.47058823529412
+            },
+            "legal_name": {
+              "correct": 18,
+              "checks": 18,
+              "documents": 18,
+              "score": 100.0
+            },
+            "registration_number": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "classification": {
+          "correct": 78,
+          "checks": 92,
+          "documents": 23,
+          "score": 84.78260869565217,
+          "by_source_type": {
+            "genuine": {
+              "correct": 59,
+              "checks": 68,
+              "documents": 17,
+              "score": 86.76470588235294
+            },
+            "synthetic": {
+              "correct": 19,
+              "checks": 24,
+              "documents": 6,
+              "score": 79.16666666666667
+            }
+          },
+          "attributes": {
+            "document_type": {
+              "correct": 19,
+              "checks": 23,
+              "documents": 23,
+              "score": 82.6086956521739
+            },
+            "issuing_authority": {
+              "correct": 18,
+              "checks": 23,
+              "documents": 23,
+              "score": 78.26086956521739
+            },
+            "jurisdiction": {
+              "correct": 18,
+              "checks": 23,
+              "documents": 23,
+              "score": 78.26086956521739
+            },
+            "language": {
+              "correct": 23,
+              "checks": 23,
+              "documents": 23,
+              "score": 100.0
+            }
+          }
+        },
+        "translation": {
+          "correct": 4,
+          "checks": 7,
+          "documents": 7,
+          "score": 57.142857142857146,
+          "by_source_type": {
+            "genuine": {
+              "correct": 4,
+              "checks": 7,
+              "documents": 7,
+              "score": 57.142857142857146
+            },
+            "synthetic": {
+              "correct": 0,
+              "checks": 0,
+              "documents": 0,
+              "score": null
+            }
+          },
+          "attributes": {
+            "document_heading": {
+              "correct": 4,
+              "checks": 7,
+              "documents": 7,
+              "score": 57.142857142857146
+            }
+          }
+        }
+      },
+      "measurements": {
+        "extraction_accuracy": 96.3963963963964,
+        "classification_accuracy": 84.78260869565217,
+        "translation_accuracy": 57.142857142857146,
+        "p50_seconds": 11.657,
+        "p90_seconds": 16.256400000000003,
+        "average_input_tokens": 4497.95652173913,
+        "average_output_tokens": 984.6521739130435,
+        "average_cached_tokens": 0,
+        "average_reasoning_tokens": 340.2608695652174,
+        "average_cost_usd": 0.018842434782608695,
+        "attempted_documents": 23,
+        "expected_documents": 23,
+        "usable_responses": 23,
+        "priced_documents": 23,
+        "retries": 0,
+        "cost_basis": "Receipt usage"
+      },
+      "grading_incomplete": false,
+      "critical_failures": 0,
+      "rank": 4
+    }
+  ],
+  "ledger": [
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "low",
+      "known_usd": 0.1242892,
+      "missing_attempts": [
+        {
+          "case_id": "ch-capel-inc",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "OpenAI request failed (APIConnectionError).",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 961,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 10,
+          "estimate_usd": 0.0052671,
+          "range_usd": [
+            0.0048796,
+            0.0067096000000000005
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "known_usd": 0.15543920000000006,
+      "missing_attempts": [
+        {
+          "case_id": "ch-tekenable-inc",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "OpenAI request failed (APIConnectionError).",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 1057,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 10,
+          "estimate_usd": 0.0073796,
+          "range_usd": [
+            0.0051896,
+            0.0097646
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "high",
+      "known_usd": 0.2177142,
+      "missing_attempts": [
+        {
+          "case_id": "es-transform-4166",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "OpenAI request failed (APIConnectionError).",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 1105,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 10,
+          "estimate_usd": 0.0100096,
+          "range_usd": [
+            0.0064846,
+            0.0150446
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "known_usd": 0.337716,
+      "missing_attempts": [
+        {
+          "case_id": "es-transform-5288",
+          "attempt": 1,
+          "request_id": null,
+          "response_id": null,
+          "reason": "OpenAI request failed (APIConnectionError).",
+          "same_case_retry_outcome": null,
+          "case_latency_ms_all_attempts": 1071,
+          "basis": "same image dimensions and cap",
+          "reference_attempts": 10,
+          "estimate_usd": 0.015505,
+          "range_usd": [
+            0.01502,
+            0.01627
+          ]
+        }
+      ]
+    }
+  ],
+  "ranking_sensitivity": {
+    "scenario_count": 16,
+    "possible_leaders": [
+      [
+        "gpt-6-luna",
+        "none"
+      ]
+    ]
+  },
+  "recommendation": {
+    "model": "gpt-6-luna",
+    "reasoning": "none",
+    "overall_score": 75.0221028481898,
+    "critical_failures": 0,
+    "state": "recommended"
+  },
+  "holdout": {
+    "status": "completed",
+    "model": "gpt-6-luna",
+    "reasoning": "none"
+  }
+}

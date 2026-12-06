@@ -1,0 +1,264 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.4.0",
+  "capture": "Field excerpts and HTTP response digests from public registry records. PDF pages are CedarPay renditions of the selected fields. Fictional pages explicitly identify their origin.",
+  "records": [
+    {
+      "source_id": "ch-01624297",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/01624297",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "77da8fec0f8fbadd09b854c1bbbe12d2c6990401e8b914872b61e2c37098aa64",
+      "captured_fields": {
+        "h1": "MICROSOFT LIMITED",
+        "company-number": "Company number 01624297",
+        "roa-address": "Microsoft Campus, Thames Valley Park, Reading, Berkshire, RG6 1WG",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "01624297",
+        "legal_name": "MICROSOFT LIMITED",
+        "address": "Microsoft Campus, Thames Valley Park, Reading, Berkshire, RG6 1WG",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-01624297.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "31fce44650c023573ef8ee522389be4376ac71e7afa8e43b411364797083d51d"
+    },
+    {
+      "source_id": "ch-02686967",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/02686967",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "0596cf55881dbf3767b832b1c4247effd7cbe2064c1bf8c5d481e74012138482",
+      "captured_fields": {
+        "h1": "CAPEL COURT LIMITED",
+        "company-number": "Company number 02686967",
+        "roa-address": "The Pavilions Eden Park, Ham Green, Bristol, United Kingdom, BS20 0DD",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "02686967",
+        "legal_name": "CAPEL COURT LIMITED",
+        "address": "The Pavilions Eden Park, Ham Green, Bristol, United Kingdom, BS20 0DD",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-02686967.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "a0a52ff82597bbbf01d42227d4ca19d811a21bd6a543092456344064215480a1"
+    },
+    {
+      "source_id": "ch-03223028",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/03223028",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "3b627a4335a935cdaad80d97aaf9f612d0bd8d582cc81244536c4bca6ebf5425",
+      "captured_fields": {
+        "h1": "AMAZON UK SERVICES LTD.",
+        "company-number": "Company number 03223028",
+        "roa-address": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "03223028",
+        "legal_name": "AMAZON UK SERVICES LTD.",
+        "address": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-03223028.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "0cb2f13f0d4fd1cffb036e6449f7643a35e6e46e5f1208e7b80a03e6feec200a"
+    },
+    {
+      "source_id": "ch-03977902",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/03977902",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "4b7f3219ea26ade7746d7a909f4f3e9742a6f935dc035651e94010b4066580e1",
+      "captured_fields": {
+        "h1": "GOOGLE UK LIMITED",
+        "company-number": "Company number 03977902",
+        "roa-address": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "03977902",
+        "legal_name": "GOOGLE UK LIMITED",
+        "address": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-03977902.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "315882e11440e38fc870f90e8d112e9ea41cd2c66c8b99d6a648782e6cf6b8a6"
+    },
+    {
+      "source_id": "ch-08725411",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/08725411",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "68fbaa3fb0e67194807fc059588d94570ea8d6aa0d2c6e297cd606a1d886825f",
+      "captured_fields": {
+        "h1": "AMAZON ONLINE UK LIMITED",
+        "company-number": "Company number 08725411",
+        "roa-address": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "08725411",
+        "legal_name": "AMAZON ONLINE UK LIMITED",
+        "address": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-08725411.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "9eda17260bd16218142c3275aa893459813638e4a5989cc240224506cf8282c7"
+    },
+    {
+      "source_id": "ch-12052586",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/12052586",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "34aff21db9687521a4e186be7c13377f5bc0478d964e14ff54690505152fd57b",
+      "captured_fields": {
+        "h1": "THE SERVICE COMPXNY LTD",
+        "company-number": "Company number 12052586",
+        "roa-address": "3rd Floor, 45 Albemarle Street, Mayfair, London, United Kingdom, W1S 4JL",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "12052586",
+        "legal_name": "THE SERVICE COMPXNY LTD",
+        "address": "3rd Floor, 45 Albemarle Street, Mayfair, London, United Kingdom, W1S 4JL",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-12052586.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "734ff1263840d5c85b301237baf886f1031bd9b104b1c8bfc5e8808c4d85510c"
+    },
+    {
+      "source_id": "ch-16579753",
+      "source_type": "official_public_record",
+      "publisher": "UK Companies House",
+      "source_url": "https://find-and-update.company-information.service.gov.uk/company/16579753",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "3ea9d8a08355edd04921575b066c6cfe49b890037e5f527f3866ba893a54f0df",
+      "captured_fields": {
+        "h1": "SEARCHABLE LIMITED",
+        "company-number": "Company number 16579753",
+        "roa-address": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG",
+        "company-status": "Active",
+        "company-type-value": "Private limited Company"
+      },
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "16579753",
+        "legal_name": "SEARCHABLE LIMITED",
+        "address": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG",
+        "status_or_type": "Active / Private limited Company"
+      },
+      "snapshot": "sources/ch-16579753.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "4dfe336eac0e3efbf124bb2f08393d708ce79b280f20dca7eae541b142a9b054"
+    },
+    {
+      "source_id": "or-6599310",
+      "source_type": "official_public_record",
+      "publisher": "Oregon Secretary of State | Active Businesses public dataset",
+      "source_url": "https://data.oregon.gov/resource/tckn-sxa6.json?%24select=business_name%2Cregistry_number%2Cregistry_date%2Centity_type%2Cassociated_name_type%2Caddress%2Caddress_continued%2Ccity%2Cstate%2Czip%2Cjurisdiction&%24where=upper%28business_name%29%3D%27COLUMBIA+SPORTSWEAR+COMPANY%27&%24order=registry_number%2Cassociated_name_type&%24limit=25",
+      "display_url": "https://data.oregon.gov/business/Active-Businesses-ALL/tckn-sxa6/data",
+      "retrieved_on": "2026-12-07",
+      "raw_response_sha256": "b814252eb9079ab8bcc7f7b58b89a44bf708a995aa4c153e7338e149178ba767",
+      "captured_fields": {
+        "business_name": "COLUMBIA SPORTSWEAR COMPANY",
+        "registry_number": "6599310",
+        "registry_date": "1961-02-03T00:00:00.000",
+        "entity_type": "DOMESTIC BUSINESS CORPORATION",
+        "associated_name_type": "PRINCIPAL PLACE OF BUSINESS",
+        "address": "14375 NW SCIENCE PARK DR",
+        "city": "PORTLAND",
+        "state": "OR",
+        "zip": "97229",
+        "jurisdiction": "OR"
+      },
+      "address_role": "Principal place of business",
+      "registry_fields": {
+        "registration_number": "6599310",
+        "legal_name": "COLUMBIA SPORTSWEAR COMPANY",
+        "address": "14375 NW SCIENCE PARK DR PORTLAND OR 97229",
+        "status_or_type": "DOMESTIC BUSINESS CORPORATION"
+      },
+      "snapshot": "sources/or-6599310.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "a409b95e34c1223230c1875e82be609e4911485834ad310493874917cdd3a78a"
+    },
+    {
+      "source_id": "fictional-forgewell",
+      "source_type": "controlled_fictional_document",
+      "publisher": "CedarPay fixture",
+      "source_url": null,
+      "retrieved_on": null,
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "FICTIONAL-CM-401",
+        "legal_name": "Forgewell Precision Tools LLC",
+        "address": "24 Foundry Walk, Alderwick AW4 5HF",
+        "status_or_type": "Active fictional registration",
+        "alternate_legal_name": "Precision Tools, Forgewell LLC"
+      },
+      "snapshot": "sources/fictional-forgewell.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "700096aaf08343f5d98202a81c20e70c2ec9d0b57a1aa0531fbd0dc64f55ab36"
+    },
+    {
+      "source_id": "fictional-willow-step",
+      "source_type": "controlled_fictional_document",
+      "publisher": "CedarPay fixture",
+      "source_url": null,
+      "retrieved_on": null,
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "FICTIONAL-CM-402",
+        "legal_name": "Willow Step Retail LLC",
+        "address": "14 Ash Lane, Brackenport BP1 8RA",
+        "status_or_type": "Active fictional registration"
+      },
+      "snapshot": "sources/fictional-willow-step.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "4110ea16e078206de054c610ebecded56a6298202f0fa0b07b2d58bbcd2f99ef"
+    },
+    {
+      "source_id": "fictional-juniper-trade",
+      "source_type": "controlled_fictional_document",
+      "publisher": "CedarPay fixture",
+      "source_url": null,
+      "retrieved_on": null,
+      "address_role": "Registered office address",
+      "registry_fields": {
+        "registration_number": "FICTIONAL-CM-403",
+        "legal_name": "Juniper Trade Services LLC",
+        "address": "Unit 4, Juniper Trade Centre, 18 Harbour Lane, Alderwick, AW4 9PE",
+        "status_or_type": "Active fictional registration"
+      },
+      "snapshot": "sources/fictional-juniper-trade.pdf",
+      "snapshot_page": 1,
+      "snapshot_sha256": "5c1a0cb4771e27df11277b3706138e196e2fb7714abf80d516d58f3f144b4042"
+    }
+  ]
+}

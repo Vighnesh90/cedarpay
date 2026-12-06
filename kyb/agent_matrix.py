@@ -11,6 +11,7 @@ from openai import OpenAI
 
 from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, StageResult, address_lookup_input,
                         extraction_context, identify_document, redact, settings, validation_input)
+from kyb.cedarmatch import run_hybrid
 from kyb.core import (FIELDS, ROOT, compare, expiry_check, field_evidence_supported, incomplete_pagination,
                       ingest, normalized, policy_reference_date, read_json, tick)
 from kyb.evaluate import (DETERMINISTIC_STAGES, PRIMARY_METRICS, RUNS, STAGE_LABELS, corpus_fingerprint,
@@ -228,7 +229,8 @@ def run(ids, models, efforts, client, stages=None, workers=4, progress=None):
                     result = run_evaluated_stage(stage, client, model, stage_context, authorized_address=query,
                                                  provider=provider_for(rid), effort=effort)
                 else:
-                    result = run_evaluated_stage(stage, client, model, stage_context, effort=effort)
+                    result = run_hybrid(stage_context, doc, policy_reference_date(policy),
+                                        lambda payload: run_evaluated_stage(stage, client, model, payload, effort=effort))
         if stage == "validation" and eligibility == "eligible":
             checks = validation_checks(stage_context, result)
         else:

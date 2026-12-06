@@ -4,7 +4,7 @@ import unittest
 from streamlit.testing.v1 import AppTest
 
 from kyb.phase1_results import (COMPARISON_COLUMNS, metric_tooltip, recorded_outcome, reliability_cells,
-                                sort_configurations)
+                                sort_configurations, translation_language_rows)
 
 
 class EvaluationResultsTests(unittest.TestCase):
@@ -61,6 +61,31 @@ phase1_measurements(report, [row])
         self.assertIn("1 documents, 1 checks", help_text)
         self.assertNotIn("2 documents", help_text)
         self.assertIn("different coverage", help_text)
+
+    def test_translation_provenance_and_language_follow_recorded_checks(self):
+        def specimen(case_id, language, status, split="development"):
+            return {"id": case_id, "dataset_name": f"Sample {language}", "source_type": "genuine", "split": split,
+                    "source_url": f"https://example.org/{case_id}",
+                    "classification": {"language": language}, "translations": [
+                        {"field": "document_heading", "source": case_id, "reference_status": status}]}
+
+        def scored(case_id, passed):
+            return {"case_id": case_id, "checks": {"translation": [
+                {"key": "document_heading", "source": case_id, "passed": passed}]}}
+
+        config = {"model": "model", "reasoning": "low", "accuracy": {"translation": {"checks": 2}},
+                  "rows": [scored("french", True), scored("spanish", False)]}
+        report = {"dataset": {"cases": [specimen("french", "fr", "official_parallel"),
+                                        specimen("spanish", "es", "provisional_ai"),
+                                        specimen("reserved", "fr", "human_validated", "holdout")]},
+                  "configurations": [config]}
+        tooltip = metric_tooltip("translation", report)
+        self.assertIn("French · Official publisher parallel · 1 check", tooltip)
+        self.assertIn("Spanish · Provisional AI-generated reference · 1 check", tooltip)
+        self.assertNotIn("human-validated", tooltip)
+        breakdown = translation_language_rows(report, [config])
+        self.assertEqual([(row["Source language"], row["Checks passed"]) for row in breakdown],
+                         [("French", "1/1"), ("Spanish", "0/1")])
 
     def test_actual_case_trace_keeps_prompt_schema_input_and_output(self):
         script = """

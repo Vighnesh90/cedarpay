@@ -12,8 +12,9 @@ from streamlit.testing.v1 import AppTest
 
 from kyb.agents import (EXTRACTION_FIELDS, LOOKUP_TOOL, AddressVerification, Agent1Extraction, Classification,
                         CedarGuard, CedarResolveDecision, Evidence, ExtractedField, Extraction,
-                        Match, Matching, StageResult, TamperingSignal, VisualTampering, document_input,
-                        extract_document, extraction_contract, identify_document, investigate, run_stage)
+                        Match, Matching, SemanticMatching, StageResult, TamperingSignal, VisualTampering, document_input,
+                        cedarmatch_contract, extract_document, extraction_contract, identify_document, investigate,
+                        run_stage)
 from kyb.core import (FIELDS, ROOT, address_lookup_eligible, apply_result, compare, decision, ingest, new_case,
                       read_json, review_case, reverse_corrections, valid_evidence)
 from kyb.seed import render_pdf
@@ -151,6 +152,13 @@ class GateTests(unittest.TestCase):
         no_result = {"source": "Simulated business registry", "status": "not_found", "trusted": False}
         stages["address_verification"].tool_result = no_result
         self.assertEqual(decision(POLICY, profile, doc, stages, no_result)[0], "more_evidence")
+        failed = {**no_result, "source": "CedarLocate web search", "routing": "fail"}
+        stages["address_verification"].tool_result = failed
+        self.assertEqual(decision(POLICY, profile, doc, stages, failed)[0], "more_evidence")
+        uncertain = {**failed, "routing": "review", "status": "unavailable"}
+        lookup.status = "unavailable"
+        stages["address_verification"].tool_result = uncertain
+        self.assertEqual(decision(POLICY, profile, doc, stages, uncertain)[0], "review")
 
     def test_cedar_resolve_uses_visual_evidence_without_an_ai_recommendation(self):
         profile, doc = seed("CP-K102")
@@ -337,16 +345,14 @@ class ResponsesContract(unittest.TestCase):
             if name == "extraction":
                 self.assertNotIn("submitted", context)
                 self.assertEqual(set(context["field_names"]), set(EXTRACTION_FIELDS))
-            if name == "validation":
-                self.assertEqual(set(context["submitted"]), set(FIELDS))
-                self.assertNotIn("issuing_authority", {row["name"] for row in context["extracted"]})
             return stages[name]
 
         with patch("kyb.agents.run_stage", side_effect=mock_stage):
             result = investigate(doc, profile, POLICY, models=models, client=object(), efforts=efforts,
                                  progress=progress.append)
         self.assertCountEqual(calls[:2], ["extraction", "cedar_guard"])
-        self.assertEqual(calls[2:], ["validation"])
+        self.assertEqual(calls[2:], [])
+        self.assertEqual(result["stages"]["validation"].tool_result["outcome"], "match")
         self.assertEqual(progress, ["extraction", "cedar_guard", "identification", "validation", "decision"])
         self.assertGreater(result["parallel_execution"]["overlap_ms"], 0)
         self.assertEqual(result["stages"]["identification"].exchanges, [])
@@ -354,6 +360,80 @@ class ResponsesContract(unittest.TestCase):
         self.assertEqual(result["stages"]["decision"].exchanges, [])
         self.assertEqual(result["stages"]["decision"].tool_result["fraud_check"], "approved")
         self.assertEqual(result["outcome"], "verified")
+
+    def test_grounded_semantic_address_can_reach_cedar_resolve(self):
+        profile, doc = seed("CP-K102")
+        stages = address_stages(profile)
+        profile["address"] = "Lantern Avenue 410, Portland, OR 97205"
+        payloads = []
+
+        def stage_runner(name, client, model, context, *args, **kwargs):
+            if name == "validation":
+                payloads.append(context)
+                return StageResult(output=SemanticMatching(fields=[{"field": "address", "outcome": "Match",
+                    "explanation": "The same street number and street appear in a different order.", "failure_reason": None}]))
+            return stages[name]
+
+        result = investigate(doc, profile, POLICY, client=object(), stage_runner=stage_runner)
+        self.assertEqual(result["outcome"], "verified")
+        self.assertEqual(payloads, [{"ambiguous_fields": [{
+            "field": "address", "document_value": "410 Lantern Avenue, Portland, OR 97205",
+            "merchant_value": profile["address"], "source_excerpt": "410 Lantern Avenue, Portland, OR 97205",
+        }]}])
+
+    def test_hosted_lookup_evidence_controls_hybrid_and_final_decision(self):
+        profile, doc = seed("CP-K121")
+        stages = address_stages(profile, issuer="Harbor Municipal Utilities")
+        extraction = stages["extraction"].output
+        extraction.fields = [
+            ExtractedField(name="address", value=None, normalized=None, certainty="missing",
+                           evidence=None, translation=None) if field.name == "address" else field
+            for field in extraction.fields
+        ]
+        url = "https://registry.example/grove"
+        address = profile["address"]
+        reference = {"legal_name": profile["legal_name"], "registration_number": profile["registration_number"],
+                     "country": profile["country"], "url": url, "address": address, "excerpt": address}
+        requests = []
+
+        def handle(req):
+            request = json.loads(req.content)
+            requests.append(request)
+            self.assertEqual(request["tools"][0]["type"], "web_search")
+            self.assertNotIn(address, request["input"])
+            self.assertEqual(json.loads(request["input"])["registration_number"], profile["registration_number"])
+            discovery = {"merchant_name": profile["legal_name"], "status": "FOUND", "physical_address": address,
+                         "sources": [{"url": url, "address": address, "evidence": address}], "explanation": "Found."}
+            return httpx.Response(200, json={
+                "id": "resp_test", "object": "response", "status": "completed", "created_at": 1,
+                "model": "gpt-6-luna", "output": [
+                    {"type": "web_search_call", "id": "ws_test", "status": "completed",
+                     "action": {"type": "search", "query": "Grove Bicycle LLC", "sources": [{"type": "url", "url": url}]}},
+                    {"type": "message", "id": "msg_test", "status": "completed", "role": "assistant",
+                     "content": [{"type": "output_text", "text": json.dumps(discovery), "annotations": []}]},
+                ],
+                "usage": {"input_tokens": 100, "output_tokens": 10, "total_tokens": 110,
+                          "input_tokens_details": {"cached_tokens": 0},
+                          "output_tokens_details": {"reasoning_tokens": 0}},
+            })
+
+        def stage_runner(name, client, model, context, *args, **kwargs):
+            if name in {"extraction", "cedar_guard"}:
+                return stages[name]
+            self.assertEqual(name, "address_verification")
+            return run_stage(name, client, model, context, *args, **kwargs)
+
+        for verified, outcome in ((True, "verified"), (False, "review")):
+            registry = {"rules": [{"domain": "registry.example", "quality": "HIGH_QUALITY"}],
+                        "verified_locations": [reference] if verified else []}
+            with (patch("kyb.cedarlocate.load_registry", return_value=registry),
+                  OpenAI(api_key="fixture", http_client=httpx.Client(transport=httpx.MockTransport(handle))) as client):
+                result = investigate(doc, profile, POLICY, client=client, stage_runner=stage_runner)
+            self.assertEqual(result["outcome"], outcome)
+            self.assertEqual(result["stages"]["validation"].tool_result["address_discovery"],
+                             "match" if verified else "review")
+            self.assertEqual(result["stages"]["decision"].exchanges, [])
+        self.assertEqual(len(requests), 2)
 
     def test_guard_high_or_failure_stops_downstream_automation(self):
         profile, doc = seed("CP-K102")
@@ -538,7 +618,10 @@ class ResponsesContract(unittest.TestCase):
                     return {"status": "not_found"}
 
                 with OpenAI(api_key="fixture", http_client=httpx.Client(transport=httpx.MockTransport(handle))) as client:
-                    result = run_stage(stage, client, "gpt-5.4-mini", {}, effort="low", provider=provider,
+                    context = {"ambiguous_fields": [{"field": "address", "document_value": "12 Willow Street",
+                                                     "merchant_value": "Willow Street 12",
+                                                     "source_excerpt": "12 Willow Street"}]} if stage == "validation" else {}
+                    result = run_stage(stage, client, "gpt-5.4-mini", context, effort="low", provider=provider,
                                        authorized_address=query if stage == "address_verification" else None)
                 self.assertEqual(len(requests), receipt_count)
                 self.assertIsNone(result.output)
@@ -698,16 +781,25 @@ class StreamlitFlow(unittest.TestCase):
         for name, card in zip(names, cards):
             self.assertTrue(card.label.startswith(f"**{name}"), card.label)
             self.assertFalse(card.proto.expanded)
-            subsections = [child for child in card.children.values() if child.type == "expander"]
-            self.assertEqual([child.label for child in subsections], [
-                "Underlying Measurements", "Scoring Methodology and Rationale",
-                "Agent Details", "Request and Response Traces",
-            ])
-            self.assertTrue(all(not child.proto.expanded for child in subsections))
-        for card in cards[:4]:
-            self.assertTrue(any(table.value.columns.tolist() == [
-                "Model", "Reasoning effort", "Accuracy score", "Latency score", "Cost score", "Overall score", "Rank"
-            ] for table in card.dataframe))
+        for card in cards[:2]:
+            ranking = next(table.value for table in card.dataframe if "Overall score" in table.value)
+            self.assertEqual(len(ranking), 16)
+            astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
+            self.assertEqual(set(astra["Reasoning effort"]), {"low", "medium", "high", "xhigh", "max"})
+            measurements = next(table.value for table in card.dataframe if "Cost basis" in table.value)
+            astra_max = measurements[(measurements["Model"] == "gpt-6.2-astra")
+                                    & (measurements["Reasoning effort"] == "max")].iloc[0]
+            self.assertGreater(astra_max["Service failures"], 0)
+        self.assertEqual(len(cards[3].dataframe[0].value), 16)
+        self.assertIn("Integrated workflow evaluation pending", cards[4].label)
+        self.assertTrue(any("No end-to-end results" in item.value for item in cards[4].info))
+        traces = next(child for child in cards[2].children.values()
+                      if child.type == "expander" and child.label == "Request and Response Traces")
+        contract = cedarmatch_contract()
+        self.assertIn(contract["system_prompt"], [entry.value for entry in traces.code])
+        self.assertTrue(any(contract["prompt_version"] in item.value for item in traces.caption))
+        self.assertEqual([json.loads(entry.value) for entry in traces.json],
+                         [contract["input_structure"], contract["output_schema"]])
         comparison_sections = [box.label for box in app.expander]
         self.assertNotIn("Full prompts and response schemas", comparison_sections)
         self.assertNotIn("Full API request, prompt and response schema", comparison_sections)

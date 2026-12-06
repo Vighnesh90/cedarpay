@@ -12,9 +12,14 @@ RETRYABLE_HTTP = frozenset({408, 429, 500, 502, 503, 504})
 RETRYABLE_RESPONSE_CODES = frozenset({"server_error", "rate_limit_exceeded", "vector_store_timeout"})
 UNUSABLE_OUTCOMES = frozenset({"service_failure", "invalid_response", "incomplete_response", "model_refusal"})
 TOKEN_KEYS = ("input", "cached", "output", "reasoning")
-METHODOLOGY = (
+RETRY_POLICY = (
     "Run one attempt and retry once after a timeout, connection error, rate limit, or transient server error. "
-    "A repeat after an output-token-limit response uses the same allowance and the preconfigured higher cap. "
+    "Retry only the failed OpenAI request and reuse any tool result already returned. "
+    "An output-token-limit response uses the same allowance when a higher cap is available. "
+    "SDK retries are disabled."
+)
+METHODOLOGY = (
+    RETRY_POLICY + " "
     "Grade the final returned answer, include both attempts and the retry delay in measured latency, and retain "
     "all known charges with separate coverage for unpriced requests. Answer accuracy considers gradable answers. "
     "Incorrect answers do not trigger retries. Report unsuccessful requests, unusable outputs and refusals separately. "
@@ -70,13 +75,13 @@ def stage_error(result):
     return error
 
 
-def stage_retry_reason(result):
+def stage_retry_reason(result, *, allow_output_cap_retry=True):
     if result.output is not None:
         return None
     if transient_error(stage_error(result)):
         return "technical"
     last = result.exchanges[-1] if result.exchanges else {}
-    if (last.get("response") or {}).get("incomplete_reason") == "max_output_tokens":
+    if allow_output_cap_retry and (last.get("response") or {}).get("incomplete_reason") == "max_output_tokens":
         return "output_cap"
     return None
 
@@ -107,16 +112,20 @@ def stage_outcome(result):
     return receipt_outcome(result.exchanges, has_output=False, service_failure=bool(stage_error(result)))
 
 
-def evaluate_stage(invoke):
+def mark_retry(exchange, reason):
+    exchange["retry_reason"] = reason
+    exchange["retry_delay_ms"] = round(RETRY_DELAY_SECONDS * 1000) if reason == "technical" else 0
+
+
+def evaluate_stage(invoke, *, allow_output_cap_retry=True):
     """Apply the shared policy to a production stage with SDK retries disabled."""
-    attempts = run_attempts(invoke, stage_retry_reason)
+    attempts = run_attempts(invoke, lambda result: stage_retry_reason(result, allow_output_cap_retry=allow_output_cap_retry))
     result = attempts.final
     # Classify the terminal result before including receipts from the first attempt.
     outcome = stage_outcome(result)
     if attempts.reason:
         for exchange in result.exchanges[:1]:
-            exchange["retry_reason"] = attempts.reason
-            exchange["retry_delay_ms"] = round(RETRY_DELAY_SECONDS * 1000) if attempts.reason == "technical" else 0
+            mark_retry(exchange, attempts.reason)
         result.exchanges = [*attempts.first.exchanges, *result.exchanges]
         prices = [(row.get("response") or {}).get("estimated_cost_usd") for row in result.exchanges]
         result.estimated_cost = sum(prices) if prices and all(price is not None for price in prices) else None
@@ -136,12 +145,13 @@ def evaluation_outcome(result):
 def stage_measurement(result):
     outcome = evaluation_outcome(result)
     reason = getattr(result, "evaluation_retry_reason", None)
+    retry_delay = sum(exchange.get("retry_delay_ms", 0) for exchange in result.exchanges)
     return {"evaluation_outcome": outcome, "service_failure": outcome == "service_failure",
             "invalid_response": outcome in {"invalid_response", "incomplete_response"},
             "incomplete_response": outcome == "incomplete_response", "model_refusal": outcome == "model_refusal",
             "unable_to_assess": outcome == "unable_to_assess",
             "retries": max(getattr(result, "evaluation_attempts", None) or 1, 1) - 1,
-            "retry_reason": reason, "retry_delay_ms": round(RETRY_DELAY_SECONDS * 1000) if reason == "technical" else 0,
+            "retry_reason": reason, "retry_delay_ms": retry_delay,
             "retry_recovered": bool(getattr(result, "evaluation_recovered", False))}
 
 
@@ -268,13 +278,48 @@ def rank_comparable(configurations):
 
 
 def run_evaluated_stage(name, client, model, *args, **kwargs):
-    from kyb.agents import run_stage, stage_output_cap
+    from kyb.agents import _document_token_limits, run_stage
 
     effort = kwargs.get("effort")
-    cap = stage_output_cap(name, effort, kwargs.pop("max_output_tokens", None))
-    retry_cap = kwargs.pop("retry_max_output_tokens", None) or min(32_768, cap * 2)
+    cap, retry_cap = _document_token_limits(name, effort, kwargs.pop("max_output_tokens", None),
+                                            kwargs.pop("retry_max_output_tokens", None), cap_retry=False)
+    if name in {"address_verification", "validation", "matching"}:
+        def send(client, request, view, result):
+            return evaluate_exchange(client, request, view, result, retry_cap)
+
+        result = run_stage(name, client, model, *args, **kwargs, cap_retry=False, max_output_tokens=cap, exchange_runner=send)
+        retries = [entry["retry_reason"] for entry in result.exchanges if entry.get("retry_reason")]
+        result.evaluation_outcome = stage_outcome(result)
+        result.evaluation_attempts = 1 + len(retries)
+        result.evaluation_retry_reason = retries[-1] if retries else None
+        result.evaluation_recovered = bool(retries) and result.evaluation_outcome not in UNUSABLE_OUTCOMES
+        return result
+
     def invoke(reason):
         return run_stage(name, client, model, *args, **kwargs, cap_retry=False,
                          max_output_tokens=retry_cap if reason == "output_cap" else cap,
-                         retry_max_output_tokens=max(retry_cap, cap + 1))
-    return evaluate_stage(invoke)
+                         retry_max_output_tokens=retry_cap)
+    return evaluate_stage(invoke, allow_output_cap_retry=retry_cap > cap)
+
+
+def evaluate_exchange(client, request, view, result, retry_cap):
+    """Retry one tool-backed agent request without restarting the tool round trip."""
+    from openai import OpenAIError
+
+    from kyb.agents import exchange, record_provider_error
+
+    def invoke(reason):
+        args = {**request, "max_output_tokens": retry_cap} if reason == "output_cap" else request
+        try:
+            return exchange(client, args, view, result)
+        except OpenAIError as exc:
+            record_provider_error(exc, result)
+            return exc
+
+    attempts = run_attempts(invoke, lambda _: stage_retry_reason(
+        result, allow_output_cap_retry=retry_cap > request["max_output_tokens"]))
+    if attempts.reason:
+        mark_retry(result.exchanges[-1], attempts.reason)
+    if isinstance(attempts.final, OpenAIError):
+        raise attempts.final
+    return attempts.final

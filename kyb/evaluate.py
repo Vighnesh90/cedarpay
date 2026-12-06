@@ -241,7 +241,8 @@ def evaluation_policy():
 
 def workflow_fingerprint():
     workflow = hashlib.sha256()
-    for filename in ("agents.py", "core.py", "evaluate.py", "eval_shared.py"):
+    for filename in ("agents.py", "cedarmatch.py", "cedarlocate.py", "core.py", "evaluate.py", "eval_shared.py",
+                     "data/cedarlocate_sources.json", "data/model_routing.json"):
         workflow.update((ROOT / filename).read_bytes())
     return workflow.hexdigest()
 
@@ -345,7 +346,7 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
             "complete_cost_estimate": bool(costs) and all(c is not None for c in costs),
             "priced_cases": sum(row["estimated_cost"] is not None for row in rows),
             "attempted_requests": len(exchanges), "priced_requests": sum(cost is not None for cost in costs),
-            "address_mode": "Configured provider where available" if use_live_address else "Explicit evaluation simulation"}
+            "address_mode": "Responses API web search (explicit outage cases simulated)" if use_live_address else "Explicit evaluation simulation"}
 
 
 def evaluation_diagnostics(rows):
@@ -409,7 +410,7 @@ def main():
     parser.add_argument("--stage-reasoning", action="append", default=[], metavar="STAGE=EFFORT")
     parser.add_argument("--routing", type=Path, help="Use every measured stage winner from a model-matrix report.")
     parser.add_argument("--compare", help="Also run the same cases with this model at every stage.")
-    parser.add_argument("--live-address", action="store_true", help="Allow the configured Google provider for synthetic addresses.")
+    parser.add_argument("--live-address", action="store_true", help="Use hosted web search for eligible cases. Explicit synthetic outage cases still use the outage fixture.")
     opts = parser.parse_args()
     models, efforts = routing_settings()
     if not os.getenv("OPENAI_API_KEY"):

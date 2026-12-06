@@ -1,0 +1,108 @@
+[
+  {
+    "status": "completed",
+    "configuration": {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "accuracy": {
+        "manipulated": {
+          "correct": 8,
+          "documents": 10
+        },
+        "unmanipulated": {
+          "correct": 6,
+          "documents": 10
+        },
+        "missed_manipulation": 2,
+        "false_tampering_flags": 4
+      },
+      "measurements": {
+        "p50_seconds": 2.9605,
+        "p90_seconds": 4.713300000000002,
+        "average_input_tokens": 1728.9,
+        "average_cached_tokens": 0,
+        "average_output_tokens": 192.45,
+        "average_reasoning_tokens": 41.3,
+        "average_cost_usd": 0.0053823000000000005,
+        "known_average_cost_usd": 0.0053823000000000005,
+        "attempted_documents": 20,
+        "expected_documents": 20,
+        "priced_documents": 20,
+        "retries": 0,
+        "total_cases": 20,
+        "gradable_answers": 20,
+        "correct_answers": 14,
+        "incorrect_answers": 6,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "retried_cases": 0,
+        "recovered_cases": 0,
+        "answer_accuracy": 70.0,
+        "service_failure_rate": 0.0,
+        "overall_task_success_rate": 70.0,
+        "retry_rate": 0.0,
+        "retry_recovery_rate": null,
+        "manipulated_detection_rate": 80.0,
+        "unmanipulated_detection_rate": 60.0,
+        "missed_manipulation_rate": 20.0,
+        "false_tampering_flag_rate": 40.0,
+        "unable_to_assess": 0,
+        "failed_responses": 0,
+        "usable_responses": 20
+      }
+    }
+  },
+  {
+    "status": "completed",
+    "configuration": {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "accuracy": {
+        "manipulated": {
+          "correct": 5,
+          "documents": 10
+        },
+        "unmanipulated": {
+          "correct": 9,
+          "documents": 10
+        },
+        "missed_manipulation": 5,
+        "false_tampering_flags": 1
+      },
+      "measurements": {
+        "p50_seconds": 2.4215,
+        "p90_seconds": 3.7819000000000003,
+        "average_input_tokens": 1678.9,
+        "average_cached_tokens": 0,
+        "average_output_tokens": 74.5,
+        "average_reasoning_tokens": 0,
+        "average_cost_usd": 0.0020514,
+        "known_average_cost_usd": 0.0020513999999999997,
+        "attempted_documents": 20,
+        "expected_documents": 20,
+        "priced_documents": 20,
+        "retries": 0,
+        "total_cases": 20,
+        "gradable_answers": 20,
+        "correct_answers": 14,
+        "incorrect_answers": 6,
+        "service_failures": 0,
+        "invalid_responses": 0,
+        "retried_cases": 0,
+        "recovered_cases": 0,
+        "answer_accuracy": 70.0,
+        "service_failure_rate": 0.0,
+        "overall_task_success_rate": 70.0,
+        "retry_rate": 0.0,
+        "retry_recovery_rate": null,
+        "manipulated_detection_rate": 50.0,
+        "unmanipulated_detection_rate": 90.0,
+        "missed_manipulation_rate": 50.0,
+        "false_tampering_flag_rate": 10.0,
+        "unable_to_assess": 0,
+        "failed_responses": 0,
+        "usable_responses": 20
+      }
+    }
+  }
+]

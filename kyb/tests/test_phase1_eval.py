@@ -220,13 +220,9 @@ class EvaluationContractTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash differs"):
                 load_dataset(manifest)
 
+    @unittest.skipUnless((DEFAULT_DATASET.parent / "snapshots").is_dir(), "Local benchmark snapshots are required.")
     def test_offline_plan_accounts_for_full_cohort_and_evaluation_only_calls(self):
-        raw = DEFAULT_DATASET.read_bytes()
-        manifest = json.loads(raw)
-        # The planner uses the manifest and page counts. Publisher snapshots stay local.
-        page = ingest("specimen.pdf", (ROOT / "data" / "documents" / "CP-K102.pdf").read_bytes())
-        documents = {case["id"]: page for case in manifest["cases"]}
-        plan = evaluation_plan(FrozenDataset(manifest, sha256(raw), documents))
+        plan = evaluation_plan(load_dataset(DEFAULT_DATASET))
         self.assertEqual(plan["candidate_configurations"], 11)
         self.assertEqual(plan["maximum_inference_tasks"], {
             "candidate_preflight": 11, "judge_calibration": 4, "development_extraction": 253,
@@ -244,6 +240,13 @@ class EvaluationContractTests(unittest.TestCase):
         self.assertEqual(classify_ranking(report, candidates[:-1])[0], "provisional")
         self.assertEqual(classify_ranking({**report, "retest": {"workers": 4}}, candidates)[0], "provisional")
         self.assertEqual(classify_ranking({}, candidates)[0], "provisional")
+        serial = {"operating_conditions": {
+            "workers": 1, "max_sdk_retries": 0,
+            "schedule": "One case at a time with deterministic rotation of candidate order.",
+            "methodology": "Run one attempt and retry once after a timeout.",
+        }}
+        self.assertEqual(classify_ranking(serial, candidates)[0], "comparable")
+        self.assertEqual(classify_ranking(serial, candidates[:-1])[0], "provisional")
 
     def test_preflight_reuse_and_untouched_holdout_run(self):
         judged = {row[2]: row[3] for row in CALIBRATION}

@@ -482,7 +482,13 @@ def decision(policy, profile, doc, stages, address):
 
 
 def _policy_decision(policy, profile, doc, stages, address, config):
+    from kyb.cedarmatch import HYBRID_CONTRACT, SEMANTIC_FIELDS
+
     e, c, guard, m = (stages[name].output for name in ("extraction", "identification", "cedar_guard", "validation"))
+    match_receipt = stages["validation"].tool_result
+    semantic_passes = {item["field"] for item in match_receipt.get("fields", [])
+                       if item["route"] == "ambiguous" and item["verdict"] == "match"} if (
+                           match_receipt.get("contract") == HYBRID_CONTRACT) else set()
     if len(doc.selected) != doc.pages:
         return "review", "Only selected pages were analyzed. Review the full document."
     layer = "\n".join(doc.source_text(page) for page in doc.selected)
@@ -517,7 +523,11 @@ def _policy_decision(policy, profile, doc, stages, address, config):
                 return "review", "The required independent business address lookup was unavailable."
             if lookup.tool_result != address:
                 return "review", "The lookup result does not match its provider receipt."
+            if address.get("routing") == "review":
+                return "review", "The merchant identity, address, or supporting discovery evidence needs manual review."
             if lookup.output.status == address.get("status") == "not_found":
+                if address.get("routing") == "fail":
+                    return "more_evidence", "Address verification could not be completed. Provide reliable address evidence."
                 return "more_evidence", "The registry lookup did not identify a business address. Provide address evidence."
             observed = lookup.output.address
             if (lookup.output.status != "found" or address.get("status") != "found"
@@ -545,11 +555,10 @@ def _policy_decision(policy, profile, doc, stages, address, config):
         ):
             return "resubmit", "The registration number does not match the allowed registry format."
         status = compare(field, observed, profile.get(field))
-        if status not in {"Exact match", "Normalized match"}:
+        if status not in {"Exact match", "Normalized match"} and (field not in SEMANTIC_FIELDS or field not in semantic_passes):
             return "review", f"The submitted and corroborated {field.replace('_', ' ')} do not match."
         observations = [row for row in m.fields if row.name == field]
-        # The gate computes the exact-vs-normalized distinction. The model must agree
-        # that the values match and must preserve both independently checked strings.
+        # Verify the verdict against both independently checked strings.
         if (len(observations) != 1 or observations[0].state not in {"Exact match", "Normalized match"}
                 or observations[0].submitted != profile.get(field) or observations[0].observed != observed):
             return "review", f"The model and deterministic check disagree on {field.replace('_', ' ')}."

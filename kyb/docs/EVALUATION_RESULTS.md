@@ -1,28 +1,24 @@
 # Recorded Evaluation Lab results
 
-The matrices below reproduce the saved reports. CedarLens and CedarGuard pool measurements from different scheduling conditions, so both rankings are provisional. CedarMatch and CedarLocate use a historical synthetic stage matrix. No new paid benchmark was run for this update.
+The matrices below reproduce the saved reports. CedarLens has a completed fixed-worker comparison. CedarGuard's historical ranking pools different scheduling windows and is provisional. CedarMatch and CedarLocate use a historical synthetic stage matrix.
 
 ## CedarLens — Document understanding
 
-The frozen comparison uses 23 documents per configuration. It contains 111 extraction checks, 92 classification checks and 7 translation checks. The leading recorded configuration, GPT-6.2 Sol with low reasoning, passed 107/111 extraction, 78/92 classification and 5/7 translation checks. At 84.20 accuracy it led GPT-6 Luna with no reasoning by 15.42 points. Its P50/P90 were 8.216/9.434 seconds versus 4.583/5.105 seconds for Luna, and it cost an estimated US$0.01524 versus US$0.00060 per attempted document. The weight on accuracy gave Sol the lead. The holdout returned usable answers on 2/3 cases. Its extraction, classification and translation counts were 8/10, 7/12 and 1/2 respectively, including the service failure in applicable denominators.
-
-The original 11-worker sweep and 4-worker partial retest used per-document scheduling with a shared worker pool. Across the 92 repeated cases, saved prompts, schemas, input descriptors, requested model settings and service tier matched. Original captures contained four connection failures across all 253 development cases. The retest recorded no service failures on its 92 development cases. Observed latency moved in both directions. Worker count, changing cache usage and historical retry-policy differences prevent a causal conclusion. A full comparable single-worker rerun remains outstanding. [Investigation and reproduction](PHASE1.md) · [Saved pooled report](../../runs/kyb-phase1/agent1-phase1-retest-v2-complete.json)
-
-Known estimated expenditure for the historical sequence was US$3.03144 with US$1.182 reserved for unknown charges. The pooled report separately shows US$0.15420 for priced translation grading and US$0.00651 for judge calibration. A new comparable run is estimated at US$2.15–2.30 before any new retries, with roughly 43 minutes of serialized model time plus local overhead and retries. The documented US$10 run limit is the historical reservation budget. The estimates use token receipts and model pricing.
+The frozen comparison ran all 11 configurations on the same 23 documents with one request in flight. It returned 253 valid, priced comparison responses and recorded zero service failures or retries. GPT-6.2 Sol with medium reasoning led at **75.88 overall** and **84.99 accuracy**. It passed 106/111 extraction, 81/92 classification, and 5/7 translation checks. Its P50/P90 were 9.112/10.694 seconds and estimated cost was $0.01608 per document. Sol medium returned all three holdout answers. Total estimated spend was $2.19355, including preflight, translation grading, and holdout. [Controlled run, measurements, and historical comparison](PHASE1_RESULTS.md) · [Saved controlled report](../../runs/kyb-phase1/2026-12-06-cedarlens-controlled-serial-v1.json)
 
 | Model | Reasoning effort | Accuracy score | Latency score | Cost score | Overall score | Rank |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| gpt-6.2-sol | low | 84.20 | 68.09 | 19.75 | 76.15 | 1 |
-| gpt-6-luna | none | 68.78 | 100.00 | 100.00 | 75.02 | 2 |
-| gpt-6-luna | low | 67.39 | 95.14 | 99.55 | 73.38 | 3 |
-| gpt-6-luna | high | 68.72 | 43.94 | 96.33 | 69.00 | 4 |
-| gpt-6.2-sol | high | 79.44 | 34.38 | 0.00 | 66.99 | 5 |
-| gpt-6-luna | medium | 62.57 | 67.70 | 98.01 | 66.62 | 6 |
-| gpt-6.1-terra | low | 63.95 | 76.72 | 73.60 | 66.19 | 7 |
-| gpt-6.2-sol | medium | 74.14 | 53.46 | 14.55 | 66.11 | 8 |
-| gpt-6.1-terra | none | 61.12 | 83.75 | 76.09 | 64.88 | 9 |
-| gpt-6.1-terra | medium | 64.85 | 35.54 | 63.19 | 61.76 | 10 |
-| gpt-6.1-terra | high | 63.89 | 0.00 | 50.62 | 56.18 | 11 |
+| gpt-6.2-sol | medium | 84.99 | 63.96 | 14.94 | 75.88 | 1 |
+| gpt-6-luna | low | 69.08 | 87.59 | 99.60 | 73.98 | 2 |
+| gpt-6.2-sol | low | 80.47 | 71.78 | 18.85 | 73.44 | 3 |
+| gpt-6-luna | none | 66.73 | 100.00 | 100.00 | 73.38 | 4 |
+| gpt-6-luna | high | 71.73 | 40.85 | 95.68 | 71.04 | 5 |
+| gpt-6.1-terra | low | 68.29 | 76.95 | 73.06 | 69.63 | 6 |
+| gpt-6.2-sol | high | 80.83 | 46.12 | 0.00 | 69.27 | 7 |
+| gpt-6.1-terra | medium | 66.24 | 60.47 | 66.40 | 65.68 | 8 |
+| gpt-6-luna | medium | 59.13 | 73.72 | 97.92 | 64.47 | 9 |
+| gpt-6.1-terra | none | 60.09 | 86.65 | 76.38 | 64.38 | 10 |
+| gpt-6.1-terra | high | 63.41 | 0.00 | 46.39 | 55.36 | 11 |
 
 ## CedarGuard — Visual tampering detection
 
@@ -43,6 +39,8 @@ GPT-6.1 Terra with no reasoning leads the saved mixed-window retest. It achieved
 | gpt-6-luna | low | 40.00 | 83.63 | 99.11 | 50.27 | 11 |
 
 ## CedarMatch and CedarLocate
+
+The revised hybrid CedarMatch has a separate v0.3 offline audit. Its model comparison is pending source-evidence validation. [Hybrid CedarMatch v0.3](CEDARMATCH.md)
 
 The bundled 12-document stage matrix uses frozen synthetic inputs. GPT-6 Luna low achieved 44/44 applicable field checks for CedarMatch and 4/4 eligible lookup outcomes for CedarLocate. All ranked configurations tie on accuracy in both stages, so lowest measured latency and model cost determined the two leads. The matrix covers Luna, GPT-5.4 mini and GPT-5.4. The newer Luna, Terra and Sol sweep does not establish Terra or Sol performance on these stages. External provider cost and live network latency were outside the simulated lookup measurements. [Bundled agent matrix](../data/evaluations/agent-matrix.json)
 

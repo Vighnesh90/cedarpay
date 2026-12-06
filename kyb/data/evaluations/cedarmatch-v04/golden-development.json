@@ -1,0 +1,399 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.4.0",
+  "status": "ready_for_review_before_paid_evaluation",
+  "scope": "Single-field CedarMatch development comparisons. Merchant entries are constructed unless a separately sourced registry value is cited.",
+  "source_register": "source-register.json",
+  "answer_key": "answer-key.json",
+  "holdout": {
+    "frozen_file": "../cedarmatch-ambiguous-v0.3.json",
+    "file_sha256": "08252a2b327fe94560939a07042b1b08748b7705a0f3a468a721a9d786d45b26",
+    "case_ids": [
+      "CM3-N03",
+      "CM3-N10",
+      "CM3-N11",
+      "CM3-A09",
+      "CM3-A10",
+      "CM3-A12"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "CM4-N01",
+      "revises": "CM3-N01",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "scenario": "Dotted geographic initials",
+      "source_id": "ch-03223028",
+      "merchant_value": "Amazon U.K. Services Limited",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "AMAZON UK SERVICES LTD.",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "AMAZON UK SERVICES LTD."
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N02",
+      "revises": "CM3-N02",
+      "split": "model_comparison",
+      "source_company_group": "columbia_sportswear",
+      "scenario": "Company abbreviation",
+      "source_id": "or-6599310",
+      "merchant_value": "Columbia Sportswear Co.",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "COLUMBIA SPORTSWEAR COMPANY",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "COLUMBIA SPORTSWEAR COMPANY"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N04",
+      "revises": "CM3-N04",
+      "split": "model_comparison",
+      "source_company_group": "forgewell_precision_tools",
+      "scenario": "Explicit alternate registered legal name",
+      "source_id": "fictional-forgewell",
+      "merchant_value": "Precision Tools, Forgewell LLC",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "Forgewell Precision Tools LLC",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "Forgewell Precision Tools LLC\nAlternate registered legal name for the same company number\nPrecision Tools, Forgewell LLC"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N05",
+      "revises": "CM3-N05",
+      "split": "model_comparison",
+      "source_company_group": "capel_court",
+      "scenario": "Legal suffix and capitalization control",
+      "source_id": "ch-02686967",
+      "merchant_value": "Capel Court Ltd.",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "CAPEL COURT LIMITED",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "CAPEL COURT LIMITED"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N06",
+      "revises": "CM3-N06",
+      "split": "model_comparison",
+      "source_company_group": "the_service_compxny",
+      "scenario": "Material spelling substitution",
+      "source_id": "ch-12052586",
+      "merchant_value": "The Service Company Limited",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "THE SERVICE COMPXNY LTD",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "THE SERVICE COMPXNY LTD"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N07",
+      "revises": "CM3-N07",
+      "split": "model_comparison",
+      "source_company_group": "columbia_sportswear",
+      "scenario": "Different legal identifier wording",
+      "source_id": "or-6599310",
+      "merchant_value": "Columbia Sportswear International",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "COLUMBIA SPORTSWEAR COMPANY",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "COLUMBIA SPORTSWEAR COMPANY"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N08",
+      "revises": "CM3-N08",
+      "split": "model_comparison",
+      "source_company_group": "willow_step_retail",
+      "scenario": "Conflicting entity type control",
+      "source_id": "fictional-willow-step",
+      "merchant_value": "Willow Step Retail Inc.",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "Willow Step Retail LLC",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "Willow Step Retail LLC"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N09",
+      "revises": "CM3-N09",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "scenario": "Added company-name component",
+      "source_id": "ch-16579753",
+      "merchant_value": "Searchable Holdings Limited",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "SEARCHABLE LIMITED",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "SEARCHABLE LIMITED"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-N12",
+      "revises": "CM3-N12",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "scenario": "Different registered company at the same office",
+      "source_id": "ch-03223028",
+      "merchant_value": "Amazon Online UK Limited",
+      "reference_handoff": {
+        "name": "legal_name",
+        "value": "AMAZON UK SERVICES LTD.",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "AMAZON UK SERVICES LTD."
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A01",
+      "revises": "CM3-A01",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "scenario": "Number written in words",
+      "source_id": "ch-03223028",
+      "merchant_value": "One Principal Place, Worship St, London EC2A 2FA",
+      "reference_handoff": {
+        "name": "address",
+        "value": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "1 Principal Place, Worship Street, London, EC2A 2FA"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A02",
+      "revises": "CM3-A02",
+      "split": "model_comparison",
+      "source_company_group": "microsoft_uk",
+      "scenario": "Reordered campus and park",
+      "source_id": "ch-01624297",
+      "merchant_value": "Thames Valley Park, Microsoft Campus, Reading, Berkshire, RG6 1WG",
+      "reference_handoff": {
+        "name": "address",
+        "value": "Microsoft Campus, Thames Valley Park, Reading, Berkshire, RG6 1WG",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "Microsoft Campus, Thames Valley Park, Reading, Berkshire, RG6 1WG"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A03",
+      "revises": "CM3-A03",
+      "split": "model_comparison",
+      "source_company_group": "google_uk",
+      "scenario": "Reordered premises number",
+      "source_id": "ch-03977902",
+      "merchant_value": "St. Giles High Street, No. 1, London, United Kingdom WC2H 8AG",
+      "reference_handoff": {
+        "name": "address",
+        "value": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A04",
+      "revises": "CM3-A04",
+      "split": "model_comparison",
+      "source_company_group": "juniper_trade_center",
+      "scenario": "Reordered controlled address with unit retained",
+      "source_id": "fictional-juniper-trade",
+      "merchant_value": "18 Harbour Ln, Juniper Trade Centre, Unit 4, Alderwick AW4 9PE",
+      "reference_handoff": {
+        "name": "address",
+        "value": "Unit 4, Juniper Trade Centre, 18 Harbour Lane, Alderwick, AW4 9PE",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "Unit 4, Juniper Trade Centre, 18 Harbour Lane, Alderwick, AW4 9PE"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A05",
+      "revises": "CM3-A05",
+      "split": "model_comparison",
+      "source_company_group": "google_uk",
+      "scenario": "Different official registered office control",
+      "source_id": "ch-03977902",
+      "merchant_value": "Microsoft Campus, Thames Valley Park, Reading, Berkshire, RG6 1WG",
+      "reference_handoff": {
+        "name": "address",
+        "value": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "1 St. Giles High Street, London, United Kingdom, WC2H 8AG"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A06",
+      "revises": "CM3-A06",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "scenario": "Named building substituted for part of a street name",
+      "source_id": "ch-16579753",
+      "merchant_value": "Place House, 10 Queen Street, City of London, EC4R 1AG, UK",
+      "reference_handoff": {
+        "name": "address",
+        "value": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A07",
+      "revises": "CM3-A07",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "scenario": "Omitted premises number",
+      "source_id": "ch-03223028",
+      "merchant_value": "Principal Place, Worship Street, London, EC2A 2FA",
+      "reference_handoff": {
+        "name": "address",
+        "value": "1 Principal Place, Worship Street, London, EC2A 2FA",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "1 Principal Place, Worship Street, London, EC2A 2FA"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A08",
+      "revises": "CM3-A08",
+      "split": "model_comparison",
+      "source_company_group": "juniper_trade_center",
+      "scenario": "Reordered controlled address with a different unit",
+      "source_id": "fictional-juniper-trade",
+      "merchant_value": "18 Harbour Ln, Juniper Trade Centre, Unit 9, Alderwick AW4 9PE",
+      "reference_handoff": {
+        "name": "address",
+        "value": "Unit 4, Juniper Trade Centre, 18 Harbour Lane, Alderwick, AW4 9PE",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "Unit 4, Juniper Trade Centre, 18 Harbour Lane, Alderwick, AW4 9PE"
+        },
+        "translation": null
+      }
+    },
+    {
+      "case_id": "CM4-A11",
+      "revises": "CM3-A11",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "scenario": "Street abbreviation control",
+      "source_id": "ch-16579753",
+      "merchant_value": "10 Queen St Place, City of London, United Kingdom, EC4R 1AG",
+      "reference_handoff": {
+        "name": "address",
+        "value": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG",
+        "normalized": null,
+        "certainty": "readable",
+        "alternatives": [],
+        "evidence": {
+          "page": 1,
+          "snippet": "10 Queen Street Place, City Of London, United Kingdom, EC4R 1AG"
+        },
+        "translation": null
+      }
+    }
+  ]
+}
