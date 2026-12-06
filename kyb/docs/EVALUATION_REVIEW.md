@@ -7,7 +7,7 @@
 | CedarLens | GPT-6.2 Sol medium | 84.99% | 9.112 / 10.694 s | $0.01608 (receipt-backed) | 75.88 |
 | CedarGuard | GPT-6.1 Terra none | 67.00% | 1.873 / 3.002 s | $0.00240 (includes one estimate) | 70.26 |
 | CedarMatch | Evidence approval pending | Python baseline 50% | — | — | — |
-| CedarLocate | GPT-6 Luna low, historical | 4/4 on simulated lookups | 1.606 / 1.721 s | $0.000130 | 100.00 |
+| CedarLocate | GPT-6 Luna low, approved | 72.50% | 5.43 / 6.81 s | $0.01348 | 78.00 |
 
 CedarLens uses the completed 23-case serial comparison. The four connection failures from its older comparison now have estimates in a separate historical artifact. They were never retried within that original run. They do not change the serial recommendation. [Serial ranking](../data/evaluations/cedarlens-cost-reconciled-v1.json) · [Historical cost reconciliation](../data/evaluations/cedarlens-original-cost-reconciled-v1.json)
 
@@ -33,7 +33,7 @@ python -m kyb.astra_extension lens /path/to/2026-12-06-cedarlens-controlled-seri
 python -m kyb.astra_extension guard /path/to/cedarguard-33-workers-20261206T123258Z.json
 ```
 
-Pass an approved `--budget-usd` or explicit `--no-spend-cap`, plus a new `--out` path under `runs/kyb-astra/` to run one extension. CedarMatch awaits evidence and baseline approval. CedarLocate and final workflow routing decisions are deferred. [CedarMatch evidence review](CEDARMATCH_EVIDENCE_REVIEW.md)
+Pass an approved `--budget-usd` or explicit `--no-spend-cap`, plus a new `--out` path under `runs/kyb-astra/` to run one extension. CedarMatch awaits evidence and baseline approval. CedarLocate has a finalized development ranking. Independent holdout validation is pending. [CedarLocate evaluation](CEDARLOCATE.md) [CedarMatch evidence review](CEDARMATCH_EVIDENCE_REVIEW.md)
 
 ### Live Astra results
 

@@ -1,10 +1,12 @@
 import json
+import os
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from kyb.cedarlocate import Discovery, Source, assess, load_registry, quality_for, run_lookup
+from kyb.agents import routing_settings, run_stage
+from kyb.cedarlocate import SEARCH_CALLS, Discovery, Source, assess, load_registry, quality_for, run_lookup
 from kyb.cedarlocate_eval import CANDIDATES, DEFAULT_DATASET, execute, grade, load_dataset, score_report
 
 
@@ -84,6 +86,42 @@ class CedarLocateTests(unittest.TestCase):
                             registry=REGISTRY, exchange_runner=exchange)
         self.assertEqual(result.tool_result["routing"], "match")
         self.assertAlmostEqual(result.estimated_cost, .01015)
+
+    def test_integrated_address_stage_uses_approved_hosted_search_and_runtime_registry(self):
+        stage = "address_verification"
+        with patch.dict(os.environ, {}, clear=True), patch("kyb.agents.load_dotenv"):
+            models, efforts = routing_settings()
+        self.assertEqual((models[stage], efforts[stage]), ("gpt-6-luna", "low"))
+
+        registry = load_registry()
+        self.assertEqual(registry["judgments"], [])
+        alternate = next(record for record in registry["verified_locations"]
+                         if record["url"] == "https://ssir.org/newsstand")
+        query = {"legal_name": alternate["legal_name"], "country": alternate["country"]}
+        for url, expected in ((alternate["url"], "match"), (UNKNOWN, "review")):
+            with self.subTest(url=url):
+                address = alternate["address"]
+                output = Discovery(merchant_name=query["legal_name"], status="FOUND", physical_address=address,
+                                   sources=[Source(url=url, address=address, evidence=alternate["excerpt"])],
+                                   explanation="Test.")
+                search = SimpleNamespace(type="web_search_call",
+                                         action=SimpleNamespace(sources=[SimpleNamespace(url=url)], url=None))
+                message = SimpleNamespace(type="message", status="completed", content=[
+                    SimpleNamespace(type="output_text", text=output.model_dump_json(), annotations=[]),
+                ])
+                response = SimpleNamespace(status="completed", output=[search, message])
+                send = Mock(return_value=response)
+                result = run_stage(stage, Mock(), models[stage], {}, authorized_address=query, effort=efforts[stage],
+                                   exchange_runner=send)
+                request = send.call_args.args[1]
+                self.assertEqual(request["model"], "gpt-6-luna")
+                self.assertEqual(request["reasoning"], {"effort": "low"})
+                self.assertEqual(request["tools"][0]["type"], "web_search")
+                self.assertEqual(request["max_tool_calls"], SEARCH_CALLS)
+                self.assertEqual(json.loads(request["input"]), query)
+                self.assertEqual(result.tool_result["routing"], expected)
+                self.assertEqual(result.tool_result["trusted"], expected == "match")
+                self.assertEqual(result.output.address, address if expected == "match" else None)
 
     def test_blind_review_deduplicates_and_regrades_without_calls(self):
         case = {"id": "case", "split": "development", "merchant": QUERY, "expected_status": "FOUND", "reference_address": ADDRESS, "sources": []}

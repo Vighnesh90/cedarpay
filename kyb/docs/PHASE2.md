@@ -13,7 +13,7 @@ CedarGuard receives the total page count, the supplied page numbers, and high-de
 | CedarGuard result | CedarResolve action |
 |---|---|
 | `LOW` | The visual check passes. Apply the remaining eligibility, coverage, field match, and expiry rules. |
-| `HIGH` | Reject under the visual verification rule. Retain the observed evidence for review. |
+| `HIGH` | Route to manual review with the observed evidence. |
 | `UNABLE_TO_ASSESS` or unavailable result | Send the case for human review. |
 
 CedarResolve produces its disposition using versioned Python policy. CedarMatch handles merchant information validation, and CedarLocate handles independent address verification when policy permits a lookup.

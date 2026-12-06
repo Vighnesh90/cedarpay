@@ -18,8 +18,9 @@ from kyb.eval_shared import RETRY_POLICY
 from kyb.impact import impact
 from kyb.manual_review import MANUAL_REVIEW_PROFILE, manual_demo_document, manual_review
 from kyb.merchant_dashboard import merchant_dashboard
-from kyb.phase1_results import (historical_agent_results, phase1_results, reliability_cells, result_section,
-                                reliability_columns)
+from kyb.phase1_results import (compare_row, comparison_table, historical_agent_results, phase1_results,
+                                recorded_traces, reliability_cells, reliability_columns, result_section,
+                                sort_configurations)
 from kyb.phase2_results import guard_results
 from kyb.submission_results import load_report, locate_report, reconciled_report
 
@@ -40,13 +41,13 @@ STAGE_NAMES = {
     "matching": "Information matching",
 }
 SCENARIOS = {
-    "Approve a matching document": ("CP-K102", "All four details agree once the street abbreviation is standardized."),
+    "Check a matching document": ("CP-K102", "The address differs only in abbreviation. Approval also requires corroborated document eligibility."),
     "Flag conflicting registration": (
         "CP-K104", "See how verification handles two conflicting registration numbers.",
     ),
     "Translate a Spanish document": ("CP-K103", "Read the Spanish evidence and compare all four details with the application."),
     "Look up a missing address": ("CP-K121", "Search public sources for the missing address when the document and merchant pass initial checks."),
-    "Catch an expired document": ("CP-K111", "The details can match and the expired document still needs replacing."),
+    "Check an expired document": ("CP-K111", "Review the document’s expiry and whether it meets the source policy."),
 }
 MANUAL_SCENARIO = "Manual review walkthrough"
 MANUAL_ID = MANUAL_REVIEW_PROFILE["account_id"]
@@ -100,6 +101,7 @@ def saved_reports():
     reports = []
     local_paths = sorted(RUNS.glob("*.json"))
     archived_paths = sorted(ARCHIVED_EVALUATIONS.glob("registry-layout-*.json"))
+    archived_paths.extend(sorted((ARCHIVED_EVALUATIONS / "submission-smoke").glob("*.json")))
     seen = set()
     for path in [*local_paths, *archived_paths]:
         try:
@@ -752,6 +754,8 @@ def workflow_runs(reports, digests, historical_matrix_report):
 
     def setup_name(report):
         recorded = report["models"], report.get("reasoning", {})
+        if report.get("submission_smoke"):
+            return report["routing_label"]
         if recorded == configured:
             return "CedarPay setup"
         if recorded == baseline:
@@ -978,6 +982,92 @@ def sample_documents(labels):
 
 
 def cedarmatch_lab(models, efforts):
+    try:
+        report = load_report("cedarmatch-v04/development-results.json")
+    except FileNotFoundError:
+        cedarmatch_offline_lab(models, efforts)
+        return
+
+    baseline = report["python_baseline"]
+    eligible = report["python_baseline_for_ai_eligible_cases"]
+    candidate = report["holdout_candidate"]
+    configurations = report["configurations"]
+    recommendation = next((
+        config for config in configurations
+        if candidate and (config["model"], config["reasoning"]) == (candidate["model"], candidate["reasoning"])
+    ), None)
+    try:
+        holdout = load_report("cedarmatch-v04/holdout-evidence-audit.json")
+    except FileNotFoundError:
+        holdout = None
+    status = "Development complete · holdout blocked by evidence" if holdout else "Development complete · holdout reserved"
+    with result_section(STAGE_NAMES["validation"], status=status, recommendation=recommendation):
+        st.caption(f'Configured app route · {models["validation"]} · {efforts["validation"]} reasoning')
+        st.write(f'Python baseline · {baseline["correct"]}/{baseline["total"]} workflow cases correct and '
+                 f'{eligible["correct"]}/{eligible["total"]} AI-eligible cases correct. '
+                 f'{baseline["false_rejects"]} false rejections and {baseline["false_accepts"]} false accepts.')
+        known_cost = sum(config["known_cost_usd"] for config in configurations)
+        unpriced = sum(config["unpriced_attempts"] for config in configurations)
+        st.caption(f'Usage-based recorded spend · USD {known_cost:.5f} · {unpriced} attempts without pricing')
+        if recommendation:
+            result = recommendation["workflow"]
+            st.write(f'Development accuracy · Python only {baseline["correct"]}/{baseline["total"]} '
+                     f'({baseline["accuracy"]:.1%}) → hybrid {result["correct"]}/{result["total"]} '
+                     f'({result["balanced_accuracy_percent"]:.1f}%).')
+            st.write(f'{result["legitimate_matches_recovered"]} legitimate matches recovered · '
+                     f'{result["false_accepts"]} observed false accepts.')
+        else:
+            st.info("No configuration met the criteria for holdout selection.")
+        if holdout:
+            with st.expander("Holdout evidence audit"):
+                st.write(f'{holdout["evidence_passes"]}/{holdout["case_count"]} reserved cases passed source '
+                         'validation. Luna Medium has no measured holdout accuracy or latency.')
+                st.caption(f'Holdout requests · {holdout["api_requests"]} · spend USD {holdout["api_cost_usd"]:.2f}')
+                st.dataframe([{"Case": row["case_id"], "Evidence blocker": row["evidence_gap"]}
+                              for row in holdout["rows"]], hide_index=True, width="stretch")
+        with st.expander("Underlying Measurements", expanded=True):
+            st.dataframe([{
+                "Rank": config["rank"], "Model": config["model"], "Reasoning": config["reasoning"],
+                "Workflow correct": f'{config["workflow"]["correct"]}/{config["workflow"]["total"]}',
+                "AI-eligible correct": f'{config["ai_eligible"]["correct"]}/{config["ai_eligible"]["total"]}',
+                "Usable AI answers": config["usable_ai_answers"],
+                "Matches recovered": config["workflow"]["legitimate_matches_recovered"],
+                "False accepts introduced": config["workflow"]["false_accepts_introduced"],
+                "False rejections": config["workflow"]["false_rejects"],
+                "P50 (s)": config["measurements"]["p50_seconds"],
+                "P90 (s)": config["measurements"]["p90_seconds"],
+                "Recorded cost (USD)": config["known_cost_usd"],
+                "Unpriced attempts": config["unpriced_attempts"], "Timeouts": config["timeouts"],
+                "Retries": config["measurements"]["retries"], "Weighted score": config["scores"]["overall"],
+            } for config in configurations], hide_index=True, width="stretch")
+        with st.expander("Scoring Methodology and Rationale"):
+            st.write("The composite weights workflow accuracy at 80%, latency at 10%, and cost at 10%. "
+                     "Holdout selection requires match recovery, zero observed false accepts, and usable answers "
+                     "for all expected mismatches routed to AI. Latency percentiles cover AI-eligible cases "
+                     "and include request retries.")
+        with st.expander("Agent Details"):
+            config = st.selectbox("Evaluation configuration", range(len(configurations)),
+                                  format_func=lambda i: f'{configurations[i]["model"]} · '
+                                                        f'{configurations[i]["reasoning"]}',
+                                  key="cedarmatch-development-config")
+            selected = configurations[config]
+            st.dataframe([{key: row.get(key) for key in (
+                "case_id", "field", "expected", "python", "route", "actual", "evaluation_outcome",
+            )} for row in selected["rows"]], hide_index=True, width="stretch")
+        with st.expander("Request and Response Traces"):
+            contract = report["request_contract"]
+            st.caption(f'Prompt version · {contract["prompt_version"]}')
+            st.code(contract["system_prompt"], language="text", wrap_lines=True)
+            st.json(contract["input_structure"], expanded=False)
+            st.json(contract["output_schema"], expanded=False)
+            cases = {row["case_id"]: row["exchanges"] for row in selected["rows"] if row.get("exchanges")}
+            if cases:
+                case = st.selectbox("Case trace", list(cases), index=None, key="cedarmatch-development-trace")
+                if case is not None:
+                    st.json(cases[case], expanded=False)
+
+
+def cedarmatch_offline_lab(models, efforts):
     offline = load_report("cedarmatch-v04/offline-audit.json")
     baseline = offline["python_baseline"]
     with result_section(STAGE_NAMES["validation"], status="v0.4 offline validation · human review pending"):
@@ -1006,39 +1096,70 @@ def cedarmatch_lab(models, efforts):
 
 def cedarlocate_lab(models, efforts):
     report = locate_report()
-    pending = report.get("ranking_status") == "review_required"
-    status = "Development complete · evidence review pending" if pending else "Development complete"
-    with result_section(STAGE_NAMES["address_verification"], status=status,
-                        recommendation=report.get("recommendation")):
-        st.caption(f'Configured app route · {models["address_verification"]} · {efforts["address_verification"]} reasoning')
-        st.write("320 development results across 16 configurations. Six holdout cases were reserved and have yet to run.")
-        if pending:
-            st.info("Independent source review is pending. A discovery can be correct before the source supports it.")
-        cost = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
-        st.caption(f"Estimated spend including compatibility checks and search calls · USD {cost:.2f}")
+    configurations = sort_configurations(report["configurations"])
+    recommendation = report["recommendation"]
+    review = report["evidence_review"]
+    development_results = sum(len(config["rows"]) for config in configurations)
+    failures = sum(row["evaluation_outcome"] != "gradable" for config in configurations for row in config["rows"])
+    with result_section(STAGE_NAMES["address_verification"], status="Development complete",
+                        recommendation=recommendation, concern="Independent holdout validation pending"):
+        comparison_table(
+            [compare_row(config["model"], config["reasoning"], config["scores"], config["rank"])
+             for config in configurations],
+            "Equal average of address discovery and high-quality evidence accuracy.",
+        )
+        st.caption(f'Configured app route · {models["address_verification"]} · '
+                   f'{efforts["address_verification"]} reasoning · hosted web search')
+        st.write("Luna Low led the development ranking and had the lowest P50, P90 and estimated cost per case.")
+        st.caption(f'{development_results} development results across {len(configurations)} configurations. '
+                   f'{report["reserved_holdout_cases"]} reserved cases were never run.')
+        spend = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
+        st.caption(f"Estimated development and compatibility spend · USD {spend:.2f}")
+
         with st.expander("Underlying Measurements"):
+            columns = {
+                "address_discovery": "Address discovery (50%)",
+                "high_quality_evidence": "High-quality evidence (50%)",
+            }
             rows = []
-            for config in report["configurations"]:
-                accuracy = config["accuracy"]
+            for config in configurations:
                 measured = config["measurements"]
-                rows.append({
-                    "Model": config["model"], "Reasoning": config["reasoning"],
-                    "Discovery correct": accuracy["address_discovery"]["correct"],
-                    "Evidence credited": accuracy["high_quality_evidence"]["correct"],
-                    "Cases": accuracy["address_discovery"]["checks"],
-                    "P50 (s)": round(measured["p50_seconds"], 2),
-                    "P90 (s)": round(measured["p90_seconds"], 2),
-                    "Estimated US$ per case": round(measured["average_cost_usd"], 6),
-                    "Retries": measured["retries"],
-                    "Unusable responses": sum(row.get("evaluation_outcome") in {
-                        "service_failure", "incomplete_response", "invalid_response", "model_refusal"
-                    } for row in config["rows"]),
-                })
-            st.dataframe(rows, hide_index=True, width="stretch")
+                row = {"Model": config["model"], "Reasoning effort": config["reasoning"]}
+                for key, label in columns.items():
+                    counts = config["accuracy"][key]
+                    correct, total = counts["correct"], counts["checks"]
+                    row[label] = f"{correct / total:.0%} ({correct}/{total})"
+                row.update({"P50 (s)": measured["p50_seconds"], "P90 (s)": measured["p90_seconds"],
+                            "Estimated US$ per case": measured["average_cost_usd"]})
+                rows.append(row)
+            st.dataframe(rows, hide_index=True, width="stretch", column_config={
+                "P50 (s)": st.column_config.NumberColumn(format="%.2f"),
+                "P90 (s)": st.column_config.NumberColumn(format="%.2f"),
+                "Estimated US$ per case": st.column_config.NumberColumn(format="%.6f"),
+            })
         with st.expander("Scoring Methodology and Rationale"):
-            st.write("Address discovery and independently supported evidence each contribute half the accuracy score. "
-                     "An appropriate abstention is credited for ambiguous or fictional merchants. "
-                     "Final model ranks require source review.")
+            st.markdown(
+                "**Accuracy 80% · Latency 10% · Cost 10%**\n\n"
+                "| Metric | Weight within accuracy | How it is measured |\n"
+                "| --- | ---: | --- |\n"
+                "| Address discovery | 50% | Match the expected status and the normalized address when applicable. |\n"
+                "| High-quality evidence | 50% | Credit a correct address supported by verified evidence. |\n\n"
+                "Both components credit appropriate abstention. All attempted cases, including unusable responses, "
+                "count toward accuracy. Latency combines normalized P50 (75%) and P90 (25%). "
+                "Cost uses recorded token and search usage per attempt. Both latency and cost include retries."
+            )
+        with st.expander("Agent Details"):
+            st.write("CedarLocate searches the public web when an eligible document lacks a required address. "
+                     "Python checks source quality, merchant identity and physical-address support. "
+                     "Unknown, conflicting or inconclusive evidence goes to manual review.")
+            st.write(f'Codex inspected public sources and applied deterministic checks to {review["groups"]} blinded '
+                     f'evidence groups. {review["inconclusive_claims"]} claims remained inconclusive and '
+                     f'{review["unknown_groups"]} groups retained unknown sources. The evaluation had no '
+                     'independent human adjudication or holdout validation.')
+            st.caption(f'{failures} development response remained unusable after retry. '
+                       'Material limitations include multi-branch ambiguity and exact-match sensitivity to formatting.')
+        recorded_traces(configurations, "cedarlocate")
+
 
 def lab():
     st.title("Evaluation Lab")
@@ -1051,7 +1172,8 @@ def lab():
         phase1_results(reconciled_report("lens"), historical, route=(models["extraction"], efforts["extraction"]))
         guard_results(reconciled_report("guard"), historical,
                       route=(models["cedar_guard"], efforts["cedar_guard"]),
-                      earlier_holdouts=load_report("cedarguard-historical-holdouts-v1.json"))
+                      earlier_holdouts=load_report("cedarguard-historical-holdouts-v1.json"),
+                      retrospective=load_report("cedarguard-text-removal/results.json"))
         cedarmatch_lab(models, efforts)
         cedarlocate_lab(models, efforts)
         current = workflow_fingerprint()
@@ -1060,7 +1182,7 @@ def lab():
         status = "Current workflow results" if reports else "Integrated workflow evaluation pending"
         concerns = []
         if reports:
-            latest = reports[0]
+            latest = next((report for report in reports if (report.get("submission_smoke") or {}).get("panel") == "scored"), reports[0])
             metrics = latest["metrics"]
             for metric, label in (("Final · false acceptance", "false approvals"),
                                   ("Final · false rejection", "false rejections")):
@@ -1069,7 +1191,7 @@ def lab():
             reliability = latest.get("evaluation_reliability", {}).get("workflow", {})
             if failures := reliability.get("service_failures"):
                 concerns.append(f"{failures} service failure(s)")
-        concern = f"Latest recorded run · {', '.join(concerns)}" if concerns else ""
+        concern = f"Scored workflow · {', '.join(concerns)}" if concerns else ""
         with result_section("End-to-End Evaluation — Workflow outcomes", status=status, concern=concern):
             previous = [report for report in all_reports if report.get("workflow_sha256") != current]
             if not reports:
@@ -1078,6 +1200,18 @@ def lab():
                 st.caption("Historical results used earlier code or routes and document/address fixtures.")
                 workflow_runs(previous, digests, historical)
             elif reports:
+                smoke = {report["submission_smoke"]["panel"]: report for report in reports
+                         if report.get("submission_smoke")}
+                if smoke:
+                    st.caption("Accuracy uses the eight-case panel with explicit address fixtures. "
+                               "The hosted-search and semantic cases are separate smoke checks.")
+                hosted = smoke.get("hosted")
+                if hosted and all("address_verification" not in row["stages"] for row in hosted["rows"]):
+                    st.info("The two hosted-search cases stopped at document eligibility before any search request.")
+                semantic = smoke.get("semantic")
+                if semantic and semantic["rows"][0]["stages"].get("validation", {}).get("tool_result", {}).get("outcome") == "match":
+                    st.caption("In the semantic smoke case, CedarMatch matched the address. "
+                               f'CedarResolve disposition: {semantic["rows"][0]["actual"]}.')
                 workflow_runs(reports, digests, historical)
     with samples:
         sample_documents(labels)

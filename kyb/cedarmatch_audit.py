@@ -1,5 +1,6 @@
 """Validate CedarMatch's frozen v0.3 panel offline against the production evidence gate."""
 
+import argparse
 import hashlib
 import json
 from collections import Counter
@@ -13,7 +14,7 @@ PANEL = ROOT / "data" / "evaluations" / "cedarmatch-ambiguous-v0.3.json"
 FIELDS = {"business_name": "legal_name", "registered_business_address": "address"}
 
 
-def audit():
+def audit(*, reserved=False):
     raw = PANEL.read_bytes()
     panel = json.loads(raw)
     if panel["dataset_version"] != "cedarpay-cedarmatch-ambiguous-v0.3.0":
@@ -33,7 +34,7 @@ def audit():
 
     source_docs = load_dataset(DEFAULT_DATASET).documents
     rows = []
-    for case in development:
+    for case in holdout if reserved else development:
         field = FIELDS[case["field"]]
         observed, submitted, excerpt = (case[key] for key in ("document_value", "merchant_submitted_value", "supporting_evidence"))
         provenance = case["provenance"]
@@ -56,6 +57,33 @@ def audit():
                      "routing_reason": reason, "evidence_gap": support_error})
 
     correct = sum(row["python"] == row["expected"] for row in rows)
+    if reserved:
+        from kyb.cedarmatch_golden import BUNDLE, load_bundle, verify_holdout
+
+        bundle, _ = load_bundle(BUNDLE)
+        reservation = verify_holdout(bundle["golden-development"], BUNDLE)
+        if [row["case_id"] for row in rows] != reservation["case_ids"]:
+            raise ValueError("The audit is not using the six frozen holdout cases.")
+        contract = cedarmatch_contract()
+        development_results = json.loads((BUNDLE / "development-results.json").read_text())
+        if contract != development_results["request_contract"]:
+            raise ValueError("The holdout prompt or schema differs from the development run.")
+        return {
+            "status": "blocked_by_evidence" if any(row["evidence_gap"] for row in rows) else "evidence_validated",
+            "dataset_version": panel["dataset_version"],
+            "holdout": reservation,
+            "selected_configuration": {"model": "gpt-6-luna", "reasoning": "medium"},
+            "prompt_version": contract["prompt_version"],
+            "case_count": len(rows),
+            "evidence_passes": sum(row["evidence_gap"] is None for row in rows),
+            "python_baseline": {
+                "correct": correct, "total": len(rows), "accuracy": correct / len(rows),
+                "false_accepts": sum(row["python"] == "match" and row["expected"] == "mismatch" for row in rows),
+                "false_rejects": sum(row["python"] == "mismatch" and row["expected"] == "match" for row in rows),
+            },
+            "model_results": None, "api_requests": 0, "api_cost_usd": 0.0,
+            "rows": rows,
+        }
     return {"status": "blocked" if any(row["evidence_gap"] for row in rows) else "validated",
             "dataset_version": panel["dataset_version"], "dataset_sha256": hashlib.sha256(raw).hexdigest(),
             "request_contract": cedarmatch_contract(),
@@ -69,4 +97,6 @@ def audit():
 
 
 if __name__ == "__main__":
-    print(json.dumps(audit(), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--holdout", action="store_true", help="Audit the six reserved cases without inference.")
+    print(json.dumps(audit(reserved=parser.parse_args().holdout), indent=2))

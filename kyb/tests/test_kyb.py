@@ -76,6 +76,20 @@ def agent1_output(profile, heading="Business address statement", kind="address_e
         ]})
 
 
+class SubmissionRoutingTests(unittest.TestCase):
+    def test_submission_model_defaults(self):
+        from kyb.agents import routing_settings
+
+        with patch.dict("os.environ", {}, clear=True), patch("kyb.agents.load_dotenv"):
+            models, efforts = routing_settings()
+        self.assertEqual({stage: (models[stage], effort) for stage, effort in efforts.items()}, {
+            "extraction": ("gpt-6.2-sol", "medium"),
+            "cedar_guard": ("gpt-6.2-sol", "medium"),
+            "address_verification": ("gpt-6-luna", "low"),
+            "validation": ("gpt-6-luna", "medium"),
+        })
+
+
 class GateTests(unittest.TestCase):
     def test_allowed_correction_and_audit_overturn(self):
         profile, doc = seed("CP-K102")
@@ -170,7 +184,7 @@ class GateTests(unittest.TestCase):
             risk_level="HIGH", rationale="The registration digits show a pasted image patch.", signals=[
                 TamperingSignal(signal="Overlay", page_number=1, affected_field="registration_number",
                                 supporting_evidence="Rectangular edge beneath altered characters.")]))
-        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "rejected")
+        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "review")
         guard.output.visual_tampering.signals[0].page_number = 2
         self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "review")
         guard.output = CedarGuard(visual_tampering=VisualTampering(
@@ -442,7 +456,7 @@ class ResponsesContract(unittest.TestCase):
                                   supporting_evidence="A patch boundary crosses the printed value.")
         high = CedarGuard(visual_tampering=VisualTampering(risk_level="HIGH", signals=[finding],
                                                             rationale="A visible patch affects a key identifier."))
-        scenarios = ((high, "rejected", "rejected"), (None, "review", "human_review"))
+        scenarios = ((high, "review", "human_review"), (None, "review", "human_review"))
         for guard, outcome, fraud_check in scenarios:
             with self.subTest(outcome=outcome):
                 invoked = []
@@ -790,9 +804,28 @@ class StreamlitFlow(unittest.TestCase):
             astra_max = measurements[(measurements["Model"] == "gpt-6.2-astra")
                                     & (measurements["Reasoning effort"] == "max")].iloc[0]
             self.assertGreater(astra_max["Service failures"], 0)
-        self.assertEqual(len(cards[3].dataframe[0].value), 16)
-        self.assertIn("Integrated workflow evaluation pending", cards[4].label)
-        self.assertTrue(any("No end-to-end results" in item.value for item in cards[4].info))
+        locate = cards[3]
+        self.assertIn("gpt-6-luna · low reasoning · 78.00/100 overall", locate.label)
+        self.assertIn("Independent holdout validation pending", locate.label)
+        ranking, measurements = (table.value for table in locate.dataframe)
+        self.assertEqual(len(ranking), 16)
+        self.assertEqual(list(ranking["Rank"]), list(range(1, 17)))
+        astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
+        self.assertEqual(set(astra["Reasoning effort"]), {"low", "medium", "high", "xhigh", "max"})
+        self.assertEqual(len(measurements), 16)
+        self.assertEqual(measurements.iloc[0]["Address discovery (50%)"], "80% (16/20)")
+        self.assertEqual(measurements.iloc[0]["High-quality evidence (50%)"], "65% (13/20)")
+        self.assertTrue(any("237 blinded" in item.value and "118 claims" in item.value
+                            and "4 groups" in item.value for item in locate.markdown))
+        self.assertTrue(any("low reasoning · hosted web search" in item.value for item in locate.caption))
+        self.assertEqual([box.label for box in locate.children.values() if box.type == "expander"], [
+            "Underlying Measurements", "Scoring Methodology and Rationale", "Agent Details", "Request and Response Traces",
+        ])
+        self.assertIn("Current workflow results", cards[4].label)
+        self.assertTrue(any("stopped at document eligibility" in item.value for item in cards[4].info))
+        self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in cards[2].markdown))
+        guard_removal = next(box for box in cards[1].children.values() if box.type == "expander" and box.label == "Text-removal retrospective")
+        self.assertEqual(len(guard_removal.dataframe[0].value), 16)
         traces = next(child for child in cards[2].children.values()
                       if child.type == "expander" and child.label == "Request and Response Traces")
         contract = cedarmatch_contract()

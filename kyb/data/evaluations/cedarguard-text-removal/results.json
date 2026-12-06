@@ -1,0 +1,1483 @@
+{
+  "status": "complete_retrospective",
+  "protocol_version": "cedarguard-retrospective-cut-v1",
+  "sources": {
+    "original_run": {
+      "filename": "cedarguard-33-workers-20261206T123258Z.json",
+      "sha256": "757fea2ff415a5e2743fc16ba65f8e44f6f52ac487a5faa54f926d4cd975303c"
+    },
+    "astra_run": {
+      "filename": "guard-20261206T144808Z.json",
+      "sha256": "c71434bb07de71fa9daa11f829b28898d7755fb565681ef2c80c7540926e7eb3"
+    },
+    "broad_ranking": {
+      "filename": "cedarguard-astra-extension-v1.json",
+      "sha256": "44a1cded1db8b831abd9c86e06470563a79c3ecbc21067b6ec3692212426e646"
+    },
+    "manifest": {
+      "filename": "manifest.json",
+      "sha256": "c86ffa39316dfc66960567eaaa563000f1ff1e561e3ed8f49655627093db7b7e"
+    },
+    "evidence_review": {
+      "filename": "evidence-review.json",
+      "sha256": "27a70e9fb00e3300486ce2d14fef27c13066a3b8a6929184997f4f819c5abc92"
+    }
+  },
+  "cohort": {
+    "development_cases": 100,
+    "text_removal": 13,
+    "unmanipulated": 50,
+    "unmanipulated_with_publisher_annotations": 35,
+    "excluded_other_manipulations": 37,
+    "included_case_ids": [
+      "CG-000752DC701A",
+      "CG-01AF26501405",
+      "CG-01D8D9967ACB",
+      "CG-023371544413",
+      "CG-0313D5407C8C",
+      "CG-031B5B5CB344",
+      "CG-036244CC9351",
+      "CG-03637D17746D",
+      "CG-03D9D6150C50",
+      "CG-047B29407FC1",
+      "CG-0492799A258F",
+      "CG-04B4CE509CF5",
+      "CG-071EDEB34B1F",
+      "CG-08484F843C67",
+      "CG-08FA1F8A8BBD",
+      "CG-09EF6BB2D1DF",
+      "CG-0A4D0D89DD92",
+      "CG-0B1FD905421C",
+      "CG-0BB98EF29C8F",
+      "CG-0CCCF4445EA3",
+      "CG-0EE2D266C1F5",
+      "CG-0F4E7AAABD87",
+      "CG-0FA9F7E484DD",
+      "CG-0FD2E64FBCB5",
+      "CG-0FF66E69E563",
+      "CG-107037C913E3",
+      "CG-108CB33EC154",
+      "CG-10B9FFB0EAE8",
+      "CG-1209442C45D7",
+      "CG-121EDDFEAA30",
+      "CG-1265007EBD8D",
+      "CG-1417D65B4128",
+      "CG-14DC2D9AE203",
+      "CG-155D9D52F73E",
+      "CG-1678F153F50B",
+      "CG-16B8CF6096AF",
+      "CG-1772355C31DE",
+      "CG-17AC34EB8C3D",
+      "CG-17F52CCAAC0F",
+      "CG-1ACFD2636AB5",
+      "CG-1B121AE33B80",
+      "CG-1B15C86A6594",
+      "CG-1B22A16C371A",
+      "CG-227AFBB97E72",
+      "CG-3506195026FA",
+      "CG-384BA858477D",
+      "CG-38FC5CEC65EC",
+      "CG-3951C94091BC",
+      "CG-438FCF3342A1",
+      "CG-55DF4DB3EB2F",
+      "CG-5B29CF19E8B2",
+      "CG-6933FA45C3FE",
+      "CG-6C283781C7DF",
+      "CG-6C6973A8EC39",
+      "CG-771F28232EC4",
+      "CG-94829D7EBBF5",
+      "CG-9DC78658B711",
+      "CG-C855AE264EB0",
+      "CG-D05323C91281",
+      "CG-D95183CEB52F",
+      "CG-EA1C2E08F566",
+      "CG-EC5D0F1B489A",
+      "CG-FE596651569E"
+    ],
+    "excluded_case_ids": [
+      "CG-03F356C5D5FF",
+      "CG-149F9BF6E643",
+      "CG-1A4E775DB4F6",
+      "CG-1C79468139D5",
+      "CG-2085C0E94E99",
+      "CG-2370B845F713",
+      "CG-30B313902DE9",
+      "CG-30DB2AB68BA2",
+      "CG-38AA162BAC5C",
+      "CG-38F1BD937054",
+      "CG-3EEE77E2C175",
+      "CG-403643A1B292",
+      "CG-428427F15A14",
+      "CG-46407C1771E7",
+      "CG-480E5672B21F",
+      "CG-507997271EAD",
+      "CG-50B952FEC452",
+      "CG-52D022B732F0",
+      "CG-52FDF8486881",
+      "CG-63E094829FA9",
+      "CG-645A9C9F6568",
+      "CG-6617E774D896",
+      "CG-66867B078BD2",
+      "CG-7E506049116F",
+      "CG-8C7C6E6667EE",
+      "CG-8E9C73F19C26",
+      "CG-A6568F06B82E",
+      "CG-AC54E471B0A6",
+      "CG-B12C18949144",
+      "CG-B6D71B60AB3A",
+      "CG-BA834FD87F3C",
+      "CG-C39F776467E9",
+      "CG-C470B741110F",
+      "CG-C4D4922A5825",
+      "CG-C981A6EF6626",
+      "CG-EBE9D66E34D6",
+      "CG-F5EC1D92DC63"
+    ],
+    "holdout_cases_used": 0,
+    "overlapping_labels_by_case": {
+      "CG-01D8D9967ACB": [
+        "within-document copy-paste"
+      ],
+      "CG-0313D5407C8C": [
+        "other edit",
+        "within-document copy-paste"
+      ],
+      "CG-071EDEB34B1F": [],
+      "CG-09EF6BB2D1DF": [
+        "freehand pixel modification",
+        "within-document copy-paste"
+      ],
+      "CG-0FF66E69E563": [],
+      "CG-1678F153F50B": [
+        "within-document copy-paste"
+      ],
+      "CG-3506195026FA": [
+        "font imitation"
+      ],
+      "CG-38FC5CEC65EC": [
+        "within-document copy-paste"
+      ],
+      "CG-3951C94091BC": [
+        "cross-document copy-paste",
+        "other edit"
+      ],
+      "CG-6C283781C7DF": [
+        "within-document copy-paste"
+      ],
+      "CG-C855AE264EB0": [],
+      "CG-EA1C2E08F566": [
+        "within-document copy-paste"
+      ],
+      "CG-FE596651569E": []
+    },
+    "overlapping_label_counts": {
+      "within-document copy-paste": 7,
+      "other edit": 2,
+      "freehand pixel modification": 1,
+      "font imitation": 1,
+      "cross-document copy-paste": 1
+    },
+    "overlap_document_count": 9,
+    "retrospective": true,
+    "document_type": "receipt"
+  },
+  "positive_case_summary": [
+    {
+      "case_id": "CG-01D8D9967ACB",
+      "other_labels": [
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 12,
+      "validated_removal_findings": 9
+    },
+    {
+      "case_id": "CG-0313D5407C8C",
+      "other_labels": [
+        "other edit",
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 0,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-071EDEB34B1F",
+      "other_labels": [],
+      "high_verdicts": 0,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-09EF6BB2D1DF",
+      "other_labels": [
+        "freehand pixel modification",
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 8,
+      "validated_removal_findings": 5
+    },
+    {
+      "case_id": "CG-0FF66E69E563",
+      "other_labels": [],
+      "high_verdicts": 4,
+      "validated_removal_findings": 4
+    },
+    {
+      "case_id": "CG-1678F153F50B",
+      "other_labels": [
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 1,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-3506195026FA",
+      "other_labels": [
+        "font imitation"
+      ],
+      "high_verdicts": 16,
+      "validated_removal_findings": 5
+    },
+    {
+      "case_id": "CG-38FC5CEC65EC",
+      "other_labels": [
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 8,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-3951C94091BC",
+      "other_labels": [
+        "cross-document copy-paste",
+        "other edit"
+      ],
+      "high_verdicts": 12,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-6C283781C7DF",
+      "other_labels": [
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 11,
+      "validated_removal_findings": 2
+    },
+    {
+      "case_id": "CG-C855AE264EB0",
+      "other_labels": [],
+      "high_verdicts": 9,
+      "validated_removal_findings": 5
+    },
+    {
+      "case_id": "CG-EA1C2E08F566",
+      "other_labels": [
+        "within-document copy-paste"
+      ],
+      "high_verdicts": 10,
+      "validated_removal_findings": 0
+    },
+    {
+      "case_id": "CG-FE596651569E",
+      "other_labels": [],
+      "high_verdicts": 9,
+      "validated_removal_findings": 0
+    }
+  ],
+  "cost_sensitivity": {
+    "verdict": {
+      "scenario_count": 32,
+      "possible_leaders": [
+        [
+          "gpt-6.1-terra",
+          "none"
+        ]
+      ]
+    },
+    "evidence": {
+      "scenario_count": 32,
+      "possible_leaders": [
+        [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      ]
+    }
+  },
+  "operating_conditions": {
+    "legacy_workers": 33,
+    "astra_workers": 5,
+    "legacy_case_window": 3,
+    "astra_case_window": 1
+  },
+  "scoring": {
+    "accuracy": 0.8,
+    "latency": 0.1,
+    "cost": 0.1,
+    "p50": 0.75,
+    "p90": 0.25,
+    "accuracy_component": "Balanced accuracy, normalized cost and latency within each leaderboard."
+  },
+  "configurations": [
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "broad": {
+        "rank": 3,
+        "overall_score": 71.25033264342599,
+        "verdict_accuracy": 0.67,
+        "manipulated_high": 30,
+        "unmanipulated_low": 37
+      },
+      "verdict": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 11,
+        "true_negatives": 37,
+        "false_positives": 13,
+        "positive_cases_without_detection": 2,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.8461538461538461,
+        "specificity": 0.74,
+        "false_positive_rate": 0.26,
+        "balanced_accuracy": 0.793076923076923,
+        "rank": 2,
+        "scores": {
+          "accuracy": 79.3076923076923,
+          "latency": 85.53520584861052,
+          "cost": 90.38798487398289,
+          "overall": 81.03847291841319
+        }
+      },
+      "evidence": {
+        "correct": 50,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 5,
+        "true_negatives": 45,
+        "false_positives": 1,
+        "positive_cases_without_detection": 8,
+        "unresolved_negatives": 4,
+        "accuracy": 0.7936507936507936,
+        "recall": 0.38461538461538464,
+        "specificity": 0.9,
+        "false_positive_rate": 0.02,
+        "balanced_accuracy": 0.6423076923076924,
+        "rank": 1,
+        "scores": {
+          "accuracy": 64.23076923076924,
+          "latency": 85.53520584861052,
+          "cost": 90.38798487398289,
+          "overall": 68.97693445687474
+        }
+      },
+      "outcomes": {
+        "no_removal": 39,
+        "validated_removal": 5,
+        "unresolved_mask": 4,
+        "unrelated_high": 8,
+        "high_without_validated_removal": 6,
+        "false_removal_claim": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 5.798,
+        "p90_seconds": 9.524600000000001,
+        "average_cost_usd": 0.007064126984126984,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "none",
+      "broad": {
+        "rank": 1,
+        "overall_score": 73.2533712281909,
+        "verdict_accuracy": 0.67,
+        "manipulated_high": 22,
+        "unmanipulated_low": 45
+      },
+      "verdict": {
+        "correct": 54,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 9,
+        "true_negatives": 45,
+        "false_positives": 5,
+        "positive_cases_without_detection": 4,
+        "unresolved_negatives": 0,
+        "accuracy": 0.8571428571428571,
+        "recall": 0.6923076923076923,
+        "specificity": 0.9,
+        "false_positive_rate": 0.1,
+        "balanced_accuracy": 0.7961538461538462,
+        "rank": 1,
+        "scores": {
+          "accuracy": 79.61538461538463,
+          "latency": 99.18293766107442,
+          "cost": 97.16842394834887,
+          "overall": 83.32744385325003
+        }
+      },
+      "evidence": {
+        "correct": 50,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 47,
+        "false_positives": 2,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 1,
+        "accuracy": 0.7936507936507936,
+        "recall": 0.23076923076923078,
+        "specificity": 0.94,
+        "false_positive_rate": 0.04,
+        "balanced_accuracy": 0.5853846153846154,
+        "rank": 2,
+        "scores": {
+          "accuracy": 58.53846153846154,
+          "latency": 99.18293766107442,
+          "cost": 97.16842394834887,
+          "overall": 66.46590539171156
+        }
+      },
+      "outcomes": {
+        "no_removal": 49,
+        "validated_removal": 3,
+        "unrelated_high": 2,
+        "unresolved_mask": 1,
+        "false_removal_claim": 2,
+        "high_without_validated_removal": 6
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 1.874,
+        "p90_seconds": 2.8186,
+        "average_cost_usd": 0.002240984126984127,
+        "cases_with_estimated_cost": 1
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "broad": {
+        "rank": 4,
+        "overall_score": 68.59787532486129,
+        "verdict_accuracy": 0.62,
+        "manipulated_high": 26,
+        "unmanipulated_low": 36
+      },
+      "verdict": {
+        "correct": 46,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 10,
+        "true_negatives": 36,
+        "false_positives": 14,
+        "positive_cases_without_detection": 3,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7301587301587301,
+        "recall": 0.7692307692307693,
+        "specificity": 0.72,
+        "false_positive_rate": 0.28,
+        "balanced_accuracy": 0.7446153846153847,
+        "rank": 4,
+        "scores": {
+          "accuracy": 74.46153846153847,
+          "latency": 96.35235455385033,
+          "cost": 93.27503477045252,
+          "overall": 78.53196970166107
+        }
+      },
+      "evidence": {
+        "correct": 47,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 4,
+        "true_negatives": 43,
+        "false_positives": 3,
+        "positive_cases_without_detection": 9,
+        "unresolved_negatives": 4,
+        "accuracy": 0.746031746031746,
+        "recall": 0.3076923076923077,
+        "specificity": 0.86,
+        "false_positive_rate": 0.06,
+        "balanced_accuracy": 0.5838461538461539,
+        "rank": 3,
+        "scores": {
+          "accuracy": 58.38461538461539,
+          "latency": 96.35235455385033,
+          "cost": 93.27503477045252,
+          "overall": 65.6704312401226
+        }
+      },
+      "outcomes": {
+        "no_removal": 39,
+        "validated_removal": 4,
+        "unrelated_high": 7,
+        "unresolved_mask": 4,
+        "false_removal_claim": 3,
+        "high_without_validated_removal": 6
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 2.7,
+        "p90_seconds": 3.979,
+        "average_cost_usd": 0.00501047619047619,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "broad": {
+        "rank": 2,
+        "overall_score": 73.22742597623272,
+        "verdict_accuracy": 0.68,
+        "manipulated_high": 29,
+        "unmanipulated_low": 39
+      },
+      "verdict": {
+        "correct": 49,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 10,
+        "true_negatives": 39,
+        "false_positives": 11,
+        "positive_cases_without_detection": 3,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7777777777777778,
+        "recall": 0.7692307692307693,
+        "specificity": 0.78,
+        "false_positive_rate": 0.22,
+        "balanced_accuracy": 0.7746153846153847,
+        "rank": 3,
+        "scores": {
+          "accuracy": 77.46153846153847,
+          "latency": 95.76173093293927,
+          "cost": 92.45877039255129,
+          "overall": 80.79128090177984
+        }
+      },
+      "evidence": {
+        "correct": 49,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 46,
+        "false_positives": 2,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 2,
+        "accuracy": 0.7777777777777778,
+        "recall": 0.23076923076923078,
+        "specificity": 0.92,
+        "false_positive_rate": 0.04,
+        "balanced_accuracy": 0.5753846153846154,
+        "rank": 4,
+        "scores": {
+          "accuracy": 57.53846153846154,
+          "latency": 95.76173093293927,
+          "cost": 92.45877039255129,
+          "overall": 64.8528193633183
+        }
+      },
+      "outcomes": {
+        "no_removal": 42,
+        "validated_removal": 3,
+        "unrelated_high": 7,
+        "high_without_validated_removal": 7,
+        "unresolved_mask": 2,
+        "false_removal_claim": 2
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 2.842,
+        "p90_seconds": 4.7968,
+        "average_cost_usd": 0.005591111111111111,
+        "cases_with_estimated_cost": 1
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "broad": {
+        "rank": 8,
+        "overall_score": 62.29311204715202,
+        "verdict_accuracy": 0.58,
+        "manipulated_high": 26,
+        "unmanipulated_low": 32
+      },
+      "verdict": {
+        "correct": 41,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 9,
+        "true_negatives": 32,
+        "false_positives": 18,
+        "positive_cases_without_detection": 4,
+        "unresolved_negatives": 0,
+        "accuracy": 0.6507936507936508,
+        "recall": 0.6923076923076923,
+        "specificity": 0.64,
+        "false_positive_rate": 0.36,
+        "balanced_accuracy": 0.6661538461538461,
+        "rank": 5,
+        "scores": {
+          "accuracy": 66.61538461538461,
+          "latency": 86.53037224985337,
+          "cost": 71.61881337206178,
+          "overall": 69.10722625449921
+        }
+      },
+      "evidence": {
+        "correct": 47,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 44,
+        "false_positives": 1,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 5,
+        "accuracy": 0.746031746031746,
+        "recall": 0.23076923076923078,
+        "specificity": 0.88,
+        "false_positive_rate": 0.02,
+        "balanced_accuracy": 0.5553846153846154,
+        "rank": 5,
+        "scores": {
+          "accuracy": 55.53846153846153,
+          "latency": 86.53037224985337,
+          "cost": 71.61881337206178,
+          "overall": 60.24568779296075
+        }
+      },
+      "outcomes": {
+        "no_removal": 36,
+        "validated_removal": 3,
+        "unrelated_high": 12,
+        "unresolved_mask": 5,
+        "high_without_validated_removal": 6,
+        "false_removal_claim": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 5.52,
+        "p90_seconds": 8.881400000000001,
+        "average_cost_usd": 0.020415238095238094,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "high",
+      "broad": {
+        "rank": 5,
+        "overall_score": 65.8809032389051,
+        "verdict_accuracy": 0.59,
+        "manipulated_high": 12,
+        "unmanipulated_low": 47
+      },
+      "verdict": {
+        "correct": 50,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 47,
+        "false_positives": 3,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7936507936507936,
+        "recall": 0.23076923076923078,
+        "specificity": 0.94,
+        "false_positive_rate": 0.06,
+        "balanced_accuracy": 0.5853846153846154,
+        "rank": 8,
+        "scores": {
+          "accuracy": 58.53846153846154,
+          "latency": 91.58156790824788,
+          "cost": 95.01768557942452,
+          "overall": 65.49069457953648
+        }
+      },
+      "evidence": {
+        "correct": 49,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 1,
+        "true_negatives": 48,
+        "false_positives": 1,
+        "positive_cases_without_detection": 12,
+        "unresolved_negatives": 1,
+        "accuracy": 0.7777777777777778,
+        "recall": 0.07692307692307693,
+        "specificity": 0.96,
+        "false_positive_rate": 0.02,
+        "balanced_accuracy": 0.5184615384615384,
+        "rank": 6,
+        "scores": {
+          "accuracy": 51.84615384615384,
+          "latency": 91.58156790824788,
+          "cost": 95.01768557942452,
+          "overall": 60.13684842569032
+        }
+      },
+      "outcomes": {
+        "no_removal": 56,
+        "unresolved_response": 1,
+        "unresolved_mask": 1,
+        "high_without_validated_removal": 2,
+        "false_removal_claim": 1,
+        "validated_removal": 1,
+        "unrelated_high": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 3.653,
+        "p90_seconds": 14.264600000000003,
+        "average_cost_usd": 0.0037708730158730157,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "medium",
+      "broad": {
+        "rank": 10,
+        "overall_score": 60.04864790941386,
+        "verdict_accuracy": 0.56,
+        "manipulated_high": 24,
+        "unmanipulated_low": 32
+      },
+      "verdict": {
+        "correct": 41,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 9,
+        "true_negatives": 32,
+        "false_positives": 18,
+        "positive_cases_without_detection": 4,
+        "unresolved_negatives": 0,
+        "accuracy": 0.6507936507936508,
+        "recall": 0.6923076923076923,
+        "specificity": 0.64,
+        "false_positive_rate": 0.36,
+        "balanced_accuracy": 0.6661538461538461,
+        "rank": 6,
+        "scores": {
+          "accuracy": 66.61538461538461,
+          "latency": 80.05776607406405,
+          "cost": 70.46738521734054,
+          "overall": 68.34482282144815
+        }
+      },
+      "evidence": {
+        "correct": 47,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 44,
+        "false_positives": 1,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 5,
+        "accuracy": 0.746031746031746,
+        "recall": 0.23076923076923078,
+        "specificity": 0.88,
+        "false_positive_rate": 0.02,
+        "balanced_accuracy": 0.5553846153846154,
+        "rank": 7,
+        "scores": {
+          "accuracy": 55.53846153846153,
+          "latency": 80.05776607406405,
+          "cost": 70.46738521734054,
+          "overall": 59.48328435990969
+        }
+      },
+      "outcomes": {
+        "no_removal": 36,
+        "validated_removal": 3,
+        "unrelated_high": 12,
+        "unresolved_mask": 5,
+        "high_without_validated_removal": 6,
+        "false_removal_claim": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 7.293,
+        "p90_seconds": 13.731,
+        "average_cost_usd": 0.021234285714285712,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "high",
+      "broad": {
+        "rank": 14,
+        "overall_score": 57.56601118698099,
+        "verdict_accuracy": 0.55,
+        "manipulated_high": 26,
+        "unmanipulated_low": 29
+      },
+      "verdict": {
+        "correct": 38,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 9,
+        "true_negatives": 29,
+        "false_positives": 21,
+        "positive_cases_without_detection": 4,
+        "unresolved_negatives": 0,
+        "accuracy": 0.6031746031746031,
+        "recall": 0.6923076923076923,
+        "specificity": 0.58,
+        "false_positive_rate": 0.42,
+        "balanced_accuracy": 0.6361538461538461,
+        "rank": 11,
+        "scores": {
+          "accuracy": 63.615384615384606,
+          "latency": 72.34023385475885,
+          "cost": 59.947437751026946,
+          "overall": 64.12107485288627
+        }
+      },
+      "evidence": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 45,
+        "false_positives": 0,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 5,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.23076923076923078,
+        "specificity": 0.9,
+        "false_positive_rate": 0.0,
+        "balanced_accuracy": 0.5653846153846154,
+        "rank": 8,
+        "scores": {
+          "accuracy": 56.53846153846154,
+          "latency": 72.34023385475885,
+          "cost": 59.947437751026946,
+          "overall": 58.45953639134781
+        }
+      },
+      "outcomes": {
+        "no_removal": 33,
+        "validated_removal": 3,
+        "unrelated_high": 16,
+        "unresolved_mask": 5,
+        "high_without_validated_removal": 6
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 9.297,
+        "p90_seconds": 21.60000000000001,
+        "average_cost_usd": 0.02871746031746032,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "low",
+      "broad": {
+        "rank": 7,
+        "overall_score": 63.49530712712406,
+        "verdict_accuracy": 0.55,
+        "manipulated_high": 10,
+        "unmanipulated_low": 45
+      },
+      "verdict": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 45,
+        "false_positives": 5,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.23076923076923078,
+        "specificity": 0.9,
+        "false_positive_rate": 0.1,
+        "balanced_accuracy": 0.5653846153846154,
+        "rank": 9,
+        "scores": {
+          "accuracy": 56.53846153846154,
+          "latency": 97.74408448118751,
+          "cost": 96.99698165159069,
+          "overall": 64.70487584404705
+        }
+      },
+      "evidence": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 48,
+        "false_positives": 2,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.0,
+        "specificity": 0.96,
+        "false_positive_rate": 0.04,
+        "balanced_accuracy": 0.48,
+        "rank": 9,
+        "scores": {
+          "accuracy": 48.0,
+          "latency": 97.74408448118751,
+          "cost": 96.99698165159069,
+          "overall": 57.874106613277824
+        }
+      },
+      "outcomes": {
+        "no_removal": 55,
+        "unrelated_high": 3,
+        "false_removal_claim": 2,
+        "high_without_validated_removal": 3
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 2.291,
+        "p90_seconds": 3.463,
+        "average_cost_usd": 0.002362936507936508,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "broad": {
+        "rank": 6,
+        "overall_score": 63.939837441452504,
+        "verdict_accuracy": 0.56,
+        "manipulated_high": 9,
+        "unmanipulated_low": 47
+      },
+      "verdict": {
+        "correct": 50,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 47,
+        "false_positives": 3,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7936507936507936,
+        "recall": 0.23076923076923078,
+        "specificity": 0.94,
+        "false_positive_rate": 0.06,
+        "balanced_accuracy": 0.5853846153846154,
+        "rank": 7,
+        "scores": {
+          "accuracy": 58.53846153846154,
+          "latency": 94.54901392977692,
+          "cost": 96.43655300612897,
+          "overall": 65.92932592435983
+        }
+      },
+      "evidence": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 48,
+        "false_positives": 1,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 1,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.0,
+        "specificity": 0.96,
+        "false_positive_rate": 0.02,
+        "balanced_accuracy": 0.48,
+        "rank": 10,
+        "scores": {
+          "accuracy": 48.0,
+          "latency": 94.54901392977692,
+          "cost": 96.43655300612897,
+          "overall": 57.498556693590594
+        }
+      },
+      "outcomes": {
+        "no_removal": 56,
+        "unresolved_response": 1,
+        "unresolved_mask": 1,
+        "high_without_validated_removal": 3,
+        "false_removal_claim": 1,
+        "unrelated_high": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 3.178,
+        "p90_seconds": 5.6332,
+        "average_cost_usd": 0.002761587301587302,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "none",
+      "broad": {
+        "rank": 9,
+        "overall_score": 61.6,
+        "verdict_accuracy": 0.52,
+        "manipulated_high": 9,
+        "unmanipulated_low": 43
+      },
+      "verdict": {
+        "correct": 45,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 2,
+        "true_negatives": 43,
+        "false_positives": 6,
+        "positive_cases_without_detection": 11,
+        "unresolved_negatives": 1,
+        "accuracy": 0.7142857142857143,
+        "recall": 0.15384615384615385,
+        "specificity": 0.86,
+        "false_positive_rate": 0.12,
+        "balanced_accuracy": 0.5069230769230769,
+        "rank": 12,
+        "scores": {
+          "accuracy": 50.69230769230769,
+          "latency": 100.0,
+          "cost": 100.0,
+          "overall": 60.55384615384616
+        }
+      },
+      "evidence": {
+        "correct": 46,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 46,
+        "false_positives": 3,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 1,
+        "accuracy": 0.7301587301587301,
+        "recall": 0.0,
+        "specificity": 0.92,
+        "false_positive_rate": 0.06,
+        "balanced_accuracy": 0.46,
+        "rank": 11,
+        "scores": {
+          "accuracy": 46.0,
+          "latency": 100.0,
+          "cost": 100.0,
+          "overall": 56.800000000000004
+        }
+      },
+      "outcomes": {
+        "no_removal": 54,
+        "high_without_validated_removal": 2,
+        "unresolved_response": 1,
+        "unrelated_high": 3,
+        "false_removal_claim": 3
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 1.657,
+        "p90_seconds": 2.0772000000000004,
+        "average_cost_usd": 0.0002267936507936508,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "broad": {
+        "rank": 11,
+        "overall_score": 58.21597828828686,
+        "verdict_accuracy": 0.48,
+        "manipulated_high": 7,
+        "unmanipulated_low": 41
+      },
+      "verdict": {
+        "correct": 43,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 2,
+        "true_negatives": 41,
+        "false_positives": 9,
+        "positive_cases_without_detection": 11,
+        "unresolved_negatives": 0,
+        "accuracy": 0.6825396825396826,
+        "recall": 0.15384615384615385,
+        "specificity": 0.82,
+        "false_positive_rate": 0.18,
+        "balanced_accuracy": 0.4869230769230769,
+        "rank": 14,
+        "scores": {
+          "accuracy": 48.69230769230769,
+          "latency": 97.67479567176773,
+          "cost": 99.91130544461282,
+          "overall": 58.712456265484214
+        }
+      },
+      "evidence": {
+        "correct": 45,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 45,
+        "false_positives": 5,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 0,
+        "accuracy": 0.7142857142857143,
+        "recall": 0.0,
+        "specificity": 0.9,
+        "false_positive_rate": 0.1,
+        "balanced_accuracy": 0.45,
+        "rank": 12,
+        "scores": {
+          "accuracy": 45.0,
+          "latency": 97.67479567176773,
+          "cost": 99.91130544461282,
+          "overall": 55.758610111638056
+        }
+      },
+      "outcomes": {
+        "no_removal": 52,
+        "high_without_validated_removal": 2,
+        "unrelated_high": 4,
+        "false_removal_claim": 5
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 2.306,
+        "p90_seconds": 3.5904000000000003,
+        "average_cost_usd": 0.00028988492063492064,
+        "cases_with_estimated_cost": 1
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "medium",
+      "broad": {
+        "rank": 12,
+        "overall_score": 58.0972260563529,
+        "verdict_accuracy": 0.48,
+        "manipulated_high": 6,
+        "unmanipulated_low": 42
+      },
+      "verdict": {
+        "correct": 44,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 2,
+        "true_negatives": 42,
+        "false_positives": 7,
+        "positive_cases_without_detection": 11,
+        "unresolved_negatives": 1,
+        "accuracy": 0.6984126984126984,
+        "recall": 0.15384615384615385,
+        "specificity": 0.84,
+        "false_positive_rate": 0.14,
+        "balanced_accuracy": 0.4969230769230769,
+        "rank": 13,
+        "scores": {
+          "accuracy": 49.69230769230769,
+          "latency": 95.6306603254133,
+          "cost": 99.85830293057208,
+          "overall": 59.30274247944469
+        }
+      },
+      "evidence": {
+        "correct": 44,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 44,
+        "false_positives": 4,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 2,
+        "accuracy": 0.6984126984126984,
+        "recall": 0.0,
+        "specificity": 0.88,
+        "false_positive_rate": 0.08,
+        "balanced_accuracy": 0.44,
+        "rank": 13,
+        "scores": {
+          "accuracy": 44.0,
+          "latency": 95.6306603254133,
+          "cost": 99.85830293057208,
+          "overall": 54.74889632559854
+        }
+      },
+      "outcomes": {
+        "no_removal": 53,
+        "high_without_validated_removal": 2,
+        "false_removal_claim": 4,
+        "unrelated_high": 2,
+        "unresolved_mask": 1,
+        "unresolved_response": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 2.897,
+        "p90_seconds": 4.532800000000001,
+        "average_cost_usd": 0.0003275873015873016,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "high",
+      "broad": {
+        "rank": 15,
+        "overall_score": 54.75207182466579,
+        "verdict_accuracy": 0.44,
+        "manipulated_high": 7,
+        "unmanipulated_low": 37
+      },
+      "verdict": {
+        "correct": 38,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 1,
+        "true_negatives": 37,
+        "false_positives": 12,
+        "positive_cases_without_detection": 12,
+        "unresolved_negatives": 1,
+        "accuracy": 0.6031746031746031,
+        "recall": 0.07692307692307693,
+        "specificity": 0.74,
+        "false_positive_rate": 0.24,
+        "balanced_accuracy": 0.40846153846153843,
+        "rank": 15,
+        "scores": {
+          "accuracy": 40.84615384615384,
+          "latency": 93.47136848133276,
+          "cost": 99.74579322599641,
+          "overall": 51.99863924765599
+        }
+      },
+      "evidence": {
+        "correct": 44,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 0,
+        "true_negatives": 44,
+        "false_positives": 5,
+        "positive_cases_without_detection": 13,
+        "unresolved_negatives": 1,
+        "accuracy": 0.6984126984126984,
+        "recall": 0.0,
+        "specificity": 0.88,
+        "false_positive_rate": 0.1,
+        "balanced_accuracy": 0.44,
+        "rank": 14,
+        "scores": {
+          "accuracy": 44.0,
+          "latency": 93.47136848133276,
+          "cost": 99.74579322599641,
+          "overall": 54.521716170732915
+        }
+      },
+      "outcomes": {
+        "no_removal": 49,
+        "unrelated_high": 7,
+        "unresolved_response": 1,
+        "false_removal_claim": 5,
+        "high_without_validated_removal": 1
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 3.386,
+        "p90_seconds": 8.094400000000006,
+        "average_cost_usd": 0.0004076190476190476,
+        "cases_with_estimated_cost": 0
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "xhigh",
+      "broad": {
+        "rank": 13,
+        "overall_score": 58.04210375244509,
+        "verdict_accuracy": 0.58,
+        "manipulated_high": 26,
+        "unmanipulated_low": 32
+      },
+      "verdict": {
+        "correct": 41,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 9,
+        "true_negatives": 32,
+        "false_positives": 18,
+        "positive_cases_without_detection": 4,
+        "unresolved_negatives": 0,
+        "accuracy": 0.6507936507936508,
+        "recall": 0.6923076923076923,
+        "specificity": 0.64,
+        "false_positive_rate": 0.36,
+        "balanced_accuracy": 0.6661538461538461,
+        "rank": 10,
+        "scores": {
+          "accuracy": 66.61538461538461,
+          "latency": 62.10369089826403,
+          "cost": 49.82407248891816,
+          "overall": 64.4850840310259
+        }
+      },
+      "evidence": {
+        "correct": 48,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 2,
+        "true_negatives": 46,
+        "false_positives": 0,
+        "positive_cases_without_detection": 11,
+        "unresolved_negatives": 4,
+        "accuracy": 0.7619047619047619,
+        "recall": 0.15384615384615385,
+        "specificity": 0.92,
+        "false_positive_rate": 0.0,
+        "balanced_accuracy": 0.536923076923077,
+        "rank": 15,
+        "scores": {
+          "accuracy": 53.69230769230769,
+          "latency": 62.10369089826403,
+          "cost": 49.82407248891816,
+          "overall": 54.146622492564376
+        }
+      },
+      "outcomes": {
+        "no_removal": 36,
+        "validated_removal": 2,
+        "unrelated_high": 14,
+        "unresolved_mask": 4,
+        "high_without_validated_removal": 7
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 11.928,
+        "p90_seconds": 32.55160000000001,
+        "average_cost_usd": 0.035918533333333336,
+        "cases_with_estimated_cost": 1
+      }
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "broad": {
+        "rank": 16,
+        "overall_score": 38.400000000000006,
+        "verdict_accuracy": 0.48,
+        "manipulated_high": 19,
+        "unmanipulated_low": 29
+      },
+      "verdict": {
+        "correct": 37,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 8,
+        "true_negatives": 29,
+        "false_positives": 13,
+        "positive_cases_without_detection": 5,
+        "unresolved_negatives": 8,
+        "accuracy": 0.5873015873015873,
+        "recall": 0.6153846153846154,
+        "specificity": 0.58,
+        "false_positive_rate": 0.26,
+        "balanced_accuracy": 0.5976923076923077,
+        "rank": 16,
+        "scores": {
+          "accuracy": 59.769230769230774,
+          "latency": 0.0,
+          "cost": 0.0,
+          "overall": 47.81538461538462
+        }
+      },
+      "evidence": {
+        "correct": 43,
+        "total": 63,
+        "positive_cases": 13,
+        "negative_cases": 50,
+        "true_positives": 3,
+        "true_negatives": 40,
+        "false_positives": 0,
+        "positive_cases_without_detection": 10,
+        "unresolved_negatives": 10,
+        "accuracy": 0.6825396825396826,
+        "recall": 0.23076923076923078,
+        "specificity": 0.8,
+        "false_positive_rate": 0.0,
+        "balanced_accuracy": 0.5153846153846154,
+        "rank": 16,
+        "scores": {
+          "accuracy": 51.53846153846155,
+          "latency": 0.0,
+          "cost": 0.0,
+          "overall": 41.23076923076924
+        }
+      },
+      "outcomes": {
+        "no_removal": 33,
+        "validated_removal": 3,
+        "unrelated_high": 11,
+        "unresolved_response": 9,
+        "unresolved_mask": 2,
+        "high_without_validated_removal": 5
+      },
+      "measurements": {
+        "attempted_documents": 63,
+        "expected_documents": 63,
+        "p50_seconds": 25.164,
+        "p90_seconds": 150.6956,
+        "average_cost_usd": 0.0713599873015873,
+        "cases_with_estimated_cost": 12
+      }
+    }
+  ],
+  "new_paid_api_calls": 0
+}

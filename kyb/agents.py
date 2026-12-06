@@ -988,7 +988,7 @@ def investigate(doc, profile, policy, models=None, client=None, provider=None, p
             record("validation", validation)
         decision_started = time.perf_counter()
         outcome, reason = decision(policy, profile, doc, stages, address_result)
-        fraud_check = {"LOW": "approved", "HIGH": "rejected"}.get(risk, "human_review")
+        fraud_check = "approved" if risk == "LOW" else "human_review"
         record("decision", StageResult(output=CedarResolveDecision(disposition=outcome, rationale=reason),
                                        latency_ms=round((time.perf_counter() - decision_started) * 1000),
                                        estimated_cost=0.0,

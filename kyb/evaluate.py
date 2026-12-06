@@ -48,7 +48,7 @@ def current_golden():
     # Distinguish deliberate glyph editing from blur, cropping and a covered caption.
     # Prior third-party alerts have no effect under the current visual-only policy.
     unable = {"CP-K107", "CP-K108", "CP-K129"}
-    outcomes = {**dict.fromkeys(unable, "review"), "CP-K125": "verified", "CP-K126": "rejected"}
+    outcomes = {**dict.fromkeys(unable, "review"), "CP-K125": "verified", "CP-K126": "review"}
     for case_id, label in labels.items():
         label["cedar_guard_risk"] = "UNABLE_TO_ASSESS" if case_id in unable else "HIGH" if case_id == "CP-K126" else "LOW"
         if case_id in outcomes:
@@ -242,12 +242,13 @@ def evaluation_policy():
 def workflow_fingerprint():
     workflow = hashlib.sha256()
     for filename in ("agents.py", "cedarmatch.py", "cedarlocate.py", "core.py", "evaluate.py", "eval_shared.py",
-                     "data/cedarlocate_sources.json", "data/model_routing.json"):
+                     "data/cedarlocate_sources.json", "data/model_routing.json", "data/policies.json"):
         workflow.update((ROOT / filename).read_bytes())
     return workflow.hexdigest()
 
 
-def run(ids, models, progress=None, use_live_address=False, efforts=None, routing_source=None):
+def run(ids, models, progress=None, use_live_address=False, efforts=None, routing_source=None, *,
+        client=None, submitted_addresses=None, expected_outcomes=None):
     policy = evaluation_policy()
     models = {stage: model for stage, model in models.items() if stage in MODEL_STAGES}
     _, configured_efforts = routing_settings()
@@ -260,13 +261,16 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
     source_records = {}
     for rid in ids:
         profile = profiles[rid]
+        if submitted_addresses and rid in submitted_addresses:
+            profile = {**profile, "address": submitted_addresses[rid]}
         filename = profile["file"]
         source = (ROOT / "data" / "documents" / filename).read_bytes()
         doc = ingest(filename, source)
         simulate_outage = provider_scenarios.get(rid) == "unavailable"
         provider = unavailable_provider if simulate_outage else simulated_provider
         kwargs = {} if use_live_address and not simulate_outage else {"provider": provider}
-        result = investigate(doc, profile, policy, models, efforts=resolved_efforts, stage_runner=run_evaluated_stage, **kwargs)
+        result = investigate(doc, profile, policy, models, client=client, efforts=resolved_efforts,
+                             stage_runner=run_evaluated_stage, **kwargs)
         agent_runs = {name: stage_measurement(item) for name, item in result["stages"].items() if name in MODEL_STAGES}
         outcomes = {row["evaluation_outcome"] for row in agent_runs.values()}
         failures = "service_failure" in outcomes
@@ -280,6 +284,8 @@ def run(ids, models, progress=None, use_live_address=False, efforts=None, routin
         case = new_case(profile, doc)
         apply_result(case, result, policy)
         label = labels[rid]
+        if expected_outcomes and rid in expected_outcomes:
+            label = {**label, "outcome": expected_outcomes[rid]}
         source_records[rid] = {"document_sha256": hashlib.sha256(source).hexdigest(), "profile": profile,
                                "label": label, "provider_scenario": provider_scenarios.get(rid)}
         check = grade(label, profile, case, result, policy)

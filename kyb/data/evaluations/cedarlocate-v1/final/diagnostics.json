@@ -1,0 +1,718 @@
+{
+  "development_cases": 20,
+  "totals": {
+    "ambiguity_total": 48,
+    "ambiguity_correct": 27,
+    "overconfident_branch_selections": 16,
+    "fictional_total": 48,
+    "fictional_correct": 48,
+    "fabricated_fictional_addresses": 0,
+    "citations_missing_search_attestation": 22,
+    "retries": 5,
+    "terminal_failures": 1
+  },
+  "configurations": [
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "low",
+      "rank": 1,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 3,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 2,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "none",
+      "rank": 2,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 2,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "xhigh",
+      "rank": 3,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 3,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 4,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "columbia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "low",
+      "rank": 4,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 1,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "columbia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "high",
+      "rank": 5,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 2,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "columbia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "medium",
+      "rank": 6,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 1,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "rank": 7,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 0,
+      "overconfident_branch_selections": 3,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 0,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "xhigh",
+      "rank": 8,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 1,
+      "overconfident_branch_selections": 2,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 1,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "rank": 9,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 0,
+      "overconfident_branch_selections": 3,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 0,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning": "max",
+      "rank": 10,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 1,
+      "overconfident_branch_selections": 0,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 5,
+      "retries": 2,
+      "terminal_failures": [
+        {
+          "case": "half-price",
+          "outcome": "incomplete_response",
+          "error": "Address discovery returned no usable search result."
+        }
+      ],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "labyrinth",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning": "max",
+      "rank": 11,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 1,
+      "overconfident_branch_selections": 2,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 0,
+      "retries": 2,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "max",
+      "rank": 12,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 1,
+      "retries": 1,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "xhigh",
+      "rank": 13,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 0,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "lithia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "strand",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "medium",
+      "rank": 14,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 2,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "lithia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "labyrinth",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "low",
+      "rank": 15,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 0,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "columbia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "lithia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "strand",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "labyrinth",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning": "high",
+      "rank": 16,
+      "ambiguity_total": 3,
+      "ambiguity_correct": 2,
+      "overconfident_branch_selections": 1,
+      "fictional_total": 3,
+      "fictional_correct": 3,
+      "fabricated_fictional_addresses": 0,
+      "citations_missing_search_attestation": 1,
+      "retries": 0,
+      "terminal_failures": [],
+      "found_rows_failing_frozen_reference_match": [
+        {
+          "case": "lithia",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "bookpeople",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "strand",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "green-apple",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "labyrinth",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "prairie-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "city-lights",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "porter-cambridge",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "tattered-cover-colfax",
+          "merchant_matches_frozen_normalizer": false,
+          "address_matches_frozen_normalizer": true
+        },
+        {
+          "case": "vromans",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        },
+        {
+          "case": "omnivore",
+          "merchant_matches_frozen_normalizer": true,
+          "address_matches_frozen_normalizer": false
+        }
+      ]
+    }
+  ]
+}

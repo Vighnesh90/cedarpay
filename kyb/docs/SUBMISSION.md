@@ -15,9 +15,9 @@ The manual walkthrough, historical reports, and Evaluation Lab open without an A
 | Stage | App default | Selection evidence |
 | --- | --- | --- |
 | CedarLens | GPT-6.2 Sol medium | Selected from the serial benchmark and Astra extension. The combined composite is 85.56. The same configuration answered all three holdout documents, scoring 10/10 extraction, 11/12 classification and 1/2 translation. |
-| CedarGuard | GPT-6 Luna low | Existing demo route. Terra none leads the reconciled benchmark by 0.03 points over Sol medium, and the lead changes with missing-cost estimates. A valid LOW clears the visual check only. |
-| CedarMatch | Python, then GPT-6 Luna low for eligible ambiguity | The v0.4 source and answer-key review is pending. Offline validation covered 18 cases, including 14 eligible for semantic comparison. Six holdouts are reserved. |
-| CedarLocate | GPT-6 Luna low with hosted web search | Current demo route. The development run completed 320 results. Independent review is pending for 237 evidence groups. Holdout and final selection are pending. |
+| CedarGuard | GPT-6.2 Sol medium | Selected for broad manipulation review. HIGH and inconclusive findings go to manual review. Terra none leads the broad composite by 0.03 points. Sol high led the retrospective removal evidence slice. |
+| CedarMatch | Python, then GPT-6 Luna medium for eligible ambiguity | 18/18 development cases versus 11/18 with Python alone. Seven legitimate matches recovered and zero observed false accepts. The reserved holdout is blocked on source evidence (0/6 passed grounding). |
+| CedarLocate | GPT-6 Luna low with hosted web search | Approved at 78.00/100 across all 16 configurations. The automated review covered 237 blinded evidence groups. Six reserved cases were never run. [Final CedarLocate evaluation](CEDARLOCATE.md) |
 | CedarResolve | Local policy | Applies eligibility, evidence grounding, identity binding, field agreement and expiry checks. Payments are simulated. |
 
 The Lab recomputes comparable development ranks from the named reconciled reports and uses 80% accuracy, 10% latency and 10% cost. Latency weights normalized median and 90th-percentile times 75/25. The baseline and Astra cohorts used different worker counts. Holdouts, retries, and terminal failures are visible separately. Receipt-backed charges and estimates for missing usage have separate labels.
@@ -36,21 +36,34 @@ An independent bilingual reviewer should confirm accepted legal equivalents and 
 
 [Versioned source passages and reference labels](../data/phase1/translation_targets_v2.json) · [Frozen v1 headings and publisher URLs](../data/phase1/manifest.json)
 
-## Proposed live end-to-end smoke test
+## Final live end-to-end smoke test
 
-**Status: planned, zero new paid calls.** Freeze the commit, policy date, and model/effort settings before running. Save fresh receipts under `runs/kyb/`. Report expected and observed dispositions, any false approval, review or resubmission, branches actually reached, service failures, retries, and measured token and search charges. A run that skips lookup or matching does not establish those branches' live behavior.
+Run the approved 11-case panel using:
+
+```sh
+python -m kyb.submission_smoke --output-dir runs/kyb-submission-live
+```
+
+The runner verifies the effective model and reasoning routes before dispatch and shares a USD 0.65 limit across the three panels. Reservations cover the output cap, a conservative input allowance and hosted-search usage. Usage receipts and a separate reserve for unpriced attempts drive the limit. Do not reuse the output directory or repeat a paid run without authorization.
 
 | Pass | Cases | Purpose |
 | --- | --- | --- |
-| Scored workflow | CP-K102, K103, K104, K111, K121, K123, K126, K129 | Eight synthetic cases for matched and translated evidence, conflicting identifiers, expiry, corroborated and unavailable address fixtures, suspicious typography, and obscured issuer. Uses the integrated code and explicit synthetic address fixtures. |
-| Hosted lookup smoke | CP-K121 and K122, with `--live-address` | Verify the real hosted-search path if the lookup gate is reached. These merchants are fictional. A missing or unsupported public result must not verify the application. Judge dispatch and safe disposition separately from fixture-based accuracy. |
-| Semantic comparison smoke | One CP-K102 copy in the app with the submitted address changed to `Lantern Avenue 410, Portland, OR 97205` | Exercise the supported address reordering through CedarMatch. Check the request contains the grounded document excerpt, the outcome is consistent with the evidence, and CedarResolve runs locally. Capture the Risk Operations receipt. |
+| Scored workflow | CP-K102, K103, K104, K111, K121, K123, K126, K129 | Eight golden synthetic cases, with explicit address fixtures. |
+| Hosted lookup | CP-K121, K122 | Verify dispatch if the live eligibility gate is reached. The fictional merchants should never be automatically verified on missing or unsupported public evidence. |
+| Semantic comparison | CP-K102 with the submitted address reordered to `Lantern Avenue 410, Portland, OR 97205` | Verify that a grounded ambiguity invokes CedarMatch and CedarResolve runs locally. |
 
-The first two passes are ready to run from the repository root after approval.
+Final receipts are reported separately from historical results. Accuracy uses the eight scored cases. The hosted and semantic panels report route coverage and safe dispositions separately.
 
-```sh
-python -m kyb.evaluate --cases CP-K102 CP-K103 CP-K104 CP-K111 CP-K121 CP-K123 CP-K126 CP-K129
-python -m kyb.evaluate --live-address --cases CP-K121 CP-K122
-```
+### Recorded outcomes
 
-Expected cost is **USD 0.25–0.65** for 11 case executions, based on the saved Sol medium visual receipts, Luna costs and observed hosted-search usage. This is a planning estimate. Retries, image size and extra search items can raise it. Run once, retain the receipts, and investigate mismatches before proposing any repeat. The existing CLI is not a hard spend cap. No wider sweep or holdout is required to make the demo submission claim.
+The 7 December 2026 SGT smoke used policy **US-KYB-2.1** and the selected routes. It completed all 11 case executions with **23 priced requests**, **USD 0.24396** in usage-based charges, and **zero retries, service failures or unpriced requests**. Median case latency across the three panels was **9.77 s**. All 11 cases ended in manual review.
+
+| Panel | Result | Median latency | Recorded cost |
+| --- | --- | ---: | ---: |
+| Eight scored cases | **4/8 exact dispositions (50%)**, zero false approvals. Three expected approvals and one expected resubmission went to manual review. | 9.747 s | USD 0.194012 |
+| Two hosted-search cases | Both stopped at document eligibility. No web-search request was sent. | 9.677 s | USD 0.037629 |
+| One semantic case | Luna medium matched the reordered address. CedarResolve sent the case to review because document eligibility remained uncorroborated. | 12.094 s | USD 0.012321 |
+
+CedarLens returned unknown issuing jurisdiction or document-purpose uncertainty on several fictional specimens, including the two lookup candidates. The fictional issuer captions did not explicitly establish jurisdiction. CedarGuard flagged isolated typography in the benign Spanish sample, and it correctly sent the altered registration example to review under the new policy. The demo copy reflects the observed review behavior. The evidence gates remain in place. A new paid run with appropriately sourced specimens would be needed to validate an automatic-approval path and hosted-search dispatch end to end. Hosted search request and policy behavior remain covered offline and in the finalized independent development benchmark.
+
+[Scored receipts](../data/evaluations/submission-smoke/scored.json) · [Hosted receipts](../data/evaluations/submission-smoke/hosted.json) · [Semantic receipt](../data/evaluations/submission-smoke/semantic.json)

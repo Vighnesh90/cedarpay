@@ -471,7 +471,7 @@ def decision(policy, profile, doc, stages, address):
     guard = stages.get("cedar_guard")
     risk = visual_tampering_risk(guard.output if guard else None, doc.selected)
     if risk == "HIGH":
-        return "rejected", "Material visual signs of document manipulation were detected."
+        return "review", "CedarGuard flagged possible document manipulation. A reviewer needs to assess the document."
     if risk == "UNABLE_TO_ASSESS":
         return "review", "A reviewer needs to assess inconclusive visual evidence."
     if risk is None:

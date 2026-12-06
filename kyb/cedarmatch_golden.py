@@ -146,7 +146,7 @@ def verify_sources(directory, sources):
     return documents
 
 
-def audit_case(case, expected, record, doc):
+def audit_case(case, expected, record, doc, *, invoke=None):
     """Pass a reference extraction through the same CedarMatch entry point as the application."""
     item = Agent1Field.model_validate(case["reference_handoff"], strict=True)
     if item.evidence.page != record["snapshot_page"] or not grounded_excerpt(item, doc):
@@ -164,20 +164,22 @@ def audit_case(case, expected, record, doc):
                                             "document_value": item.value, "source_excerpt": item.evidence.snippet}]}:
             raise ValueError("The candidate payload differs from the approved evidence-only contract.")
         requests.append(payload)
-        return StageResult(error="Offline routing probe. No inference requested.")
+        return invoke(payload) if invoke else StageResult(error="Offline routing probe. No inference requested.")
 
     result = run_hybrid(context, doc, date.fromisoformat("2026-12-07"), capture)
     route = result.tool_result["fields"][0]["route"]
     if len(requests) != int(route == "ambiguous"):
         raise ValueError(f'Runtime and routing disagree for {case["case_id"]}.')
     python = "match" if compare(field, item.value, case["merchant_value"]) in PASS_STATES else "mismatch"
-    return {
+    row = {
         "case_id": case["case_id"], "field": field, "expected": expected, "python": python,
         "source_id": case["source_id"], "source_type": record["source_type"], "route": route,
         "semantic_payload_sha256": digest(json.dumps(requests[0], sort_keys=True, ensure_ascii=False).encode())
         if requests else None,
         "local_check_correct": route == expected if not requests else None,
     }
+
+    return (row, result) if invoke else row
 
 
 def accuracy(rows):

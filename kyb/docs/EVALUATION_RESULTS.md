@@ -1,6 +1,6 @@
 # Recorded Evaluation Lab results
 
-The matrices below reproduce the saved reports. CedarLens has a completed fixed-worker comparison. CedarGuard's historical ranking pools different scheduling windows and is provisional. CedarMatch and CedarLocate use a historical synthetic stage matrix.
+The matrices below reproduce the saved reports. CedarLens has a completed fixed-worker comparison. CedarGuard's historical ranking pools different scheduling windows and is provisional. The historical synthetic stage matrix remains below. CedarLocate has a separate finalized hosted-search development benchmark. [CedarLocate results](CEDARLOCATE.md)
 
 ## CedarLens — Document understanding
 
@@ -58,7 +58,7 @@ The bundled 12-document stage matrix uses frozen synthetic inputs. GPT-6 Luna lo
 | gpt-5.4 | medium | 100.00 | 50.68 | 22.15 | 87.28 | 8 |
 | gpt-5.4 | high | 100.00 | 0.00 | 0.00 | 80.00 | 9 |
 
-### CedarLocate — Address verification
+### CedarLocate — Historical synthetic address verification
 
 | Model | Reasoning effort | Accuracy score | Latency score | Cost score | Overall score | Rank |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

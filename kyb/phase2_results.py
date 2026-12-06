@@ -96,7 +96,7 @@ def guard_measurements(report, configurations):
     ), column_config=columns, hide_index=True, width="stretch")
 
 
-def guard_results(report, historical=None, *, route=None, earlier_holdouts=()):
+def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), retrospective=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
     recommendation = report.get("recommendation")
@@ -112,7 +112,7 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=()):
         benchmark_route_and_cost(report, recommendation, route)
         if detail := report.get("ranking_detail"):
             st.caption(detail)
-            st.caption("Terra none and Sol medium are effectively tied. Visual LOW alone cannot clear an application.")
+            st.caption("Terra none and Sol medium are effectively tied. Suspicious or inconclusive findings go to manual review.")
         st.caption(MODEL_WEIGHTS)
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
@@ -123,6 +123,21 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=()):
             else:
                 st.caption("Measurements appear after a live CedarGuard run.")
         guard_scoring_methodology(report)
+        if retrospective:
+            with st.expander("Text-removal retrospective"):
+                st.write("The retrospective separates any HIGH verdict from a finding localized to the annotated removal. "
+                         "The 63-receipt slice had 13 removal examples and 50 unmanipulated receipts. "
+                         "Sol high led localized evidence with 5/13 removals and 68.98/100 overall. "
+                         "The application uses Sol medium for broad review and retains all manipulation categories.")
+                rows = sorted(retrospective["configurations"], key=lambda item: item["evidence"]["rank"])
+                st.dataframe([{
+                    "Model": item["model"], "Reasoning": item["reasoning"],
+                    "Broad score": item["broad"]["overall_score"],
+                    "Subset verdict score": item["verdict"]["scores"]["overall"],
+                    "Localized removals": f'{item["evidence"]["true_positives"]}/{item["evidence"]["positive_cases"]}',
+                    "Evidence score": item["evidence"]["scores"]["overall"],
+                } for item in rows], hide_index=True, width="stretch")
+                st.caption("Saved benchmark receipts and one analyst’s region adjudication. Zero new API calls.")
         with st.expander("Agent Details"):
             guard_evidence(report, configurations)
             if earlier_holdouts:

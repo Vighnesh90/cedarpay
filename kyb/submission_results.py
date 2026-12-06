@@ -57,4 +57,17 @@ def reconciled_report(agent):
 
 @lru_cache(maxsize=1)
 def locate_report():
-    return load_report("cedarlocate-v1/2026-12-07-development-v1-scored.json")
+    final = Path("cedarlocate-v1") / "final"
+    report = load_report(final / "scored.json")
+    groups = load_report(final / "source-audit.json")["groups"]
+    claims = [claim for group in groups for claim in group["claims"]]
+    dataset = json.loads((ROOT / "data" / "cedarlocate" / "golden_v1.json").read_text())
+    return {
+        **report,
+        "evidence_review": {
+            "groups": len(groups),
+            "inconclusive_claims": sum(claim["support"] == "inconclusive" for claim in claims),
+            "unknown_groups": sum(any(claim["quality"] == "UNKNOWN" for claim in group["claims"]) for group in groups),
+        },
+        "reserved_holdout_cases": sum(case["split"] == "holdout" for case in dataset["cases"]),
+    }
