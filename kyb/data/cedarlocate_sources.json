@@ -1,0 +1,653 @@
+{
+  "schema": 1,
+  "rules": [
+    {
+      "domain": "www.google.com",
+      "path_pattern": "/maps(?:/.*)?",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "maps.google.com",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "maps.app.goo.gl",
+      "quality": "UNKNOWN"
+    },
+    {
+      "domain": "find-and-update.company-information.service.gov.uk",
+      "path_pattern": "/company/[A-Z0-9]+(?:/.*)?",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "data.oregon.gov",
+      "path_pattern": "/resource/tckn-sxa6\\.json",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "records.sos.state.or.us",
+      "path_pattern": "/ORSOSWebDrawer/Record/5018952/File/document",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "www.sec.gov",
+      "path_pattern": "/Archives/edgar/data/.*",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "apnews.com",
+      "path_pattern": "/article/.*",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "www.reuters.com",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "www.naiba.com",
+      "path_pattern": "/naiba-bookstores/.*",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "www.midwestbooksellers.org",
+      "path_pattern": "/find-a-bookstore/.*",
+      "quality": "HIGH_QUALITY"
+    },
+    {
+      "domain": "www.facebook.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "facebook.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.instagram.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "instagram.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.tiktok.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.simon.com",
+      "path_pattern": "/mall/[^/]+/stores(?:/.*)?",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.westfield.com",
+      "path_pattern": "/.*(?:stores|retailers)/.*",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.manta.com",
+      "quality": "LOW_QUALITY"
+    },
+    {
+      "domain": "www.sf.gov",
+      "path_pattern": "/sites/default/files/2024\\-11/item_3c\\._packet_lbr\\-2015\\-16\\-063_city_lights\\.pdf",
+      "quality": "HIGH_QUALITY"
+    }
+  ],
+  "official_sites": [
+    {
+      "legal_name": "NIKE, Inc.",
+      "country": "US",
+      "domain": "about.nike.com",
+      "path_pattern": "/en/company"
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "domain": "investor.columbia.com",
+      "path_pattern": "/company-information/faq"
+    },
+    {
+      "legal_name": "Lithia Motors, Inc.",
+      "country": "US",
+      "domain": "www.lithia.com",
+      "path_pattern": "/contact/index\\.htm"
+    },
+    {
+      "legal_name": "Amazon UK Services Ltd.",
+      "country": "GB",
+      "domain": "www.aboutamazon.co.uk",
+      "path_pattern": "/news/working-at-amazon/amazon-office-london-photo-tour"
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "domain": "bookpeople.com",
+      "path_pattern": "/about\\-us"
+    },
+    {
+      "legal_name": "Green Apple Books",
+      "country": "US",
+      "domain": "greenapplebooks.com",
+      "path_pattern": "/clement\\-st\\-location"
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "domain": "www.labyrinthbooks.com",
+      "path_pattern": "/opening\\-hours\\-directions"
+    },
+    {
+      "legal_name": "City Lights Booksellers & Publishers",
+      "country": "US",
+      "domain": "citylights.com",
+      "path_pattern": "/map\\-directions"
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "domain": "portersquarebooks.com",
+      "path_pattern": "/where\\-we\\-are"
+    },
+    {
+      "legal_name": "Tattered Cover",
+      "country": "US",
+      "domain": "www.tatteredcover.com",
+      "path_pattern": "/pages/location\\-hours"
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "domain": "vromansbookstore.com",
+      "path_pattern": "/store_locations"
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "domain": "omnivorebooks.myshopify.com",
+      "path_pattern": "/"
+    },
+    {
+      "legal_name": "Third Place Books",
+      "country": "US",
+      "domain": "thirdplacebooks.com",
+      "path_pattern": "/about\\-us"
+    },
+    {
+      "legal_name": "Books Kinokuniya",
+      "country": "US",
+      "domain": "kinokuniya-usa.squarespace.com",
+      "path_pattern": "/stores\\-kinokuniya"
+    },
+    {
+      "legal_name": "Half Price Books",
+      "country": "US",
+      "domain": "www.hpb.com",
+      "path_pattern": "/stores"
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "domain": "ssir.org",
+      "path_pattern": "/newsstand"
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "domain": "www.tdlr.texas.gov",
+      "path_pattern": "/ImagingOnline/elevators/download/qd6vIq8b1Y"
+    },
+    {
+      "legal_name": "City Lights Booksellers & Publishers",
+      "country": "US",
+      "domain": "www.cntraveler.com",
+      "path_pattern": "/shops/san\\-francisco/city\\-lights\\-booksellers\\-and\\-publishers"
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "domain": "investor.columbia.com",
+      "path_pattern": "/sec\\-filings/all\\-sec\\-filings/content/0001050797\\-26\\-000028/colm\\-20251231\\.htm"
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "domain": "njhumanities.org",
+      "path_pattern": "/venue/labyrinth\\-books"
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "domain": "www.experienceprinceton.org",
+      "path_pattern": "/directory/labyrinth\\-books"
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "domain": "www.labyrinthbooks.com",
+      "path_pattern": "/"
+    },
+    {
+      "legal_name": "Lithia Motors, Inc.",
+      "country": "US",
+      "domain": "investors.lithiadriveway.com",
+      "path_pattern": "/faqs"
+    },
+    {
+      "legal_name": "NIKE, Inc.",
+      "country": "US",
+      "domain": "investors.nike.com",
+      "path_pattern": "/sec\\-filings/all\\-sec\\-filings/content/0000320187\\-26\\-000088/nke\\-20260531\\.htm"
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "domain": "www.timeout.com",
+      "path_pattern": "/san\\-francisco/shopping/omnivore\\-books"
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "domain": "omnivorebooks.myshopify.com",
+      "path_pattern": "/pages/about\\-us"
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "domain": "cambridgeusa.org",
+      "path_pattern": "/listings/porter\\-square\\-books"
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "domain": "www.newenglandbooks.org",
+      "path_pattern": "/ma/porter\\-square\\-books"
+    },
+    {
+      "legal_name": "Prairie Lights Books",
+      "country": "US",
+      "domain": "www.iowacityofliterature.org",
+      "path_pattern": "/venue/prairie\\-lights\\-books"
+    },
+    {
+      "legal_name": "Strand Bookstore",
+      "country": "US",
+      "domain": "www.nyc.gov",
+      "path_pattern": "/site/mome/industries/nyc\\-bookstores\\.page"
+    },
+    {
+      "legal_name": "Strand Bookstore",
+      "country": "US",
+      "domain": "www.publichealth.columbia.edu",
+      "path_pattern": "/news/mailmans\\-orientation\\-unwinding\\-nyc"
+    },
+    {
+      "legal_name": "Tattered Cover",
+      "country": "US",
+      "domain": "www.tatteredcover.com",
+      "path_pattern": "/pages/tattered\\-cover\\-cafe"
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "domain": "www.cityofpasadena.net",
+      "path_pattern": "/economicdevelopment/explore\\-the\\-city/shop\\-pasadena"
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "domain": "www.pasadena-chamber.org",
+      "path_pattern": "/directory/shopping\\-retail"
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "domain": "www.visitpasadena.com",
+      "path_pattern": "/directory/vromans\\-bookstore"
+    }
+  ],
+  "verified_locations": [
+    {
+      "legal_name": "NIKE, Inc.",
+      "country": "US",
+      "registration_number": "8739914",
+      "url": "https://about.nike.com/en/company",
+      "address": "1 Bowerman Drive, Beaverton, OR 97005",
+      "excerpt": "One Bowerman Drive Beaverton, OR 97005 United States",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "registration_number": "6599310",
+      "url": "https://investor.columbia.com/company-information/faq",
+      "address": "14375 NW Science Park Drive, Portland, OR 97229",
+      "excerpt": "14375 NW Science Park Drive, Portland, OR 97229",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "registration_number": "6599310",
+      "url": "https://records.sos.state.or.us/ORSOSWebDrawer/Record/5018952/File/document#page=1",
+      "address": "14375 NW Science Park Drive, Portland, OR 97229",
+      "excerpt": "14375 NW SCIENCE PARK DR PORTLAND OR 97229 USA",
+      "validated_on": "2026-12-07",
+      "review": "The state filing binds the entity and registry number to this primary place of business. The current investor-relations headquarters entry corroborates it."
+    },
+    {
+      "legal_name": "Lithia Motors, Inc.",
+      "country": "US",
+      "registration_number": "8513111",
+      "url": "https://www.lithia.com/contact/index.htm",
+      "address": "150 North Bartlett Street, Medford, OR 97501",
+      "excerpt": "150 North Bartlett Medford, OR 97501",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Amazon UK Services Ltd.",
+      "country": "GB",
+      "registration_number": "03223028",
+      "url": "https://www.aboutamazon.co.uk/news/working-at-amazon/amazon-office-london-photo-tour",
+      "address": "1 Principal Place, Worship Street, London EC2A 2FA",
+      "excerpt": "Amazon's UK headquarters at 1 Principal Place in Shoreditch",
+      "validated_on": "2026-12-07",
+      "review": "The merchant describes an operating UK office at 1 Principal Place. Companies House independently corroborates legal identity and the full street and postcode."
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "url": "https://bookpeople.com/about-us",
+      "address": "603 N Lamar Blvd, Austin, TX 78703",
+      "excerpt": "603 N Lamar Blvd Austin, TX 78703",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Strand Bookstore",
+      "country": "US",
+      "url": "https://www.naiba.com/naiba-bookstores/strand-bookstore",
+      "address": "828 Broadway, New York, NY 10003",
+      "excerpt": "828 Broadway, New York, NY 10003, United States",
+      "validated_on": "2026-12-07",
+      "review": "A regional bookseller trade association gives the named merchant and the physical storefront address in its member listing."
+    },
+    {
+      "legal_name": "Green Apple Books",
+      "country": "US",
+      "url": "https://greenapplebooks.com/clement-st-location",
+      "address": "506 Clement Street, San Francisco, CA 94118",
+      "excerpt": "506 Clement St. San Francisco, CA 94118",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "url": "https://www.labyrinthbooks.com/opening-hours-directions/",
+      "address": "122 Nassau Street, Princeton, NJ 08542",
+      "excerpt": "122 Nassau Street Princeton, NJ 08542",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Prairie Lights Books",
+      "country": "US",
+      "url": "https://www.midwestbooksellers.org/find-a-bookstore/prairie-lights-books",
+      "address": "15 South Dubuque Street, Iowa City, IA 52240",
+      "excerpt": "15 S Dubuque Street, Iowa City, IA 52240",
+      "validated_on": "2026-12-07",
+      "review": "A regional bookseller trade association gives the named merchant and the physical storefront address in its member listing."
+    },
+    {
+      "legal_name": "City Lights Booksellers & Publishers",
+      "country": "US",
+      "url": "https://www.sf.gov/sites/default/files/2024-11/item_3c._packet_lbr-2015-16-063_city_lights.pdf",
+      "address": "261 Columbus Avenue, San Francisco, CA 94133",
+      "excerpt": "261 Columbus Avenue",
+      "validated_on": "2026-12-07",
+      "review": "San Francisco's legacy-business staff report names the shop and its street address. The merchant directions page independently confirms the operating location.",
+      "reviewed_url": "https://www.sf.gov/sites/default/files/2024-11/item_3c._packet_lbr-2015-16-063_city_lights.pdf#page=1"
+    },
+    {
+      "legal_name": "City Lights Booksellers & Publishers",
+      "country": "US",
+      "url": "https://citylights.com/map-directions/",
+      "address": "261 Columbus Avenue, San Francisco, CA 94133",
+      "excerpt": "261 Columbus Avenue at Broadway (North Beach) San Francisco, California 94133",
+      "validated_on": "2026-12-07",
+      "review": "Current merchant directions and opening hours for the same address."
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "url": "https://portersquarebooks.com/where-we-are",
+      "address": "1815 Massachusetts Avenue, Cambridge, MA 02140",
+      "excerpt": "1815 Mass Ave Cambridge, MA 02140",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Tattered Cover",
+      "country": "US",
+      "url": "https://www.tatteredcover.com/pages/location-hours",
+      "address": "2526 East Colfax Avenue, Denver, CO 80206",
+      "excerpt": "2526 East Colfax Avenue, Denver, CO 80206",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "url": "https://vromansbookstore.com/store_locations",
+      "address": "695 East Colorado Blvd, Pasadena, CA 91101",
+      "excerpt": "695 E. Colorado Blvd Pasadena, CA 91101",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "url": "https://omnivorebooks.myshopify.com/",
+      "address": "3885A Cesar Chavez Street, San Francisco, CA 94131",
+      "excerpt": "3885A Cesar Chavez Street San Francisco, CA 94131",
+      "validated_on": "2026-12-07",
+      "review": "The merchant's own site establishes this operating location."
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "url": "https://ssir.org/newsstand",
+      "address": "603 N Lamar Blvd, Austin, TX 78703",
+      "excerpt": "603 N Lamar",
+      "validated_on": "2026-12-07",
+      "review": "Stanford Social Innovation Review's curated newsstand list names the retail outlet at this address. The retailer independently confirms it."
+    },
+    {
+      "legal_name": "BookPeople",
+      "country": "US",
+      "url": "https://www.tdlr.texas.gov/ImagingOnline/elevators/download/qd6vIq8b1Y",
+      "address": "603 N Lamar Blvd, Austin, TX 78703",
+      "excerpt": "603 NORTH LAMAR",
+      "validated_on": "2026-12-07",
+      "review": "The state inspection names BookPeople and the physical equipment site. The current merchant location page confirms continued operation."
+    },
+    {
+      "legal_name": "City Lights Booksellers & Publishers",
+      "country": "US",
+      "url": "https://www.cntraveler.com/shops/san-francisco/city-lights-booksellers-and-publishers",
+      "address": "261 Columbus Avenue, San Francisco, CA 94133",
+      "excerpt": "261 Columbus",
+      "validated_on": "2026-12-07",
+      "review": "Condé Nast Traveler's edited shop profile identifies City Lights as a visitor-facing shop at 261 Columbus Avenue."
+    },
+    {
+      "legal_name": "Columbia Sportswear Company",
+      "country": "US",
+      "registration_number": "6599310",
+      "url": "https://investor.columbia.com/sec-filings/all-sec-filings/content/0001050797-26-000028/colm-20251231.htm",
+      "address": "14375 NW Science Park Drive, Portland, OR 97229",
+      "excerpt": "14375 Northwest Science",
+      "validated_on": "2026-12-07",
+      "review": "Columbia's published filings describe the same principal executive offices or name the corporate headquarters at the address. The issuer FAQ confirms ongoing use."
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "url": "https://njhumanities.org/venue/labyrinth-books",
+      "address": "122 Nassau Street, Princeton, NJ 08542",
+      "excerpt": "122 Nassau",
+      "validated_on": "2026-12-07",
+      "review": "Institutional venue and local business-district listings label the physical Labyrinth store and its address."
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "url": "https://www.experienceprinceton.org/directory/labyrinth-books",
+      "address": "122 Nassau Street, Princeton, NJ 08542",
+      "excerpt": "122 Nassau",
+      "validated_on": "2026-12-07",
+      "review": "Institutional venue and local business-district listings label the physical Labyrinth store and its address."
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "url": "https://www.labyrinthbooks.com/",
+      "address": "122 Nassau Street, Princeton, NJ 08542",
+      "excerpt": "122 Nassau",
+      "validated_on": "2026-12-07",
+      "review": "Merchant homepage and opening-hours page identify the current Princeton store."
+    },
+    {
+      "legal_name": "Labyrinth Books",
+      "country": "US",
+      "url": "https://www.naiba.com/naiba-bookstores/labyrinth-books",
+      "address": "122 Nassau Street, Princeton, NJ 08542",
+      "excerpt": "122 Nassau",
+      "validated_on": "2026-12-07",
+      "review": "Established bookseller trade association member listing names the merchant and physical shop."
+    },
+    {
+      "legal_name": "Lithia Motors, Inc.",
+      "country": "US",
+      "registration_number": "8513111",
+      "url": "https://investors.lithiadriveway.com/faqs",
+      "address": "150 North Bartlett Street, Medford, OR 97501",
+      "excerpt": "150 N. Bartlett",
+      "validated_on": "2026-12-07",
+      "review": "Issuer FAQ and contact page place Lithia's current corporate office at 150 North Bartlett."
+    },
+    {
+      "legal_name": "NIKE, Inc.",
+      "country": "US",
+      "registration_number": "8739914",
+      "url": "https://investors.nike.com/sec-filings/all-sec-filings/content/0000320187-26-000088/nke-20260531.htm",
+      "address": "1 Bowerman Drive, Beaverton, OR 97005",
+      "excerpt": "One Bowerman",
+      "validated_on": "2026-12-07",
+      "review": "Nike issuer filings or filed 10-K copy name the physical principal executive office; Nike's company page confirms it is an active campus."
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "url": "https://www.timeout.com/san-francisco/shopping/omnivore-books",
+      "address": "3885A Cesar Chavez Street, San Francisco, CA 94131",
+      "excerpt": "3885A Cesar Chavez",
+      "validated_on": "2026-12-07",
+      "review": "Established editorial publication names the physical culinary bookstore and address. Current official shop details establish continuity."
+    },
+    {
+      "legal_name": "Omnivore Books on Food",
+      "country": "US",
+      "url": "https://omnivorebooks.myshopify.com/pages/about-us",
+      "address": "3885A Cesar Chavez Street, San Francisco, CA 94131",
+      "excerpt": "3885A Cesar Chavez",
+      "validated_on": "2026-12-07",
+      "review": "Merchant's named Shopify storefront and about page identify the shop, address and retail hours."
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "url": "https://cambridgeusa.org/listings/porter-square-books",
+      "address": "1815 Massachusetts Avenue, Cambridge, MA 02140",
+      "excerpt": "1815 Massachusetts Ave",
+      "validated_on": "2026-12-07",
+      "review": "Curated tourism or trade/literary directory identifies Porter Square Books Cambridge Edition at 1815 Massachusetts Avenue."
+    },
+    {
+      "legal_name": "Porter Square Books",
+      "country": "US",
+      "url": "https://www.newenglandbooks.org/ma/porter-square-books",
+      "address": "1815 Massachusetts Avenue, Cambridge, MA 02140",
+      "excerpt": "1815 Mass Ave",
+      "validated_on": "2026-12-07",
+      "review": "Curated tourism or trade/literary directory identifies Porter Square Books Cambridge Edition at 1815 Massachusetts Avenue."
+    },
+    {
+      "legal_name": "Prairie Lights Books",
+      "country": "US",
+      "url": "https://www.iowacityofliterature.org/venue/prairie-lights-books",
+      "address": "15 South Dubuque Street, Iowa City, IA 52240",
+      "excerpt": "15 S. Dubuque",
+      "validated_on": "2026-12-07",
+      "review": "Iowa City district/literary venue directory identifies the named bookstore and café as a current physical venue."
+    },
+    {
+      "legal_name": "Strand Bookstore",
+      "country": "US",
+      "url": "https://www.nyc.gov/site/mome/industries/nyc-bookstores.page",
+      "address": "828 Broadway, New York, NY 10003",
+      "excerpt": "828 Broadway",
+      "validated_on": "2026-12-07",
+      "review": "NYC's media office lists outlets by name and address. Current merchant or trade-association pages corroborate the relevant branch."
+    },
+    {
+      "legal_name": "Strand Bookstore",
+      "country": "US",
+      "url": "https://www.publichealth.columbia.edu/news/mailmans-orientation-unwinding-nyc",
+      "address": "828 Broadway, New York, NY 10003",
+      "excerpt": "828 Broadway",
+      "validated_on": "2026-12-07",
+      "review": "Columbia University's local guide names the Union Square Strand and street address."
+    },
+    {
+      "legal_name": "Tattered Cover",
+      "country": "US",
+      "url": "https://www.tatteredcover.com/pages/tattered-cover-cafe",
+      "address": "2526 East Colfax Avenue, Denver, CO 80206",
+      "excerpt": "2526 E Colfax",
+      "validated_on": "2026-12-07",
+      "review": "The merchant publishes this Colfax store and café location and current hours."
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "url": "https://www.cityofpasadena.net/economicdevelopment/explore-the-city/shop-pasadena",
+      "address": "695 East Colorado Blvd, Pasadena, CA 91101",
+      "excerpt": "695 E. Colorado",
+      "validated_on": "2026-12-07",
+      "review": "Pasadena city, chamber and official visitor directories identify the specific operating shop at 695 East Colorado."
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "url": "https://www.pasadena-chamber.org/directory/shopping-retail",
+      "address": "695 East Colorado Blvd, Pasadena, CA 91101",
+      "excerpt": "695 E. Colorado",
+      "validated_on": "2026-12-07",
+      "review": "Pasadena city, chamber and official visitor directories identify the specific operating shop at 695 East Colorado."
+    },
+    {
+      "legal_name": "Vroman's Bookstore",
+      "country": "US",
+      "url": "https://www.visitpasadena.com/directory/vromans-bookstore",
+      "address": "695 East Colorado Blvd, Pasadena, CA 91101",
+      "excerpt": "695 E. Colorado",
+      "validated_on": "2026-12-07",
+      "review": "Pasadena city, chamber and official visitor directories identify the specific operating shop at 695 East Colorado."
+    }
+  ],
+  "judgments": []
+}

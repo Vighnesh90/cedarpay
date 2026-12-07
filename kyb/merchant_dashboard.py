@@ -8,6 +8,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from kyb.core import DECISION_ENGINE
 
 DASHBOARD_TZ = ZoneInfo("Asia/Singapore")
 PERIODS = {"Last 7 days": 7, "Last 30 days": 30}
@@ -81,7 +82,7 @@ def account_activity(case):
         status = event["action"].partition(" · ")[0]
         if event["actor"] == "Merchant":
             activity, detail = "Verification document submitted", "Received"
-        elif event["actor"] in {"Policy engine", "Risk Operations"} and status in VERIFICATION_STATUS:
+        elif event["actor"] in {DECISION_ENGINE, "Policy engine", "Risk Operations"} and status in VERIFICATION_STATUS:
             activity, detail = "Business verification updated", VERIFICATION_STATUS[status]
         else:
             continue
@@ -96,12 +97,14 @@ def account_activity(case):
 def merchant_dashboard(profile, case, mode, enabled, show_setup):
     outcome = case["outcome"] if case else None
     verification = VERIFICATION_STATUS.get(outcome, "Awaiting submission")
+    if case and case.get("replay"):
+        verification = f"Recorded replay · {verification}"
     with st.container(key="cedar-dashboard"):
         st.html(STYLES)
         st.html(
             '<header class="cedar-merchant-header"><div><p>Merchant dashboard</p>'
             f'<h2>{escape(profile["legal_name"])}</h2></div>'
-            '<p class="cedar-merchant-region">United States &nbsp; / &nbsp; USD</p></header>'
+            '<p class="cedar-merchant-region">Sandbox &nbsp; / &nbsp; United States &nbsp; / &nbsp; USD</p></header>'
         )
 
         with st.container(border=True, key="cedar-dash-approved" if enabled else "cedar-dash-actions"):
@@ -109,24 +112,14 @@ def merchant_dashboard(profile, case, mode, enabled, show_setup):
             with state_column:
                 if enabled:
                     st.markdown("**Business verification complete**")
-                    review = case.get("manual_review")
-                    if review and review.get("demo_document", True):
-                        st.warning("Manual approval enabled payments for a fraudulent sample account.")
-                        if not review.get("registration_matches_registry", True):
-                            st.write("The submitted and printed registration numbers matched. The registry had a different number.")
-                        if not review.get("address_matches_registry", True):
-                            st.write("The address the reviewer recorded differed from the registry.")
-                        if review["omitted_checks"]:
-                            st.caption("Checks skipped · " + " · ".join(review["omitted_checks"]))
-                    else:
-                        st.caption("Your account can accept payments.")
+                    st.caption("Your account is ready to accept payments.")
                 else:
                     st.markdown("**Business verification**")
                     st.warning("Payments are disabled until business verification is complete.")
                     if case is None:
                         st.caption("Submit your registration document to start verification.")
                     elif outcome == "pending" and mode == "Before AI":
-                        st.caption("We’re reviewing your submission. This usually takes about 24 hours.")
+                        st.caption("Risk Operations is reviewing your submission.")
                     else:
                         st.caption(verification)
             with action_column:

@@ -1,18 +1,17 @@
-# Recording plan
+# CedarPay recording plan
 
-Target 5:00 and keep the workspace visible for approximately four minutes. Rehearse the exact cases with the selected project key. Use the recorded outcomes in your own run. The live report shows model variability, and every example in this plan can take a different disposition if evidence or a model response changes.
+Keep the workspace visible for about four minutes. Both walkthroughs below work without an API key.
 
-| Time | Show | What to say |
+| Time | Show | Talk through |
 |---|---|---|
-| 0:00–0:30 | Slide 1 | “CedarPay is a fictional payments processor. When provider checks fall through, merchants wait for a specialist to read and reconcile their evidence.” Add a sentence in your own words describing your personal contribution. |
-| 0:30–1:15 | Before AI merchant onboarding | Choose **Before AI → Manual review walkthrough**. On **Verify business**, choose **Submit included sample**. Show the 24-hour estimate and select **Go to home** to show the payments-disabled banner. |
-| 1:15–2:30 | Manual verification | Open **Risk Operations → Before AI** for **Larkspur Supply LLC**. Type the printed registration number, **CS-74142**, and repeat the address from the submission, **12 Willow Junction, Portland, OR 97205**. Choose **Approve manually** to show the false approval. Return to Risk Operations, select **Reveal typography check** and **Search business registry**, and show the genuine record, **CS-74124** at **21 Willow Junction**. |
-| 2:30–3:45 | After AI and Risk Operations | In **After AI**, choose **Approve a matching document** and submit the sample. Use **View in Risk Operations** to inspect CedarLens evidence, the CedarGuard visual assessment, CedarMatch field comparisons, and the CedarResolve policy outcome. Use **What was sent to OpenAI?** to show the CedarGuard request and supplied pages. |
-| 3:45–4:25 | Evaluation Lab | Open **Results** for the agent outcomes and **Model comparisons** for the ranked configurations. Under CedarGuard, open **Underlying Measurements** to explain the separate detection and reliability metrics. **Sample documents** shows fictional test evidence. |
-| 4:25–5:00 | Business impact and slide 7 | Tag the 9,000 reviews avoided per week and one-minute turnaround as targets. Close with offline adjudication, shadow mode, and controlled US automation. |
+| 0:00–0:30 | Merchant onboarding | CedarPay verifies US business documents. Payments remain disabled while evidence is unresolved. |
+| 0:30–1:55 | **Before AI → Recorded smoke · Northstar Goods** | Submit the included sample. In Risk Operations, inspect the imaged document and compare the four values, type and issuer. The authority is printed, but its issuing jurisdiction is absent. Record the review and show that payments remain disabled. In this account an address is already printed, so an external address search is unnecessary. |
+| 1:55–3:20 | **After AI → Recorded replay** for Northstar Goods | Select **Submit same application and document**. Reveal the original findings one by one. Show CedarLens, CedarGuard, document eligibility, the skipped search, CedarMatch and the Verification Decision Engine. Quote the recorded time and evidence. Close this case on its actual manual-review disposition. |
+| 3:20–4:05 | **Before AI → Check a matching document** | Submit the revised Juniper Stationery certificate. Record the printed heading, issuer, four fields and visual finding. The cited jurisdiction is explicit. Record the reviewer disposition and open Home to show **Enabled** with zero simulated transactions. |
+| 4:05–5:00 | **Evaluation Lab** | Open all four leaderboards, point out development and holdout separation, then show the failed integrated smoke and the frozen validation v2 cases. Describe automation evidence from each measured run only. |
 
-If the address case goes to review, show the actual reason. Use an archived live report to illustrate a previously observed correction and say it is recorded evidence. Do not use a simulated AI output for the after experience. Keep environment files and credentials outside the recording. Submit only the slide document and recording.
+For a Spanish review, the revised specimen is **Translate a Spanish document**. Read `Constancia de domicilio comercial` as “Business address statement,” cite the Spanish page, and record the translated expiry date and issuing jurisdiction. The separate **Recorded smoke · Mar Azul Imports** replay preserves a real visual false flag on the earlier specimen. For an address exception, **Look up a missing address** lets the manual reviewer query the fictional registry and document the absence of independent support. Actual hosted-search evidence is in CedarLocate’s development section.
 
-On macOS, use Shift–Command–5 to record the browser window or a selected area. Under Options, select your microphone. Play back the recording to verify audio, legibility, and a runtime under six minutes.
+The **Check a matching document** case also has a genuine After AI replay from validation v2. Its archived decision is **Automatically verified**. Return to the separate, verified Before AI dashboard to demonstrate payment activation. A replay can never enable payments. Leave credentials, environment files and the user’s desktop outside the recording.
 
-For a non-English example, select **Translate a Spanish document** and open the original excerpt and translation in **CedarLens**. Select **Look up a missing address**, then show the registry receipt under **CedarLocate** and the merchant address comparison under **CedarMatch**. **Catch an expired document** shows CedarResolve’s expiry rule. The wider set of edge cases remains in Evaluation Lab.
+On macOS, use Shift–Command–5 to record the browser window. Under Options, select the microphone, then play the recording back to check audio, legibility and runtime.

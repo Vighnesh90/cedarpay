@@ -1,0 +1,426 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.4.0",
+  "adjudication": {
+    "method": "Derive the label from explicitly mapped legal identity or address components and recheck the raw strings against source and submitted values independently of Python and model outputs.",
+    "reviewer": "Codex source and component review",
+    "external_human_review": "pending",
+    "candidate_model_used": false
+  },
+  "cases": [
+    {
+      "case_id": "CM4-N01",
+      "expected_outcome": "match",
+      "rationale": "Dotted and undotted UK initials express the same qualifier. Limited is the unabbreviated legal suffix.",
+      "components": [
+        {
+          "component": "name",
+          "source_text": "AMAZON",
+          "merchant_text": "Amazon",
+          "source_meaning": "amazon",
+          "merchant_meaning": "amazon"
+        },
+        {
+          "component": "qualifier",
+          "source_text": "UK",
+          "merchant_text": "U.K.",
+          "source_meaning": "uk",
+          "merchant_meaning": "uk"
+        },
+        {
+          "component": "business identifier",
+          "source_text": "SERVICES",
+          "merchant_text": "Services",
+          "source_meaning": "services",
+          "merchant_meaning": "services"
+        },
+        {
+          "component": "legal form",
+          "source_text": "LTD.",
+          "merchant_text": "Limited",
+          "source_meaning": "limited company",
+          "merchant_meaning": "limited company"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N02",
+      "expected_outcome": "match",
+      "rationale": "Co. abbreviates the terminal word Company. Columbia Sportswear is preserved.",
+      "components": [
+        {
+          "component": "name",
+          "source_text": "COLUMBIA SPORTSWEAR",
+          "merchant_text": "Columbia Sportswear",
+          "source_meaning": "columbia sportswear",
+          "merchant_meaning": "columbia sportswear"
+        },
+        {
+          "component": "terminal word",
+          "source_text": "COMPANY",
+          "merchant_text": "Co.",
+          "source_meaning": "company",
+          "merchant_meaning": "company"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N04",
+      "expected_outcome": "match",
+      "rationale": "The source explicitly registers the second full name under the same fictional company number.",
+      "components": [
+        {
+          "component": "registered alternate",
+          "source_text": "Precision Tools, Forgewell LLC",
+          "merchant_text": "Precision Tools, Forgewell LLC",
+          "source_meaning": "fictional-cm-401",
+          "merchant_meaning": "fictional-cm-401"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N05",
+      "expected_outcome": "match",
+      "rationale": "Capel Court is preserved and Ltd. abbreviates Limited.",
+      "components": [
+        {
+          "component": "name",
+          "source_text": "CAPEL COURT",
+          "merchant_text": "Capel Court",
+          "source_meaning": "capel court",
+          "merchant_meaning": "capel court"
+        },
+        {
+          "component": "legal form",
+          "source_text": "LIMITED",
+          "merchant_text": "Ltd.",
+          "source_meaning": "limited company",
+          "merchant_meaning": "limited company"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N06",
+      "expected_outcome": "mismatch",
+      "rationale": "The public register spells the legal identifier COMPXNY. The submitted COMPANY changes that spelling.",
+      "components": [
+        {
+          "component": "distinctive spelling",
+          "source_text": "COMPXNY",
+          "merchant_text": "Company",
+          "source_meaning": "compxny",
+          "merchant_meaning": "company"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N07",
+      "expected_outcome": "mismatch",
+      "rationale": "The official name ends with COMPANY. The added International wording gives a materially different name.",
+      "components": [
+        {
+          "component": "legal-name qualifier",
+          "source_text": "COMPANY",
+          "merchant_text": "International",
+          "source_meaning": "company",
+          "merchant_meaning": "international"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N08",
+      "expected_outcome": "mismatch",
+      "rationale": "The fictional registry gives an LLC. Inc. declares a corporation.",
+      "components": [
+        {
+          "component": "legal form",
+          "source_text": "LLC",
+          "merchant_text": "Inc.",
+          "source_meaning": "limited liability company",
+          "merchant_meaning": "corporation"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N09",
+      "expected_outcome": "mismatch",
+      "rationale": "The word Holdings is absent from the registered legal name and changes the submitted identity.",
+      "components": [
+        {
+          "component": "material intervening word",
+          "source_text": null,
+          "merchant_text": "Holdings",
+          "source_meaning": null,
+          "merchant_meaning": "Holdings"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-N12",
+      "expected_outcome": "mismatch",
+      "rationale": "The public register lists Amazon UK Services and Amazon Online UK under distinct registration numbers, even though the address is shared.",
+      "components": [
+        {
+          "component": "registered identity",
+          "source_text": "AMAZON UK SERVICES LTD.",
+          "merchant_text": "Amazon Online UK Limited",
+          "source_meaning": "03223028",
+          "merchant_meaning": "08725411"
+        }
+      ],
+      "corroborating_source_id": "ch-08725411"
+    },
+    {
+      "case_id": "CM4-A01",
+      "expected_outcome": "match",
+      "rationale": "One is the written form of the registered premises number 1. The named premises, street, city and postcode agree.",
+      "components": [
+        {
+          "component": "premises number",
+          "source_text": "1",
+          "merchant_text": "One",
+          "source_meaning": "1",
+          "merchant_meaning": "1"
+        },
+        {
+          "component": "premises name",
+          "source_text": "Principal Place",
+          "merchant_text": "Principal Place",
+          "source_meaning": "Principal Place",
+          "merchant_meaning": "Principal Place"
+        },
+        {
+          "component": "street",
+          "source_text": "Worship Street",
+          "merchant_text": "Worship St",
+          "source_meaning": "worship street",
+          "merchant_meaning": "worship street"
+        },
+        {
+          "component": "city",
+          "source_text": "London",
+          "merchant_text": "London",
+          "source_meaning": "London",
+          "merchant_meaning": "London"
+        },
+        {
+          "component": "postcode",
+          "source_text": "EC2A 2FA",
+          "merchant_text": "EC2A 2FA",
+          "source_meaning": "EC2A 2FA",
+          "merchant_meaning": "EC2A 2FA"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A02",
+      "expected_outcome": "match",
+      "rationale": "Campus and park appear in a different order. The full postcode, town and county are preserved.",
+      "components": [
+        {
+          "component": "campus",
+          "source_text": "Microsoft Campus",
+          "merchant_text": "Microsoft Campus",
+          "source_meaning": "Microsoft Campus",
+          "merchant_meaning": "Microsoft Campus"
+        },
+        {
+          "component": "park",
+          "source_text": "Thames Valley Park",
+          "merchant_text": "Thames Valley Park",
+          "source_meaning": "Thames Valley Park",
+          "merchant_meaning": "Thames Valley Park"
+        },
+        {
+          "component": "town and county",
+          "source_text": "Reading, Berkshire",
+          "merchant_text": "Reading, Berkshire",
+          "source_meaning": "Reading, Berkshire",
+          "merchant_meaning": "Reading, Berkshire"
+        },
+        {
+          "component": "postcode",
+          "source_text": "RG6 1WG",
+          "merchant_text": "RG6 1WG",
+          "source_meaning": "RG6 1WG",
+          "merchant_meaning": "RG6 1WG"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A03",
+      "expected_outcome": "match",
+      "rationale": "No. 1 keeps the same premises number after the full street name. City, country and postcode agree.",
+      "components": [
+        {
+          "component": "premises number",
+          "source_text": "1",
+          "merchant_text": "No. 1",
+          "source_meaning": "1",
+          "merchant_meaning": "1"
+        },
+        {
+          "component": "street",
+          "source_text": "St. Giles High Street",
+          "merchant_text": "St. Giles High Street",
+          "source_meaning": "St. Giles High Street",
+          "merchant_meaning": "St. Giles High Street"
+        },
+        {
+          "component": "city and country",
+          "source_text": "London, United Kingdom",
+          "merchant_text": "London, United Kingdom",
+          "source_meaning": "London, United Kingdom",
+          "merchant_meaning": "London, United Kingdom"
+        },
+        {
+          "component": "postcode",
+          "source_text": "WC2H 8AG",
+          "merchant_text": "WC2H 8AG",
+          "source_meaning": "WC2H 8AG",
+          "merchant_meaning": "WC2H 8AG"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A04",
+      "expected_outcome": "match",
+      "rationale": "The unit, centre, street number, street, locality and postcode are preserved after reordering and abbreviating the street type.",
+      "components": [
+        {
+          "component": "unit",
+          "source_text": "Unit 4",
+          "merchant_text": "Unit 4",
+          "source_meaning": "Unit 4",
+          "merchant_meaning": "Unit 4"
+        },
+        {
+          "component": "centre",
+          "source_text": "Juniper Trade Centre",
+          "merchant_text": "Juniper Trade Centre",
+          "source_meaning": "Juniper Trade Centre",
+          "merchant_meaning": "Juniper Trade Centre"
+        },
+        {
+          "component": "street address",
+          "source_text": "18 Harbour Lane",
+          "merchant_text": "18 Harbour Ln",
+          "source_meaning": "18 harbour lane",
+          "merchant_meaning": "18 harbour lane"
+        },
+        {
+          "component": "locality",
+          "source_text": "Alderwick",
+          "merchant_text": "Alderwick",
+          "source_meaning": "Alderwick",
+          "merchant_meaning": "Alderwick"
+        },
+        {
+          "component": "postcode",
+          "source_text": "AW4 9PE",
+          "merchant_text": "AW4 9PE",
+          "source_meaning": "AW4 9PE",
+          "merchant_meaning": "AW4 9PE"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A05",
+      "expected_outcome": "mismatch",
+      "rationale": "The merchant address is Microsoft's published office. It differs from Google's official office in street, city and postcode.",
+      "components": [
+        {
+          "component": "postcode",
+          "source_text": "WC2H 8AG",
+          "merchant_text": "RG6 1WG",
+          "source_meaning": "WC2H 8AG",
+          "merchant_meaning": "RG6 1WG"
+        },
+        {
+          "component": "premises",
+          "source_text": "1 St. Giles High Street",
+          "merchant_text": "Microsoft Campus",
+          "source_meaning": "1 St. Giles High Street",
+          "merchant_meaning": "Microsoft Campus"
+        }
+      ],
+      "corroborating_source_id": "ch-01624297"
+    },
+    {
+      "case_id": "CM4-A06",
+      "expected_outcome": "mismatch",
+      "rationale": "The registry lists Queen Street Place as the full street. The declaration substitutes Queen Street and adds a building called Place House.",
+      "components": [
+        {
+          "component": "street",
+          "source_text": "Queen Street Place",
+          "merchant_text": "Queen Street",
+          "source_meaning": "Queen Street Place",
+          "merchant_meaning": "Queen Street"
+        },
+        {
+          "component": "named building",
+          "source_text": null,
+          "merchant_text": "Place House",
+          "source_meaning": null,
+          "merchant_meaning": "Place House"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A07",
+      "expected_outcome": "mismatch",
+      "rationale": "The named place and postcode agree, but the number 1 that identifies the registered premises is missing from the merchant entry.",
+      "components": [
+        {
+          "component": "premises number",
+          "source_text": "1",
+          "merchant_text": null,
+          "source_meaning": "1",
+          "merchant_meaning": null
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A08",
+      "expected_outcome": "mismatch",
+      "rationale": "The reordered address declares Unit 9. The fictional registration explicitly specifies Unit 4 at the same centre.",
+      "components": [
+        {
+          "component": "unit",
+          "source_text": "Unit 4",
+          "merchant_text": "Unit 9",
+          "source_meaning": "Unit 4",
+          "merchant_meaning": "Unit 9"
+        }
+      ]
+    },
+    {
+      "case_id": "CM4-A11",
+      "expected_outcome": "match",
+      "rationale": "St abbreviates Street inside the complete street name. The premises number, districts, country and postcode are unchanged.",
+      "components": [
+        {
+          "component": "street address",
+          "source_text": "10 Queen Street Place",
+          "merchant_text": "10 Queen St Place",
+          "source_meaning": "10 queen street place",
+          "merchant_meaning": "10 queen street place"
+        },
+        {
+          "component": "city and country",
+          "source_text": "City Of London, United Kingdom",
+          "merchant_text": "City of London, United Kingdom",
+          "source_meaning": "city of london, united kingdom",
+          "merchant_meaning": "city of london, united kingdom"
+        },
+        {
+          "component": "postcode",
+          "source_text": "EC4R 1AG",
+          "merchant_text": "EC4R 1AG",
+          "source_meaning": "EC4R 1AG",
+          "merchant_meaning": "EC4R 1AG"
+        }
+      ]
+    }
+  ]
+}

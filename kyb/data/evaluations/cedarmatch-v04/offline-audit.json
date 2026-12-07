@@ -1,0 +1,285 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.4.0",
+  "bundle_sha256": {
+    "golden-development": "8097bb07d0145066ae57cfa6c6837359c653b7067c42baf2576f16a76d09a83f",
+    "source-register": "94b43db08c2492858f9253139af8965d880697b090115d6f8ed27d302c07d9d7",
+    "answer-key": "5021c5c3447f70709ebce6f30c8142f12cc9fa96709e00de64008cfb33873235"
+  },
+  "status": "offline_validated_awaiting_review",
+  "holdout": {
+    "frozen_file": "../cedarmatch-ambiguous-v0.3.json",
+    "file_sha256": "08252a2b327fe94560939a07042b1b08748b7705a0f3a468a721a9d786d45b26",
+    "case_ids": [
+      "CM3-N03",
+      "CM3-N10",
+      "CM3-N11",
+      "CM3-A09",
+      "CM3-A10",
+      "CM3-A12"
+    ]
+  },
+  "python_baseline": {
+    "correct": 11,
+    "total": 18,
+    "accuracy": 0.6111111111111112,
+    "false_accepts": 0,
+    "false_rejects": 7
+  },
+  "python_baseline_for_ai_eligible_cases": {
+    "correct": 7,
+    "total": 14,
+    "accuracy": 0.5,
+    "false_accepts": 0,
+    "false_rejects": 7
+  },
+  "source_mix": {
+    "official_public_record": 14,
+    "controlled_fictional_document": 4
+  },
+  "routes": {
+    "ambiguous": 14,
+    "match": 2,
+    "mismatch": 2
+  },
+  "matrix": [
+    {
+      "field": "legal_name",
+      "expected": "match",
+      "total": 4,
+      "python_correct": 1,
+      "ai_eligible": 3,
+      "local_match": 1,
+      "local_mismatch": 0
+    },
+    {
+      "field": "legal_name",
+      "expected": "mismatch",
+      "total": 5,
+      "python_correct": 5,
+      "ai_eligible": 4,
+      "local_match": 0,
+      "local_mismatch": 1
+    },
+    {
+      "field": "address",
+      "expected": "match",
+      "total": 5,
+      "python_correct": 1,
+      "ai_eligible": 4,
+      "local_match": 1,
+      "local_mismatch": 0
+    },
+    {
+      "field": "address",
+      "expected": "mismatch",
+      "total": 4,
+      "python_correct": 4,
+      "ai_eligible": 3,
+      "local_match": 0,
+      "local_mismatch": 1
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "CM4-N01",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "ch-03223028",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "e3ccce9cbd74e7c08ac7c10b3ebf773f1110eb8fd66fb3cdc2bbfd75740011eb",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N02",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "or-6599310",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "00ec493fa8292e5944a51015d50f1859c4eee156ad221801564b15721aa35241",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N04",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "fictional-forgewell",
+      "source_type": "controlled_fictional_document",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "5e0751fce3b132bd9080c57d994581f477fcafb420d17b910b43329209439f5b",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N05",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "match",
+      "source_id": "ch-02686967",
+      "source_type": "official_public_record",
+      "route": "match",
+      "semantic_payload_sha256": null,
+      "local_check_correct": true
+    },
+    {
+      "case_id": "CM4-N06",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-12052586",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "7c80e605adbf56b44b5712cc5b0b64842382fc7e5a0c63f8c25034fa3299cbe4",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N07",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "or-6599310",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "0b6c63b2c474bedfeb92cda8b820783ed734df2b7d043d9ceead21ad3795d6a3",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N08",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "fictional-willow-step",
+      "source_type": "controlled_fictional_document",
+      "route": "mismatch",
+      "semantic_payload_sha256": null,
+      "local_check_correct": true
+    },
+    {
+      "case_id": "CM4-N09",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-16579753",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "294f209365f637740038ecf8824d697e1f047ef2986bf695399ea45f486976a4",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-N12",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-03223028",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "fd685b7bac4b744da01f9b8c4ad6e7cd19f21130d1386e66df12adc1c468a90b",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A01",
+      "field": "address",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "ch-03223028",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "20838e9c0d8d87e7b925340bb077c47f5b7e56eca0d0168740418d3bd742d94e",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A02",
+      "field": "address",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "ch-01624297",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "6f80e41d036a02538604d626f36ad3eecffd07de1b72c39687d46c7c23d9d2fd",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A03",
+      "field": "address",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "ch-03977902",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "2fdfdf22203e38d96b500a64bbdf83cd27bc456f28c34091ceeb259dabd8e4a5",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A04",
+      "field": "address",
+      "expected": "match",
+      "python": "mismatch",
+      "source_id": "fictional-juniper-trade",
+      "source_type": "controlled_fictional_document",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "70f433c0d2482a8fad6c1698635cd78ead905a618518c430c11ea4070abe5b9d",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A05",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-03977902",
+      "source_type": "official_public_record",
+      "route": "mismatch",
+      "semantic_payload_sha256": null,
+      "local_check_correct": true
+    },
+    {
+      "case_id": "CM4-A06",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-16579753",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "988321f86b66fcdd62ea9118be9e94cf0b79fee78a96c00856d596ecab528bc3",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A07",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "ch-03223028",
+      "source_type": "official_public_record",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "92ac750ff3187135b3e47bc50bd45ed6852499adf3d45b3293517b3777c65dd1",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A08",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "source_id": "fictional-juniper-trade",
+      "source_type": "controlled_fictional_document",
+      "route": "ambiguous",
+      "semantic_payload_sha256": "4610f0dd12bd1ab662b6b95438c52e7aae791b9f4e8900d41db4ccbcba83c55c",
+      "local_check_correct": null
+    },
+    {
+      "case_id": "CM4-A11",
+      "field": "address",
+      "expected": "match",
+      "python": "match",
+      "source_id": "ch-16579753",
+      "source_type": "official_public_record",
+      "route": "match",
+      "semantic_payload_sha256": null,
+      "local_check_correct": true
+    }
+  ],
+  "evidence_gate_failures": 0,
+  "api_requests": 0,
+  "api_cost_usd": 0.0
+}

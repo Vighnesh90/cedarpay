@@ -1,0 +1,211 @@
+[
+  {
+    "receipt": "scored/CP-K102/19080906e2",
+    "case": "CP-K102",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "scored/CP-K103/19080906e2",
+    "case": "CP-K103",
+    "visual_risk": "HIGH",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "resubmit",
+    "reason": "This document failed the visual integrity check. Submit a replacement document."
+  },
+  {
+    "receipt": "scored/CP-K104/19080906e2",
+    "case": "CP-K104",
+    "visual_risk": "HIGH",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "review",
+    "current_decision": "resubmit",
+    "reason": "This document failed the visual integrity check. Submit a replacement document."
+  },
+  {
+    "receipt": "scored/CP-K111/19080906e2",
+    "case": "CP-K111",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "resubmit",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "scored/CP-K121/19080906e2",
+    "case": "CP-K121",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "scored/CP-K123/19080906e2",
+    "case": "CP-K123",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "review",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "scored/CP-K126/19080906e2",
+    "case": "CP-K126",
+    "visual_risk": "HIGH",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "resubmit",
+    "current_decision": "resubmit",
+    "reason": "This document failed the visual integrity check. Submit a replacement document."
+  },
+  {
+    "receipt": "scored/CP-K129/19080906e2",
+    "case": "CP-K129",
+    "visual_risk": "HIGH",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "review",
+    "current_decision": "resubmit",
+    "reason": "This document failed the visual integrity check. Submit a replacement document."
+  },
+  {
+    "receipt": "hosted/CP-K121/032bce11c5",
+    "case": "CP-K121",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "hosted/CP-K122/032bce11c5",
+    "case": "CP-K122",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "more_evidence",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "semantic/CP-K102/f663eca7de",
+    "case": "CP-K102",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The document type could not be corroborated from the source."
+  },
+  {
+    "receipt": "validation/CP-V201/db9e8a8eae",
+    "case": "CP-V201",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "verified",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "verified",
+    "reason": "Required document, evidence and matching checks passed under the fictional US policy."
+  },
+  {
+    "receipt": "validation/CP-V202/db9e8a8eae",
+    "case": "CP-V202",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "verified",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "verified",
+    "reason": "Required document, evidence and matching checks passed under the fictional US policy."
+  },
+  {
+    "receipt": "validation/CP-V203/db9e8a8eae",
+    "case": "CP-V203",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "verified",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "verified",
+    "current_decision": "verified",
+    "reason": "Required document, evidence and matching checks passed under the fictional US policy."
+  },
+  {
+    "receipt": "validation/CP-V204/db9e8a8eae",
+    "case": "CP-V204",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1 / validation-only Oregon ID",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2 / validation-only Oregon ID",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The merchant identity, address, or supporting discovery evidence needs manual review."
+  },
+  {
+    "receipt": "validation/CP-V205/db9e8a8eae",
+    "case": "CP-V205",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "more_evidence",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "more_evidence",
+    "current_decision": "more_evidence",
+    "reason": "Address verification could not be completed. Provide reliable address evidence."
+  },
+  {
+    "receipt": "validation/CP-V206/db9e8a8eae",
+    "case": "CP-V206",
+    "visual_risk": "HIGH",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "resubmit",
+    "current_decision": "resubmit",
+    "reason": "This document failed the visual integrity check. Submit a replacement document."
+  },
+  {
+    "receipt": "validation/CP-V207/db9e8a8eae",
+    "case": "CP-V207",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1",
+    "historical_decision": "resubmit",
+    "current_policy": "US-KYB-2.2",
+    "current_expected": "resubmit",
+    "current_decision": "resubmit",
+    "reason": "The submitted document has expired."
+  },
+  {
+    "receipt": "hosted follow-up/CP-V204/93ff64b68e",
+    "case": "CP-V204",
+    "visual_risk": "LOW",
+    "historical_policy": "US-KYB-2.1 / validation-only Oregon ID",
+    "historical_decision": "review",
+    "current_policy": "US-KYB-2.2 / validation-only Oregon ID",
+    "current_expected": "verified",
+    "current_decision": "review",
+    "reason": "The lookup result does not match its provider receipt."
+  }
+]

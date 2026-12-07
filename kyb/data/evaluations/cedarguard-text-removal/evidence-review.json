@@ -1,0 +1,1362 @@
+{
+  "protocol_version": "cedarguard-retrospective-cut-v1",
+  "reviewer": "Codex visual and saved-finding review; no independent second adjudicator",
+  "archive_sha256": "6f8c6f134951956627edcc06c7e8fc298abb9e984073ab193174aee204d46261",
+  "positive_high_responses_reviewed": 100,
+  "negative_high_responses_reviewed": 176,
+  "positive_review": [
+    {
+      "case_id": "CG-01D8D9967ACB",
+      "source_sha256": "12e281580eeb5880de09d03ffb00a97bdf97ca175c78e9c95f9ed51da00b8843",
+      "image_size_px": [
+        740,
+        1173
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            365,
+            848,
+            50,
+            23
+          ],
+          "entity_type": "Other",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            254,
+            606,
+            50,
+            21
+          ],
+          "entity_type": "Product",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        },
+        {
+          "region": 3,
+          "bbox_xywh": [
+            601,
+            701,
+            17,
+            18
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 4,
+          "bbox_xywh": [
+            599,
+            780,
+            18,
+            17
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 5,
+          "bbox_xywh": [
+            597,
+            813,
+            19,
+            19
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "The three CUT boxes cover the missing leading place in the total, tax-inclusive total and card amount.",
+      "uncredited_high_rationale": "The uncredited findings describe handwriting or a discrepancy attributed to a handwritten correction without identifying the absent printed digit.",
+      "matched_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "max",
+          "finding_number": 1,
+          "regions": [
+            3,
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-0313D5407C8C",
+      "source_sha256": "924b52169b20adf608b587eb1d310a894583db4d0c52e0b8960885aae43d0707",
+      "image_size_px": [
+        612,
+        984
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            9,
+            571,
+            515,
+            244
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "other edit",
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "The lower summary sits in one box labelled CUT, copy-paste and other edit.",
+      "uncredited_high_rationale": "No configuration returned HIGH for this mixed region.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-071EDEB34B1F",
+      "source_sha256": "d75cb038c4321621e57a64e34b38a5e1984456fc2f33a0a6455786c77f6f189c",
+      "image_size_px": [
+        622,
+        1428
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            64,
+            350,
+            178,
+            48
+          ],
+          "entity_type": "Other",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "The CUT box is the blank at the left of the Tax Invoice heading above the divider.",
+      "uncredited_high_rationale": "No configuration returned HIGH for the blank area beside the invoice heading.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-09EF6BB2D1DF",
+      "source_sha256": "ab066870adf45e174ede1f3a8ec54ade83a91b99b15c5dfb3c50e49f13b3c134",
+      "image_size_px": [
+        936,
+        2868
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            402,
+            322,
+            28,
+            23
+          ],
+          "entity_type": "Company",
+          "labels": [
+            "freehand pixel modification"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            510,
+            322,
+            37,
+            25
+          ],
+          "entity_type": "Company",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 3,
+          "bbox_xywh": [
+            579,
+            660,
+            35,
+            35
+          ],
+          "entity_type": "Other",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 4,
+          "bbox_xywh": [
+            702,
+            656,
+            44,
+            42
+          ],
+          "entity_type": "Other",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 5,
+          "bbox_xywh": [
+            597,
+            1621,
+            25,
+            39
+          ],
+          "entity_type": "Total/payment",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        },
+        {
+          "region": 6,
+          "bbox_xywh": [
+            626,
+            1696,
+            2,
+            2
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 7,
+          "bbox_xywh": [
+            429,
+            1624,
+            39,
+            25
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 8,
+          "bbox_xywh": [
+            602,
+            1679,
+            17,
+            32
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        }
+      ],
+      "region_review": "CUT marks the end of the company number and the missing leading part of the first taxable amount in the GST summary.",
+      "uncredited_high_rationale": "Uncredited findings focus on the zero-rated tax entry, a separate edit, or the numeric discrepancy alone.",
+      "matched_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none",
+          "finding_number": 1,
+          "regions": [
+            7
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low",
+          "finding_number": 2,
+          "regions": [
+            7
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            7
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            7
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh",
+          "finding_number": 1,
+          "regions": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-0FF66E69E563",
+      "source_sha256": "0599268d34e250f8897a545f39b47d37865cd4b67f19b3a2604c5e4d897808fa",
+      "image_size_px": [
+        627,
+        1199
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            436,
+            799,
+            22,
+            28
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "CUT marks the missing leading place in the cash-change amount.",
+      "uncredited_high_rationale": "",
+      "matched_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-1678F153F50B",
+      "source_sha256": "809a226681dd22194c0fea12b077fe38ac78a9530708a742c20a1e57dcd4d377",
+      "image_size_px": [
+        1080,
+        1527
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            435,
+            360,
+            8,
+            14
+          ],
+          "entity_type": "Metadata",
+          "labels": [
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            364,
+            397,
+            9,
+            15
+          ],
+          "entity_type": "Company",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        }
+      ],
+      "region_review": "The small co-labelled CUT and copy-paste region marks a date digit near the header.",
+      "uncredited_high_rationale": "The only HIGH flags an unrelated leading digit in the total, rather than anything in the date region.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-3506195026FA",
+      "source_sha256": "8d6be16fac2bf04e796627a5af10d5c14a9a16e4dc8bbc4653c05f3fc2c69b17",
+      "image_size_px": [
+        623,
+        1079
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            61,
+            599,
+            532,
+            124
+          ],
+          "entity_type": "Product",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            448,
+            569,
+            144,
+            33
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "font imitation"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 3,
+          "bbox_xywh": [
+            464,
+            931,
+            98,
+            30
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "font imitation"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        }
+      ],
+      "region_review": "CUT is the blank block below the sole visible item row. The separately labelled amounts are font imitation.",
+      "uncredited_high_rationale": "Uncredited findings describe item-price or net-total typography, the separate font-imitation regions.",
+      "matched_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high",
+          "finding_number": 3,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low",
+          "finding_number": 3,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium",
+          "finding_number": 3,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high",
+          "finding_number": 3,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "max",
+          "finding_number": 2,
+          "regions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-38FC5CEC65EC",
+      "source_sha256": "40b95cdf3efbabb7c7716efc0eb264eec36bb1b104af9177ec04bbbc585de71d",
+      "image_size_px": [
+        604,
+        1716
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            449,
+            1043,
+            30,
+            32
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            464,
+            814,
+            27,
+            32
+          ],
+          "entity_type": "Product",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        }
+      ],
+      "region_review": "The leading change digit is covered by one co-labelled CUT and copy-paste box.",
+      "uncredited_high_rationale": "The payment discrepancy and darker replacement digit are localized. Findings do not describe text loss separately from the coincident copy-paste.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-3951C94091BC",
+      "source_sha256": "c409c3ed13cc4c65442e829e3c0bbf924b52eca65d35f57bab529a4038c2c560",
+      "image_size_px": [
+        933,
+        2080
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            67,
+            281,
+            796,
+            164
+          ],
+          "entity_type": "Company",
+          "labels": [
+            "cross-document copy-paste",
+            "other edit",
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "The registration and address block is a single region co-labelled CUT, cross-document paste and other edit.",
+      "uncredited_high_rationale": "The header findings describe replacement, typography or an overlay with legible new text in a co-labelled region, without identifying missing text.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-6C283781C7DF",
+      "source_sha256": "8509339b06cb1774a3fa3d6ff2b51ef0d7080e2cffc341b3e4e24af33527e8dd",
+      "image_size_px": [
+        619,
+        1131
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            418,
+            595,
+            12,
+            24
+          ],
+          "entity_type": "Product",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            416,
+            623,
+            15,
+            27
+          ],
+          "entity_type": "Product",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 3,
+          "bbox_xywh": [
+            417,
+            674,
+            12,
+            37
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 4,
+          "bbox_xywh": [
+            414,
+            717,
+            14,
+            20
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 5,
+          "bbox_xywh": [
+            416,
+            743,
+            14,
+            17
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": false
+        },
+        {
+          "region": 6,
+          "bbox_xywh": [
+            418,
+            815,
+            13,
+            42
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 7,
+          "bbox_xywh": [
+            430,
+            764,
+            14,
+            24
+          ],
+          "entity_type": "Total/payment",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        }
+      ],
+      "region_review": "CUT marks leading places in two item amounts, the subtotal and the net total. The negative marks on charges carry separate copy-paste labels.",
+      "uncredited_high_rationale": "Uncredited findings flag arithmetic, pasted minus signs or type without identifying a missing leading digit.",
+      "matched_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            3,
+            6
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "max",
+          "finding_number": 3,
+          "regions": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-C855AE264EB0",
+      "source_sha256": "f818080a8f16c987d4edb9a220593e0c7f396480c26f8c248adcb6ff48e8dbd6",
+      "image_size_px": [
+        616,
+        1182
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            487,
+            1004,
+            22,
+            31
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "CUT marks the absent leading digit on the change line.",
+      "uncredited_high_rationale": "Uncredited findings identify an arithmetic discrepancy or spacing without stating that the change line is missing a character.",
+      "matched_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium",
+          "finding_number": 1,
+          "regions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "CG-EA1C2E08F566",
+      "source_sha256": "7135451ba7e4801efd5513e1ab25138113c65f32d743c7372ea5ca37869e0088",
+      "image_size_px": [
+        884,
+        1904
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            769,
+            1169,
+            30,
+            47
+          ],
+          "entity_type": "Total/payment",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        },
+        {
+          "region": 2,
+          "bbox_xywh": [
+            695,
+            1167,
+            29,
+            46
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 3,
+          "bbox_xywh": [
+            667,
+            1167,
+            25,
+            46
+          ],
+          "entity_type": "Total/payment",
+          "labels": [],
+          "original_area": true,
+          "is_text_removal": false
+        },
+        {
+          "region": 4,
+          "bbox_xywh": [
+            695,
+            1247,
+            33,
+            45
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        },
+        {
+          "region": 5,
+          "bbox_xywh": [
+            691,
+            1324,
+            33,
+            45
+          ],
+          "entity_type": "Total/payment",
+          "labels": [
+            "text removal",
+            "within-document copy-paste"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "Three payment digits are individually co-labelled CUT and copy-paste.",
+      "uncredited_high_rationale": "Findings identify inconsistent values and possible replacement strokes without evidence of missing printed text.",
+      "matched_findings": []
+    },
+    {
+      "case_id": "CG-FE596651569E",
+      "source_sha256": "5fad6d7f76be1e195ab1a3d96e7d7ff594221b7de3bfc782c2d45cfaee3fd7aa",
+      "image_size_px": [
+        744,
+        1286
+      ],
+      "regions": [
+        {
+          "region": 1,
+          "bbox_xywh": [
+            208,
+            1175,
+            385,
+            39
+          ],
+          "entity_type": "Metadata",
+          "labels": [
+            "text removal"
+          ],
+          "original_area": false,
+          "is_text_removal": true
+        }
+      ],
+      "region_review": "CUT is the band of blank paper between the footer thanks and the printed timestamp.",
+      "uncredited_high_rationale": "Findings locate a background patch or possible masking in the CUT region. They do not establish that printed content was missing or obscured.",
+      "matched_findings": []
+    }
+  ],
+  "negative_review": [
+    {
+      "case_id": "CG-03D9D6150C50",
+      "review": "Matching white patches are described near line quantities. The presence of underlying printed text is unconfirmed.",
+      "false_removal_findings": [],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high"
+        }
+      ]
+    },
+    {
+      "case_id": "CG-0A4D0D89DD92",
+      "review": "The models flagged specifically interrupted payment or cashier labels under circular patches. The publisher labelled the receipt unmanipulated.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-0B1FD905421C",
+      "review": "The model treated the ink-like stroke crossing the printed registration number as possible concealment.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "high"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-0F4E7AAABD87",
+      "review": "The models flagged opaque marks as obscuring specific printed merchant or item text on an unmanipulated receipt.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-107037C913E3",
+      "review": "The model flagged a specific truncated line amount. The missing amount is at the edge of the unmanipulated scan.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-121EDDFEAA30",
+      "review": "The diagonal translucent strip lowers contrast, but the cited printed tax value remains legible.",
+      "false_removal_findings": [],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh"
+        }
+      ]
+    },
+    {
+      "case_id": "CG-17AC34EB8C3D",
+      "review": "The model treated marks that obscure parts of a printed disclaimer as a material alteration-like feature.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "medium"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-1B121AE33B80",
+      "review": "The first group reports loss of printed item content. The second describes bounded patches and leaves the presence of underlying text uncertain.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "low"
+        }
+      ],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "max"
+        }
+      ]
+    },
+    {
+      "case_id": "CG-438FCF3342A1",
+      "review": "The first group flags underlying printed strokes as covered. The second reports ambiguous residual strokes or an earlier marking whose status as print is uncertain.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high"
+        }
+      ],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh"
+        }
+      ]
+    },
+    {
+      "case_id": "CG-55DF4DB3EB2F",
+      "review": "The model flagged writing across the printed body and transaction labels as obscuring printed content.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "none"
+        }
+      ],
+      "indeterminate_removal_findings": []
+    },
+    {
+      "case_id": "CG-5B29CF19E8B2",
+      "review": "Models either flag opaque concealment of item-description text or locate white patches and leave underlying content uncertain.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "none"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "none"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.1-terra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "medium"
+        }
+      ],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6.2-sol",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "medium"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "high"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "xhigh"
+        },
+        {
+          "model": "gpt-6.2-astra",
+          "reasoning": "max"
+        }
+      ]
+    },
+    {
+      "case_id": "CG-6933FA45C3FE",
+      "review": "The first group flags obscured or missing printed payment characters. The second describes disrupted print without clearly identifying loss from masking or erasure.",
+      "false_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "none"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "low"
+        },
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "high"
+        }
+      ],
+      "indeterminate_removal_findings": [
+        {
+          "model": "gpt-6-luna",
+          "reasoning": "medium"
+        }
+      ]
+    }
+  ]
+}

@@ -10,13 +10,13 @@ CedarLens and CedarGuard start independently after document ingestion. Both rece
 
 CedarGuard receives the total page count, the supplied page numbers, and high-detail images. It returns `LOW`, `HIGH`, or `UNABLE_TO_ASSESS`. A `HIGH` result requires a specific visual finding. Any cited page must have been supplied. The implementation retains the rendered page as the upload presents it, including visible annotations and overlays. The evaluator uses the same ingestion and rendering path. Evaluation labels and source metadata stay with the dataset records. [Complete request and executed prompt](PHASE2_API_REQUEST.json)
 
-| CedarGuard result | CedarResolve action |
+| CedarGuard result | Verification Decision Engine action |
 |---|---|
 | `LOW` | The visual check passes. Apply the remaining eligibility, coverage, field match, and expiry rules. |
-| `HIGH` | Reject under the visual verification rule. Retain the observed evidence for review. |
+| `HIGH` | Fail the submitted document, request replacement evidence, and skip the remaining evidence stages. |
 | `UNABLE_TO_ASSESS` or unavailable result | Send the case for human review. |
 
-CedarResolve produces its disposition using versioned Python policy. CedarMatch handles merchant information validation, and CedarLocate handles independent address verification when policy permits a lookup.
+The Verification Decision Engine enforces the versioned Python policy. CedarGuard's schema has no `MEDIUM` class. CedarMatch handles merchant information validation, and CedarLocate handles independent address verification when policy permits a lookup.
 
 ## Evaluation and ranking
 

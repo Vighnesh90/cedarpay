@@ -1,5 +1,6 @@
-"""Interactive evidence review for the fictional Before AI activation walkthrough."""
+"""Manual KYB review and the preserved original training specimen."""
 
+import re
 from functools import lru_cache
 from io import BytesIO
 
@@ -8,7 +9,9 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen.canvas import Canvas
 
-from kyb.core import compare, ingest
+from kyb.agents import directory_lookup
+from kyb.core import (FIELDS, compare, contains_phrase, document_header, incomplete_pagination, ingest,
+                      issuer_caption, normalized, parse_source_date, plain, policy_reference_date, source_expiry)
 
 MANUAL_REVIEW_PROFILE = {
     "account_id": "CP-KM01",
@@ -23,7 +26,6 @@ MANUAL_REVIEW_PROFILE = {
 DOCUMENT_REGISTRATION = "CS-74142"
 DIRECTORY_REGISTRATION = "CS-74124"
 DIRECTORY_ADDRESS = "21 Willow Junction, Portland, OR 97205"
-CHECKS = {"typography": "Reveal typography check", "registry": "Search business registry"}
 MATCH_STATES = {"Exact match", "Normalized match"}
 
 
@@ -108,104 +110,161 @@ def manual_demo_document():
     return ingest("CP-KM01.pdf", certificate_bytes())
 
 
-def manual_review(case, preview, approve, refer=None):
-    """Collect the reviewer’s entries and optional checks for the approval record."""
-    checks = case.setdefault("manual_checks", {})
-    profile = case["profile"]
-    document = case["document"]
-    demo_document = document.data == certificate_bytes()
-    applicable_checks = CHECKS if demo_document else {"registry": CHECKS["registry"]}
-    complete = case.get("manual_review")
+FIELD_LABELS = {
+    "legal_name": "Legal business name",
+    "registration_number": "Registration number",
+    "address": "Registered business address",
+    "expiry_date": "Document expiry date",
+}
 
-    def reviewer_values():
-        number = st.session_state.get("cedar-manual-registration-number", "")
-        street = st.session_state.get("cedar-manual-address", "")
-        matches_number = compare("registration_number", number, profile["registration_number"]) in MATCH_STATES
-        matches_street = compare("address", street, profile["address"]) in MATCH_STATES
-        return number, street, matches_number, matches_street
 
-    def finish(approving):
-        number, street, matches_number, matches_street = reviewer_values()
-        if not (number.strip() and street.strip()) or (approving and not (matches_number and matches_street)):
-            return
-        report = {
-            "recorded_registration_number": number,
-            "recorded_address": street,
-            "registration_match_assumed": matches_number,
-            "address_matches_submission": matches_street,
-            "registry_lookup_performed": bool(checks.get("registry")),
-            "registration_matches_registry": compare("registration_number", number, DIRECTORY_REGISTRATION)
-            in MATCH_STATES,
-            "address_matches_registry": compare("address", street, DIRECTORY_ADDRESS) in MATCH_STATES,
-            "omitted_checks": [label for check, label in applicable_checks.items() if not checks.get(check)],
-            "demo_document": demo_document,
-            "disposition": "human_verified" if approving else "review",
-        }
-        (approve if approving else refer)(report)
+def _reordered_address(observed, submitted):
+    first = re.fullmatch(r"(\d+) ([^,]+),(.+)", observed)
+    last = re.fullmatch(r"([^,]+) (\d+),(.+)", submitted)
+    if not first or not last:
+        return False
+    first_number, first_street, first_area = first.groups()
+    last_street, last_number, last_area = last.groups()
+    return (first_number == last_number and plain(first_street) == plain(last_street)
+            and plain(first_area) == plain(last_area))
 
-    st.subheader("Manual verification")
-    st.caption("Fictional business and registration document")
 
-    review, source = st.columns([1, 1.05], gap="large")
-    with source:
-        st.markdown("**Submitted registration document**")
-        st.caption(document.name)
-        preview(document, f'manual-{profile["account_id"]}')
-        if demo_document:
-            if st.button(CHECKS["typography"], key="cedar-manual-typography"):
-                checks["typography"] = True
-            if checks.get("typography"):
-                st.warning("The final two digits, 42, use a different typeface and weight from the surrounding text.")
+def manual_disposition(profile, document, policy, review):
+    """Check the reviewer's cited values and confirmations without AI or golden labels."""
+    rule = policy["requirements"].get(profile["requirement"])
+    if not rule or profile["country"] != policy["country"]:
+        return "review", "This application is outside the configured US policy."
+    if review["visual"] != "No suspicious changes" or not review["visual_evidence"]:
+        return "review", "Manual visual inspection is incomplete, inconclusive or found a possible alteration."
+    layer = "\n".join(document.source_text(page) for page in range(1, document.pages + 1))
+    if incomplete_pagination(layer, document.pages):
+        return "resubmit", "The document indicates that additional pages are missing."
+    header = document_header(document.source_text(review["heading_page"]))
+    captions = {tuple(plain(issuer_caption(line))) for line in header}
+    allowed = {tuple(plain(issuer)) for issuer in rule["issuers"]}
+    known = {tuple(plain(issuer)) for requirement in policy["requirements"].values() for issuer in requirement["issuers"]}
+    issuer = tuple(plain(review["issuer"]))
+    heading = review["heading"]
+    kind = next((kind for title, kind in policy["document_headings"].items() if plain(title) == plain(heading)), None)
+    if not kind or not any(plain(line) == plain(heading) for line in header):
+        return "review", "The document type needs a recognizable heading on the cited page."
+    if kind not in rule["types"]:
+        return "resubmit", "The document type is excluded by the selected policy."
+    if not issuer or issuer not in captions or (captions & known) - {issuer}:
+        return "review", "The issuing authority is unconfirmed or conflicts with another source caption."
+    if issuer not in allowed:
+        return "resubmit", "The issuing authority is excluded by the selected policy."
+    if not any(re.match(r"(?:issuing jurisdiction|jurisdicci.n emisora) *:", line, re.I)
+               and (contains_phrase(line, "United States") or contains_phrase(line, "Estados Unidos"))
+               for line in header):
+        return "review", "The issuing jurisdiction needs independent confirmation."
+    foreign_heading = plain(heading) in (plain("Certificado de registro"), plain("Constancia de domicilio comercial"))
+    if review["language"] == "Unclear" or ((review["language"] == "Other language" or foreign_heading)
+                                           and not review["translation"]):
+        return "review", "Record the source language and translate the material evidence before approving."
 
-    with review:
-        with st.container(border=True):
-            st.markdown("**Submitted business details**")
-            for label, field in (
-                ("Legal business name", "legal_name"),
-                ("Registration number", "registration_number"),
-                ("Registered business address", "address"),
-                ("Document expiry date", "expiry_date"),
-            ):
-                st.caption(label)
-                st.text(profile[field])
+    values, pages = review["values"], review["pages"]
+    expires, issue = source_expiry(layer)
+    expiry_value = values["expiry_date"]
+    if issue or expires is None or parse_source_date(expiry_value) != expires:
+        return "review", "A labeled expiry date must be corroborated."
+    if expires < policy_reference_date(policy):
+        return "resubmit", "The submitted document has expired."
 
-        if complete:
-            if complete.get("disposition") == "review":
-                st.info("Case kept in review")
-            else:
-                st.success("Manual review complete")
-            if "recorded_registration_number" in complete and "recorded_address" in complete:
-                st.markdown("**Recorded by the reviewer**")
-                st.text(complete["recorded_registration_number"])
-                st.text(complete["recorded_address"])
+    pattern = rule["identifier_patterns"]["registration_number"]
+    numbers = {normalized("registration_number", value) for value in re.findall(pattern, layer, re.I)}
+    if len(numbers) > 1:
+        return "review", "The source contains conflicting registration numbers."
+    evidence = {}
+    for field in FIELDS:
+        value = values[field]
+        if field == "address" and not value:
+            registered = review.get("research", {})
+            no_printed_address = not re.search(r"^(?:business address|registered address|address|domicilio comercial)\s*(?::|$)",
+                                               layer, re.I | re.M)
+            if no_printed_address and registered.get("trusted") is True:
+                value = registered.get("address")
+            if not value:
+                return "review", "The source address is missing. A corroborated same-business address needs review."
         else:
-            st.markdown("**Record the evidence you checked**")
-            st.text_input("Verified registration number", key="cedar-manual-registration-number")
-            if demo_document:
-                st.caption("The certificate shows the city and state. Search the registry for the street address.")
+            page = document.source_text(pages[field])
+            if not value or not any(plain(line) == plain(value) for line in page.splitlines()):
+                return "review", f"Record the complete {FIELD_LABELS[field].lower()} and cite its source page."
+        evidence[field] = value
+    if not re.fullmatch(pattern, evidence["registration_number"], re.I):
+        return "resubmit", "The identifier does not match the allowed registry format."
+    for field, value in evidence.items():
+        submitted = profile.get(field) or ""
+        if compare(field, value, submitted) in MATCH_STATES:
+            continue
+        if field == "address" and review["match_notes"] and _reordered_address(value, submitted):
+            continue
+        return "review", f"The corroborated {FIELD_LABELS[field].lower()} differs from the application."
+    return "human_verified", "The reviewer corroborated eligibility, jurisdiction, visual integrity and the four submitted fields."
+
+
+def manual_review(case, policy, preview, finish, *, show_source=True, key_prefix="manual"):
+    """Collect independently transcribed, page-bound findings from the reviewer."""
+    profile, document = case["profile"], case["document"]
+    ready = case.get("manual_review")
+    key = f"{key_prefix}-{profile['account_id']}-{document.name}"
+    st.subheader("Manual verification")
+    if show_source:
+        fields_column, source_column = st.columns([1.05, 1], gap="large")
+        with source_column:
+            st.markdown("**Submitted document**")
+            preview(document, key)
+    else:
+        fields_column = st.container()
+    with fields_column:
+        if ready:
+            st.info(ready["reason"])
+            st.caption(f"{ready['heading']} · {ready['issuer']} · Visual finding: {ready['visual']}")
+            if ready["translation"]:
+                st.write(ready["translation"])
+            st.dataframe([{"Field": FIELD_LABELS[field], "Reviewed source value": value, "Page": ready["pages"][field]}
+                          for field, value in ready["values"].items()], hide_index=True)
+            if case["outcome"] == "review" and st.button("Continue review", key=f"{key}-continue"):
+                case.pop("manual_review")
+                st.rerun()
+            return
+        st.caption("Inspect the source page, then record the evidence used in your decision.")
+        if st.button("Search independent registry fixture", key=f"{key}-search",
+                     help="Offline demo source. Use when the document gives no business address."):
+            case["manual_research"] = directory_lookup({
+                name: profile.get(name) for name in ("legal_name", "country", "registration_number", "region", "locality")
+            })
+        research = case.get("manual_research", {})
+        if research:
+            st.caption(f"{research['source']} · {research['status'].replace('_', ' ')}")
+            if research.get("trusted"):
+                st.text(research["address"])
             else:
-                st.caption("Use the submitted document or the registry to verify the street address.")
-
-        if st.button(CHECKS["registry"], key="cedar-manual-registry-search"):
-            checks["registry"] = True
-        if checks.get("registry"):
-            with st.container(border=True):
-                st.markdown("**Independent registry result**")
-                st.caption("Fictional business registry · Search by legal business name")
-                st.text(MANUAL_REVIEW_PROFILE["legal_name"])
-                st.text(f"Registration number: {DIRECTORY_REGISTRATION}")
-                st.text(f"Registered address: {DIRECTORY_ADDRESS}")
-                st.warning("The registry lists a different registration number and street address from the submission.")
-
-        if not complete:
-            st.text_input("Verified registered street address", key="cedar-manual-address")
-            registration_number, address, registration_matches, address_matches = reviewer_values()
-            entries_present = bool(registration_number.strip() and address.strip())
-            approval_enabled = entries_present and registration_matches and address_matches
-            if entries_present and not approval_enabled:
-                st.warning("The recorded values differ from the business submission.")
-            st.button("Approve manually", type="primary", key="cedar-manual-approve",
-                      disabled=not approval_enabled, on_click=finish, args=(True,))
-            if refer is not None:
-                st.button("Keep in review", key="cedar-manual-refer", disabled=not entries_present,
-                          on_click=finish, args=(False,))
+                st.write("Use independent public evidence or request a replacement. The submitted address is insufficient.")
+        with st.form(f"{key}-findings"):
+            st.markdown("**Document type and eligibility**")
+            heading = st.text_input("Original document heading", key=f"{key}-heading").strip()
+            issuer = st.text_input("Printed issuing authority", key=f"{key}-issuer").strip()
+            heading_page = (st.number_input("Heading and issuer page", min_value=1, max_value=document.pages, value=1)
+                            if document.pages > 1 else 1)
+            language = st.selectbox("Document language", ["Unclear", "English", "Other language"], key=f"{key}-language")
+            translation = st.text_area("English translation of material evidence, if applicable", key=f"{key}-translation").strip()
+            st.markdown("**Extract and compare the four business details**")
+            values, pages = {}, {}
+            for field, label in FIELD_LABELS.items():
+                st.caption(f"Application · {profile.get(field) or 'Missing'}")
+                values[field] = st.text_input(label + " on document", key=f"{key}-{field}").strip()
+                pages[field] = (st.number_input(f"{label} source page", min_value=1, max_value=document.pages, value=1)
+                                if document.pages > 1 else 1)
+            match_notes = st.text_input("Match or discrepancy notes", key=f"{key}-match").strip()
+            st.markdown("**Visual inspection**")
+            visual = st.selectbox("Visual finding", ["Unclear", "No suspicious changes", "Suspicious changes"],
+                                  key=f"{key}-visual")
+            visual_evidence = st.text_input("Visual evidence and page", key=f"{key}-visual-source").strip()
+            if st.form_submit_button("Record reviewer disposition", type="primary"):
+                review = {"heading": heading, "heading_page": heading_page, "issuer": issuer, "language": language,
+                          "translation": translation, "values": values, "pages": pages, "match_notes": match_notes,
+                          "visual": visual, "visual_evidence": visual_evidence, "research": research}
+                outcome, reason = manual_disposition(profile, document, policy, review)
+                finish({**review, "reason": reason}, outcome)
+                st.rerun()

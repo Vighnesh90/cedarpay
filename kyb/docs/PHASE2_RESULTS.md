@@ -1,5 +1,7 @@
 # CedarGuard evaluation results
 
+The results below describe earlier evaluation cohorts. [Current submission evidence](SUBMISSION.md)
+
 Run date **6 December 2026**. [Evaluation methods and reproduction](PHASE2.md) · [Executed OpenAI request and schema](PHASE2_API_REQUEST.json)
 
 **CedarGuard outcome.** GPT-6.1 Terra with reasoning set to `none` led the comparison at **68.74/100**. It detected **17 of 50** manipulated receipts and missed the other **33**. Use it as the lead configuration for further evaluation. The measured miss rate calls for human review before production routing. CedarGuard’s fictional demo route remains GPT-6 Luna at low reasoning.
@@ -8,11 +10,11 @@ Run date **6 December 2026**. [Evaluation methods and reproduction](PHASE2.md) �
 
 All 11 eligible configurations completed the same 100-receipt comparison panel. It contained **50 manipulated** and **50 unmanipulated** samples from distinct original groups. The publisher’s separate test split supplied **20 holdout receipts**, 10 from each class. The source images are scans of actual receipts. The benchmark’s alterations were constructed by volunteers, and its negative examples include legitimate annotations. The published labels stayed outside every request. Receipt-level accuracy measures a proxy for visual manipulation on this benchmark. Business registration certificates have different layouts and alteration patterns. [Find it again! research release](https://l3i-share.univ-lr.fr/2023Finditagain/) · [Provenance and reuse details](../data/phase2/README.md) · [Frozen manifest](../data/phase2/manifest.json)
 
-All 11 configurations passed the live vision and Structured Outputs smoke test. The evaluated model IDs and settings appear in the table. GPT-6.2 Sol supports low, medium and high reasoning in this comparison. [Preflight receipts](../../runs/kyb-phase2/cedarguard-preflight-phase2.json) · [Sol model documentation](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+All 11 configurations passed the live vision and Structured Outputs smoke test. The evaluated model IDs and settings appear in the table. GPT-6.2 Sol supports low, medium and high reasoning in this comparison. Preflight receipts (local historical artifact outside the submission archive) · [Sol model documentation](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
 
 ## Model comparison
 
-Overall score weights balanced detection accuracy at **80%**, latency at **10%**, and cost at **10%**. The latency score combines normalized P50 at 75% and normalized P90 at 25%. Scores are out of 100. All 11 rows have complete measured cost and timing. [Final report and case-level receipts](../../runs/kyb-phase2/cedarguard-find-it-again-v1-retest.json)
+Overall score weights balanced detection accuracy at **80%**, latency at **10%**, and cost at **10%**. The latency score combines normalized P50 at 75% and normalized P90 at 25%. Scores are out of 100. All 11 rows have complete measured cost and timing. Final report and case-level receipts (local historical artifact outside the submission archive)
 
 | Rank | Model | Reasoning | Accuracy | Latency | Cost | Overall |
 |---:|---|---|---:|---:|---:|---:|
@@ -48,7 +50,7 @@ The final comparison contains **1,100 gradable responses**, zero unresolved serv
 
 ### Cost remeasurement
 
-Terra `none` initially timed out on `CG-08FA1F8A8BBD`. Its single retry returned the correct answer and its own usage receipt. The first request returned no usage receipt. That first run had 100 gradable answers and 99 fully priced cases. I preserved it, repeated all 100 cases for that configuration under the original $10 budget, and recalculated the ranking. The retest used the same concurrency ceiling with only Terra in the request cohort. This can affect measured latency. The repeat received cached pricing for 98.9% of input tokens. If all configurations are repriced at uncached rates using the same observed usage and latency, Terra still ranks first at **66.05/100**, versus **64.54** for Sol medium. Terra would then cost about **$0.00236 per receipt**. The full benchmark, smoke test, retest and both holdout runs recorded **$3.4034** in estimated known charges, plus a **$0.1076** reservation for the attempt with unknown charges. [Original sweep](../../runs/kyb-phase2/cedarguard-find-it-again-v1.json) · [Separate retest receipts](../../runs/kyb-phase2/retest-attempts/cedarguard-find-it-again-v1-retest.json)
+Terra `none` initially timed out on `CG-08FA1F8A8BBD`. Its single retry returned the correct answer and its own usage receipt. The first request returned no usage receipt. That first run had 100 gradable answers and 99 fully priced cases. I preserved it, repeated all 100 cases for that configuration under the original $10 budget, and recalculated the ranking. The retest used the same concurrency ceiling with only Terra in the request cohort. This can affect measured latency. The repeat received cached pricing for 98.9% of input tokens. If all configurations are repriced at uncached rates using the same observed usage and latency, Terra still ranks first at **66.05/100**, versus **64.54** for Sol medium. Terra would then cost about **$0.00236 per receipt**. The full benchmark, smoke test, retest and both holdout runs recorded **$3.4034** in estimated known charges, plus a **$0.1076** reservation for the attempt with unknown charges. Original sweep (local historical artifact outside the submission archive) · Separate retest receipts (local historical artifact outside the submission archive)
 
 ### Detection errors and holdout
 
@@ -60,7 +62,7 @@ All recorded comparison and holdout calls finished within the initial output all
 
 ## Live workflow and parallel execution
 
-Four fictional CedarPay cases ran through the current workflow using GPT-6 Luna at low reasoning. CedarLens and CedarGuard started within 3–13 ms of each other and overlapped for 1.40–2.92 seconds. The parallel wall time measures the processing window for those two stages. Overall case latency also includes ingestion and downstream checks. Estimated API cost for these four cases was **$0.00495**, and median workflow latency was **9.13 s**. The runtime policy combines the recorded results in CedarResolve. [Raw workflow timing and request receipts](../../runs/kyb/2026-12-06-phase2-parallel-smoke-v1.json)
+Four fictional CedarPay cases ran through the current workflow using GPT-6 Luna at low reasoning. CedarLens and CedarGuard started within 3–13 ms of each other and overlapped for 1.40–2.92 seconds. The parallel wall time measures the processing window for those two stages. Overall case latency also includes ingestion and downstream checks. Estimated API cost for these four cases was **$0.00495**, and median workflow latency was **9.13 s**. The runtime policy combines the recorded results in the Verification Decision Engine. Raw workflow timing and request receipts (local historical artifact outside the submission archive)
 
 | Case | Expected decision | Observed decision | Two-stage wall time | Shared execution time |
 |---|---|---|---:|---:|
@@ -75,11 +77,11 @@ The sample produced **2/4 exact dispositions**. In CP-K121 the eligibility check
 python -m kyb.evaluate --model gpt-6-luna --reasoning low --cases CP-K102 CP-K121 CP-K126 CP-K129
 ```
 
-In a separate two-case run with the benchmark leader, Terra `none` flagged the altered registration in **CP-K126** and CedarResolve rejected it. **CP-K121** still went to human review after the eligibility gate failed, even with CedarLens using Sol low. The workflow correctly kept the address lookup gated. The separate run measured **$0.03918** estimated API cost and **9.49 s** median workflow latency. [Raw candidate workflow receipts](../../runs/kyb/2026-12-06-phase2-leader-workflow-v1.json)
+In a separate two-case run with the benchmark leader, Terra `none` flagged the altered registration in **CP-K126** and the Verification Decision Engine rejected it. **CP-K121** still went to human review after the eligibility gate failed, even with CedarLens using Sol low. The workflow correctly kept the address lookup gated. The separate run measured **$0.03918** estimated API cost and **9.49 s** median workflow latency. Raw candidate workflow receipts (local historical artifact outside the submission archive)
 
 ## Implementation and verification
 
-- CedarGuard's independent vision call and CedarResolve's deterministic gate live in [agents.py](../agents.py) and the [versioned KYB policy](../data/policies.json). The two vision agents use the same [document ingestion and rendering path](../core.py).
+- CedarGuard's independent vision call and the Verification Decision Engine's deterministic gate live in [agents.py](../agents.py) and the [versioned KYB policy](../data/policies.json). The two vision agents use the same [document ingestion and rendering path](../core.py).
 - [Shared evaluation code](../eval_shared.py) applies the retry allowance and performance accounting to CedarLens, CedarGuard, CedarMatch, CedarLocate and the end-to-end workflow. Earlier CedarLens artifacts retain their scores. Where their receipts support it, Evaluation Lab also shows their historical reliability measurements. CedarMatch and CedarLocate retain their existing business logic and historical comparison results.
 - The [CedarGuard evaluator](../phase2_eval.py), [remeasurement command](../phase2_retest.py), and [Results view](../phase2_results.py) own the benchmark, budget and report presentation.
-- **72 automated tests passed.** The suite includes schema and page checks, output and timeout handling, grading denominators, cost and latency aggregation, deterministic policy, and parallel execution. The browser view showed the ranked 11-row matrix and kept the Sample documents tab available. [Agent outcomes screenshot](../../output/phase2/agent-outcomes.jpg) · [CedarGuard ranking screenshot](../../output/phase2/cedarguard-comparisons.jpg)
+- **72 automated tests passed.** The suite includes schema and page checks, output and timeout handling, grading denominators, cost and latency aggregation, deterministic policy, and parallel execution. The browser view showed the ranked 11-row matrix and kept the Sample documents tab available. Agent outcomes screenshot (local historical artifact outside the submission archive) · CedarGuard ranking screenshot (local historical artifact outside the submission archive)

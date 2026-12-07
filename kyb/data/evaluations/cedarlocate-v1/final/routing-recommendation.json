@@ -1,0 +1,27 @@
+{
+  "benchmark": "cedarlocate",
+  "split": "development",
+  "stages": {
+    "address_verification": {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low"
+    }
+  },
+  "environment": {
+    "KYB_MODEL_ADDRESS_VERIFICATION": "gpt-6-luna",
+    "KYB_REASONING_ADDRESS_VERIFICATION": "low"
+  },
+  "integration_registry": "../../../cedarlocate_sources.json",
+  "production_promotion": "recommended_for_integration_validation",
+  "holdout_run": false,
+  "manifest_sha256": "0b5f9ecc646a7fcf59811b221832cac36c42d3f201fdfd312fddd4d219089dba",
+  "evaluation_registry_sha256": "2ec0975e77da5ea442cd457ec140e8dd5d4e4bd1e879c903656c7e12cb03724f",
+  "integration_registry_sha256": "1930a2e310a282d7b69e3617faf054802ba8050a87c226173aee8ac9d0069cb6",
+  "selection_overall_score": 78.0,
+  "requires_human_ranking_adjudication": false,
+  "manual_review_conditions": [
+    "Unspecified branch when multiple locations are credible",
+    "Unknown, inconclusive or conflicting premises evidence"
+  ],
+  "selection_status": "approved_for_integration"
+}

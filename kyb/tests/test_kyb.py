@@ -11,12 +11,14 @@ from openai import OpenAI
 from streamlit.testing.v1 import AppTest
 
 from kyb.agents import (EXTRACTION_FIELDS, LOOKUP_TOOL, AddressVerification, Agent1Extraction, Classification,
-                        CedarGuard, CedarResolveDecision, Evidence, ExtractedField, Extraction,
-                        Match, Matching, StageResult, TamperingSignal, VisualTampering, document_input,
-                        extract_document, extraction_contract, identify_document, investigate, run_stage)
+                        CedarGuard, VerificationDecision, Evidence, ExtractedField, Extraction,
+                        Match, Matching, SemanticMatching, StageResult, TamperingSignal, VisualTampering, document_input,
+                        cedarmatch_contract, extract_document, extraction_contract, identify_document, investigate,
+                        run_stage)
 from kyb.core import (FIELDS, ROOT, address_lookup_eligible, apply_result, compare, decision, ingest, new_case,
                       read_json, review_case, reverse_corrections, valid_evidence)
 from kyb.seed import render_pdf
+from kyb.submission_validation import panel_manifest
 
 POLICY = read_json("policies")
 PROFILES = {p["account_id"]: p for p in read_json("profiles")}
@@ -58,9 +60,9 @@ def address_stages(profile, heading="Business address statement", issuer="Cedar 
             risk_level="LOW", signals=[], rationale="No material visible signs of manipulation.")),
         "extraction": extraction,
         "validation": matches,
-        "decision": CedarResolveDecision(disposition="verified", rationale="Required evidence matches"),
+        "decision": VerificationDecision(disposition="verified", rationale="Required evidence matches"),
     }.items()}
-    stages["decision"].tool_result = {"source": "CedarResolve", "execution": "deterministic", "fraud_check": "approved"}
+    stages["decision"].tool_result = {"source": "Verification Decision Engine", "execution": "deterministic", "fraud_check": "approved"}
     return stages
 
 
@@ -73,6 +75,20 @@ def agent1_output(profile, heading="Business address statement", kind="address_e
             {"name": "issue_date", "value": None, "normalized": None, "certainty": "missing",
              "evidence": None, "translation": None, "alternatives": []},
         ]})
+
+
+class SubmissionRoutingTests(unittest.TestCase):
+    def test_submission_model_defaults(self):
+        from kyb.agents import routing_settings
+
+        with patch.dict("os.environ", {}, clear=True), patch("kyb.agents.load_dotenv"):
+            models, efforts = routing_settings()
+        self.assertEqual({stage: (models[stage], effort) for stage, effort in efforts.items()}, {
+            "extraction": ("gpt-6.2-sol", "medium"),
+            "cedar_guard": ("gpt-6.2-sol", "medium"),
+            "address_verification": ("gpt-6-luna", "low"),
+            "validation": ("gpt-6-luna", "medium"),
+        })
 
 
 class GateTests(unittest.TestCase):
@@ -151,8 +167,15 @@ class GateTests(unittest.TestCase):
         no_result = {"source": "Simulated business registry", "status": "not_found", "trusted": False}
         stages["address_verification"].tool_result = no_result
         self.assertEqual(decision(POLICY, profile, doc, stages, no_result)[0], "more_evidence")
+        failed = {**no_result, "source": "CedarLocate web search", "routing": "fail"}
+        stages["address_verification"].tool_result = failed
+        self.assertEqual(decision(POLICY, profile, doc, stages, failed)[0], "more_evidence")
+        uncertain = {**failed, "routing": "review", "status": "unavailable"}
+        lookup.status = "unavailable"
+        stages["address_verification"].tool_result = uncertain
+        self.assertEqual(decision(POLICY, profile, doc, stages, uncertain)[0], "review")
 
-    def test_cedar_resolve_uses_visual_evidence_without_an_ai_recommendation(self):
+    def test_decision_engine_uses_visual_evidence_without_an_ai_recommendation(self):
         profile, doc = seed("CP-K102")
         stages = address_stages(profile)
         stages.pop("decision")
@@ -162,7 +185,9 @@ class GateTests(unittest.TestCase):
             risk_level="HIGH", rationale="The registration digits show a pasted image patch.", signals=[
                 TamperingSignal(signal="Overlay", page_number=1, affected_field="registration_number",
                                 supporting_evidence="Rectangular edge beneath altered characters.")]))
-        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "rejected")
+        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "resubmit")
+        self.assertEqual(decision(POLICY, profile, doc, {"cedar_guard": guard}, {})[0], "resubmit")
+        self.assertEqual(decision(POLICY, {**profile, "country": "CA"}, doc, stages, {})[0], "resubmit")
         guard.output.visual_tampering.signals[0].page_number = 2
         self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "review")
         guard.output = CedarGuard(visual_tampering=VisualTampering(
@@ -337,16 +362,14 @@ class ResponsesContract(unittest.TestCase):
             if name == "extraction":
                 self.assertNotIn("submitted", context)
                 self.assertEqual(set(context["field_names"]), set(EXTRACTION_FIELDS))
-            if name == "validation":
-                self.assertEqual(set(context["submitted"]), set(FIELDS))
-                self.assertNotIn("issuing_authority", {row["name"] for row in context["extracted"]})
             return stages[name]
 
         with patch("kyb.agents.run_stage", side_effect=mock_stage):
             result = investigate(doc, profile, POLICY, models=models, client=object(), efforts=efforts,
                                  progress=progress.append)
         self.assertCountEqual(calls[:2], ["extraction", "cedar_guard"])
-        self.assertEqual(calls[2:], ["validation"])
+        self.assertEqual(calls[2:], [])
+        self.assertEqual(result["stages"]["validation"].tool_result["outcome"], "match")
         self.assertEqual(progress, ["extraction", "cedar_guard", "identification", "validation", "decision"])
         self.assertGreater(result["parallel_execution"]["overlap_ms"], 0)
         self.assertEqual(result["stages"]["identification"].exchanges, [])
@@ -355,6 +378,80 @@ class ResponsesContract(unittest.TestCase):
         self.assertEqual(result["stages"]["decision"].tool_result["fraud_check"], "approved")
         self.assertEqual(result["outcome"], "verified")
 
+    def test_grounded_semantic_address_can_reach_the_decision_engine(self):
+        profile, doc = seed("CP-K102")
+        stages = address_stages(profile)
+        profile["address"] = "Lantern Avenue 410, Portland, OR 97205"
+        payloads = []
+
+        def stage_runner(name, client, model, context, *args, **kwargs):
+            if name == "validation":
+                payloads.append(context)
+                return StageResult(output=SemanticMatching(fields=[{"field": "address", "outcome": "Match",
+                    "explanation": "The same street number and street appear in a different order.", "failure_reason": None}]))
+            return stages[name]
+
+        result = investigate(doc, profile, POLICY, client=object(), stage_runner=stage_runner)
+        self.assertEqual(result["outcome"], "verified")
+        self.assertEqual(payloads, [{"ambiguous_fields": [{
+            "field": "address", "document_value": "410 Lantern Avenue, Portland, OR 97205",
+            "merchant_value": profile["address"], "source_excerpt": "410 Lantern Avenue, Portland, OR 97205",
+        }]}])
+
+    def test_hosted_lookup_evidence_controls_hybrid_and_final_decision(self):
+        profile, doc = seed("CP-K121")
+        stages = address_stages(profile, issuer="Harbor Municipal Utilities")
+        extraction = stages["extraction"].output
+        extraction.fields = [
+            ExtractedField(name="address", value=None, normalized=None, certainty="missing",
+                           evidence=None, translation=None) if field.name == "address" else field
+            for field in extraction.fields
+        ]
+        url = "https://registry.example/grove"
+        address = profile["address"]
+        reference = {"legal_name": profile["legal_name"], "registration_number": profile["registration_number"],
+                     "country": profile["country"], "url": url, "address": address, "excerpt": address}
+        requests = []
+
+        def handle(req):
+            request = json.loads(req.content)
+            requests.append(request)
+            self.assertEqual(request["tools"][0]["type"], "web_search")
+            self.assertNotIn(address, request["input"])
+            self.assertEqual(json.loads(request["input"])["registration_number"], profile["registration_number"])
+            discovery = {"merchant_name": profile["legal_name"], "status": "FOUND", "physical_address": address,
+                         "sources": [{"url": url, "address": address, "evidence": address}], "explanation": "Found."}
+            return httpx.Response(200, json={
+                "id": "resp_test", "object": "response", "status": "completed", "created_at": 1,
+                "model": "gpt-6-luna", "output": [
+                    {"type": "web_search_call", "id": "ws_test", "status": "completed",
+                     "action": {"type": "search", "query": "Grove Bicycle LLC", "sources": [{"type": "url", "url": url}]}},
+                    {"type": "message", "id": "msg_test", "status": "completed", "role": "assistant",
+                     "content": [{"type": "output_text", "text": json.dumps(discovery), "annotations": []}]},
+                ],
+                "usage": {"input_tokens": 100, "output_tokens": 10, "total_tokens": 110,
+                          "input_tokens_details": {"cached_tokens": 0},
+                          "output_tokens_details": {"reasoning_tokens": 0}},
+            })
+
+        def stage_runner(name, client, model, context, *args, **kwargs):
+            if name in {"extraction", "cedar_guard"}:
+                return stages[name]
+            self.assertEqual(name, "address_verification")
+            return run_stage(name, client, model, context, *args, **kwargs)
+
+        for verified, outcome in ((True, "verified"), (False, "review")):
+            registry = {"rules": [{"domain": "registry.example", "quality": "HIGH_QUALITY"}],
+                        "verified_locations": [reference] if verified else []}
+            with (patch("kyb.cedarlocate.load_registry", return_value=registry),
+                  OpenAI(api_key="fixture", http_client=httpx.Client(transport=httpx.MockTransport(handle))) as client):
+                result = investigate(doc, profile, POLICY, client=client, stage_runner=stage_runner)
+            self.assertEqual(result["outcome"], outcome)
+            self.assertEqual(result["stages"]["validation"].tool_result["address_discovery"],
+                             "match" if verified else "review")
+            self.assertEqual(result["stages"]["decision"].exchanges, [])
+        self.assertEqual(len(requests), 2)
+
     def test_guard_high_or_failure_stops_downstream_automation(self):
         profile, doc = seed("CP-K102")
         extracted = address_stages(profile)["extraction"]
@@ -362,7 +459,7 @@ class ResponsesContract(unittest.TestCase):
                                   supporting_evidence="A patch boundary crosses the printed value.")
         high = CedarGuard(visual_tampering=VisualTampering(risk_level="HIGH", signals=[finding],
                                                             rationale="A visible patch affects a key identifier."))
-        scenarios = ((high, "rejected", "rejected"), (None, "review", "human_review"))
+        scenarios = ((high, "resubmit", "replacement_required"), (None, "review", "human_review"))
         for guard, outcome, fraud_check in scenarios:
             with self.subTest(outcome=outcome):
                 invoked = []
@@ -374,6 +471,7 @@ class ResponsesContract(unittest.TestCase):
                 result = investigate(doc, profile, POLICY, client=object(), stage_runner=stage_runner)
                 self.assertCountEqual(invoked, ["extraction", "cedar_guard"])
                 self.assertEqual(result["outcome"], outcome)
+                self.assertEqual("identification" in result["stages"], guard is None)
                 self.assertEqual(result["stages"]["decision"].tool_result["fraud_check"], fraud_check)
                 self.assertEqual(result["stages"]["decision"].exchanges, [])
 
@@ -538,7 +636,10 @@ class ResponsesContract(unittest.TestCase):
                     return {"status": "not_found"}
 
                 with OpenAI(api_key="fixture", http_client=httpx.Client(transport=httpx.MockTransport(handle))) as client:
-                    result = run_stage(stage, client, "gpt-5.4-mini", {}, effort="low", provider=provider,
+                    context = {"ambiguous_fields": [{"field": "address", "document_value": "12 Willow Street",
+                                                     "merchant_value": "Willow Street 12",
+                                                     "source_excerpt": "12 Willow Street"}]} if stage == "validation" else {}
+                    result = run_stage(stage, client, "gpt-5.4-mini", context, effort="low", provider=provider,
                                        authorized_address=query if stage == "address_verification" else None)
                 self.assertEqual(len(requests), receipt_count)
                 self.assertIsNone(result.output)
@@ -562,7 +663,7 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual(app.title[0].value, "Accept payments")
         self.assertIn("Legal business name", [caption.value for caption in app.caption])
         self.assertIn("Document expiry date", [caption.value for caption in app.caption])
-        self.assertEqual(len(app.selectbox(key="demo-scenario").options), 5)
+        self.assertIn("Check a matching document", app.selectbox(key="demo-scenario").options)
         self.assertIn("Verify your business", [heading.value for heading in app.subheader])
         completed = [item.proto.body for item in app.get("html") if "cedar-completed" in item.proto.body]
         self.assertTrue(any("Business details" in item for item in completed))
@@ -572,11 +673,11 @@ class StreamlitFlow(unittest.TestCase):
         self.assertIn("Verify your business", [heading.value for heading in app.subheader])
         app.radio(key="workflow").set_value("Before AI").run()
         uploader, = app.get("file_uploader")
-        self.assertTrue(uploader.proto.id.endswith("upload-CP-KM01-Before AI"))
+        self.assertTrue(uploader.proto.id.endswith("upload-CP-V201-Before AI"))
         self.assertEqual(list(uploader.proto.type), [".pdf", ".png", ".jpg", ".jpeg"])
         self.assertTrue(next(button for button in app.button if button.label == "Submit uploaded document").disabled)
-        app.button(key="sample-CP-KM01-Before AI").click().run()
-        self.assertTrue(any("24 hours" in message.value for message in app.info))
+        app.button(key="sample-CP-V201-Before AI").click().run()
+        self.assertTrue(any("Risk Operations will review" in message.value for message in app.info))
         self.assertFalse(app.metric)
         self.click(app, "Go to home")
         self.assertEqual(app.title[0].value, "Home")
@@ -589,13 +690,18 @@ class StreamlitFlow(unittest.TestCase):
         self.assertTrue(app.dataframe[0].value.empty)
         self.click(app, "Return to verification")
         self.assertIn("Review and activate", [heading.value for heading in app.subheader])
-        profile, _ = seed("CP-K102")
+        profile = panel_manifest()["cases"][0]["profile"]
         result = {"stages": address_stages(profile), "outcome": "verified", "reason": "Test policy pass",
                   "latency_ms": 500, "estimated_cost": None}
         app.radio(key="workflow").set_value("After AI").run()
+        app.radio(key="investigation-CP-V201").set_value("Live AI").run()
         with patch("kyb.agents.investigate", return_value=result):
-            app.button(key="sample-CP-K102-After AI").click().run()
+            app.button(key="same-CP-V201-After AI").click().run()
         self.assertEqual([message.value for message in app.success], ["Your business is verified."])
+        before = app.session_state["cases"][("CP-V201", "Before AI")]
+        after = app.session_state["cases"][("CP-V201", "After AI")]
+        self.assertEqual(before["document"].data, after["document"].data)
+        self.assertEqual(before["submitted_profile"], after["submitted_profile"])
         self.assertIn("Review and activate", [heading.value for heading in app.subheader])
         self.assertNotIn("Submit another document", [button.label for button in app.button])
         self.click(app, "Verify business")
@@ -612,65 +718,53 @@ class StreamlitFlow(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertNotIn("Inspect field or finding", [item.label for item in app.selectbox])
 
-    def test_manual_approval_enables_payments_with_missed_evidence(self):
+    def test_manual_review_requires_source_evidence_before_activation(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
-        self.assertEqual(app.radio(key="workflow").options, ["Before AI", "After AI"])
         app.radio(key="workflow").set_value("Before AI").run()
-        app.button(key="sample-CP-KM01-Before AI").click().run()
+        app.button(key="sample-CP-V201-Before AI").click().run()
+        self.click(app, "View in Risk Operations")
+        self.click(app, "Record reviewer disposition")
+        case = app.session_state["cases"][("CP-V201", "Before AI")]
+        self.assertEqual(case["outcome"], "review")
+        self.click(app, "Continue review")
+        specimen = panel_manifest()["cases"][0]["specimen"]
+        key = "manual-CP-V201-CP-V201.pdf"
+        for field in FIELDS:
+            app.text_input(key=f"{key}-{field}").set_value(specimen[field])
+        app.text_input(key=f"{key}-heading").set_value(specimen["heading"])
+        app.text_input(key=f"{key}-issuer").set_value(specimen["issuer"])
+        app.selectbox(key=f"{key}-language").set_value("English")
+        app.selectbox(key=f"{key}-visual").set_value("No suspicious changes")
+        app.text_input(key=f"{key}-visual-source").set_value("Page 1. Uniform field typography and placement.")
+        self.click(app, "Record reviewer disposition")
+        self.assertFalse(app.exception)
+        self.assertEqual(case["outcome"], "human_verified")
+        app.radio(key="workspace").set_value("Merchant onboarding").run()
+        self.click(app, "Go to home")
+        self.assertIn("Enabled", next(metric.value for metric in app.metric if metric.label == "Payments"))
+
+    def test_genuine_replay_is_read_only_and_keeps_payments_disabled(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="workflow").set_value("After AI").run()
+        app.selectbox(key="demo-scenario").set_value("Recorded smoke · Northstar Goods").run()
+        with patch("kyb.agents.investigate", side_effect=AssertionError("Replay must not use live inference")):
+            app.button(key="sample-CP-K102-After AI").click().run()
+        self.assertFalse(app.exception)
+        case = app.session_state["cases"][("CP-K102", "After AI")]
+        self.assertTrue(case["replay"])
+        self.assertEqual(case["outcome"], "review")
+        for _ in range(6):
+            self.click(app, "Show next recorded finding")
+        self.assertTrue(any("Historical decision" in message.value for message in app.info))
+        self.click(app, "View in Risk Operations")
+        self.assertFalse(any("Record reviewer disposition" == button.label for button in app.button))
+        app.radio(key="workspace").set_value("Merchant onboarding").run()
         self.click(app, "Go to home")
         self.assertEqual(next(metric.value for metric in app.metric if metric.label == "Payments"), "Disabled")
-        app.radio(key="workspace").set_value("Risk Operations").run()
-        self.assertEqual(app.radio(key="risk-workflow").options, ["Before AI", "After AI"])
-        self.assertEqual(app.selectbox(key="review-case-Before AI").options, ["Larkspur Supply LLC"])
-        app.radio(key="risk-workflow").set_value("After AI").run()
-        self.assertTrue(any("Submit a document in After AI" in item.value for item in app.info))
-        app.radio(key="risk-workflow").set_value("Before AI").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        app.text_input(key="cedar-manual-registration-number").set_value("CS-74142").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        app.text_input(key="cedar-manual-address").set_value("12 Willow Junction, Portland, OR 97205").run()
-        self.assertFalse(app.button(key="cedar-manual-approve").disabled)
-        self.click(app, "Approve manually")
-        self.assertFalse(app.exception)
-        self.assertEqual(app.title[0].value, "Home")
-        self.assertIn("Enabled", next(metric.value for metric in app.metric if metric.label == "Payments"))
-        self.assertTrue(any("fraudulent sample account" in message.value for message in app.warning))
-        case = app.session_state["cases"][("CP-KM01", "Before AI")]
-        self.assertEqual(case["outcome"], "human_verified")
-        self.assertTrue(case["manual_review"]["registration_match_assumed"])
-        self.assertEqual(case["manual_review"]["recorded_registration_number"], "CS-74142")
-        self.assertFalse(case["manual_review"]["registration_matches_registry"])
-        self.assertEqual(len(case["manual_review"]["omitted_checks"]), 2)
-        self.assertIn(case["profile"]["registration_number"], case["document"].source_text(1))
-
-        app.radio(key="workspace").set_value("Risk Operations").run()
-        for action in ("Reveal typography check", "Search business registry"):
-            self.click(app, action)
-        self.assertTrue(any("different typeface" in message.value for message in app.warning))
-        self.assertTrue(any("21 Willow Junction" in message.value for message in app.text))
-        self.assertNotIn("Approve manually", [button.label for button in app.button])
-        self.assertEqual(len(case["manual_review"]["omitted_checks"]), 2)
-
-    def test_manual_review_keeps_registry_mismatch_unverified(self):
-        app = AppTest.from_file(str(ROOT / "app.py")).run()
-        app.radio(key="workflow").set_value("Before AI").run()
-        app.button(key="sample-CP-KM01-Before AI").click().run()
-        self.click(app, "View in Risk Operations")
-        self.click(app, "Search business registry")
-        app.text_input(key="cedar-manual-registration-number").set_value("CS-74124")
-        app.text_input(key="cedar-manual-address").set_value("21 Willow Junction, Portland, OR 97205").run()
-        self.assertTrue(app.button(key="cedar-manual-approve").disabled)
-        self.assertTrue(any("recorded values differ" in message.value for message in app.warning))
-        self.click(app, "Keep in review")
-        self.assertFalse(app.exception)
-        case = app.session_state["cases"][("CP-KM01", "Before AI")]
-        self.assertEqual(case["outcome"], "review")
-        self.assertTrue(case["manual_review"]["registry_lookup_performed"])
-        self.assertTrue(case["manual_review"]["registration_matches_registry"])
-        self.assertTrue(case["manual_review"]["address_matches_registry"])
 
     def test_merchant_can_edit_only_the_four_submitted_fields(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="workflow").set_value("After AI").run()
         inputs = {entry.label: entry for entry in app.text_input}
         self.assertEqual(set(inputs), {"Legal business name", "Registration number",
                                        "Registered business address", "Document expiry date"})
@@ -682,8 +776,9 @@ class StreamlitFlow(unittest.TestCase):
         self.assertFalse(app.error)
         result = {"stages": {}, "outcome": "review", "reason": "Fixture mismatch", "latency_ms": 0,
                   "estimated_cost": None}
+        app.radio(key="investigation-CP-V201").set_value("Live AI").run()
         with patch("kyb.agents.investigate", return_value=result) as investigate_mock:
-            app.button(key="sample-CP-K102-After AI").click().run()
+            app.button(key="sample-CP-V201-After AI").click().run()
         self.assertEqual(investigate_mock.call_args.args[1]["expiry_date"], "2029-12-05")
 
     def test_eval_lab_previews_actual_specimens_and_preserves_local_eligibility(self):
@@ -693,27 +788,71 @@ class StreamlitFlow(unittest.TestCase):
         cards = list(app.tabs[0].children.values())
         names = ["CedarLens — Document understanding", "CedarGuard — Visual tampering detection",
                  "CedarMatch — Merchant information validation", "CedarLocate — Independent address verification",
-                 "End-to-End Evaluation"]
+                 "Verification Decision Engine", "End-to-End Evaluation"]
         self.assertEqual(len(cards), len(names))
         for name, card in zip(names, cards):
             self.assertTrue(card.label.startswith(f"**{name}"), card.label)
             self.assertFalse(card.proto.expanded)
-            subsections = [child for child in card.children.values() if child.type == "expander"]
-            self.assertEqual([child.label for child in subsections], [
-                "Underlying Measurements", "Scoring Methodology and Rationale",
-                "Agent Details", "Request and Response Traces",
-            ])
-            self.assertTrue(all(not child.proto.expanded for child in subsections))
-        for card in cards[:4]:
-            self.assertTrue(any(table.value.columns.tolist() == [
-                "Model", "Reasoning effort", "Accuracy score", "Latency score", "Cost score", "Overall score", "Rank"
-            ] for table in card.dataframe))
+        for card in cards[:2]:
+            ranking = next(table.value for table in card.dataframe if "Overall score" in table.value)
+            self.assertEqual(len(ranking), 16)
+            astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
+            self.assertEqual(set(astra["Reasoning effort"]), {"low", "medium", "high", "xhigh", "max"})
+        lens, guard, match, locate, decision_card, workflow = cards
+        lens_measurements = next(table.value for table in lens.dataframe if "Cost basis" in table.value
+                                 and "Estimated API cost per document (US$)" in table.value)
+        lens_max = lens_measurements[(lens_measurements["Model"] == "gpt-6.2-astra")
+                                     & (lens_measurements["Reasoning effort"] == "max")].iloc[0]
+        self.assertGreater(lens_max["Service failures"], 0)
+        guard_measurements = next(table.value for table in guard.dataframe if "Manipulations missed (LOW)" in table.value)
+        self.assertEqual(guard_measurements.iloc[0]["Manipulations detected"], "30/50 (60%)")
+        self.assertEqual(guard_measurements.iloc[0]["Unmanipulated receipts cleared"], "37/50 (74%)")
+        self.assertEqual(guard_measurements.iloc[0]["Inconclusive or unavailable"], "0/100")
+        self.assertTrue(any("5/10 (50%)" in table.value.to_string() for table in guard.table))
+        expected_sections = [
+            "Scoring Methodology and Rationale", "Underlying Measurements", "Dataset, Holdout and Limitations",
+            "Agent Details", "Request and Response Traces",
+        ]
+        for card, score, route in zip(cards[:4], ("85.56", "65.21", "97.22", "78.00"),
+                                     ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (Medium)",
+                                      "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
+            self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
+            ranking = next(table.value for table in card.dataframe if "Overall score" in table.value)
+            self.assertEqual(sum(ranking["Model"].str.endswith(" · Selected")), 1)
+            self.assertEqual([box.label for box in card.children.values() if box.type == "expander"][:5],
+                             expected_sections)
+        measurements = next(table.value for table in locate.dataframe if "Address discovery" in table.value)
+        match_ranking = next(table.value for table in match.dataframe if "Overall score" in table.value)
+        self.assertEqual(len(match_ranking), 11)
+        self.assertEqual(len(measurements), 16)
+        self.assertEqual(measurements.iloc[0]["Address discovery"], "16/20 (80%)")
+        self.assertEqual(measurements.iloc[0]["High-quality evidence"], "13/20 (65%)")
+        self.assertTrue(any("118/597" in item.value and "4/237" in item.value for item in locate.markdown))
+        self.assertTrue(any("6/7 final outcomes" in item.value and "4/7 automated" in item.value
+                            for item in workflow.markdown))
+        self.assertTrue(any("no complete live end-to-end evaluation" in item.value for item in workflow.markdown))
+        previous = next(box for box in workflow.children.values() if box.type == "expander"
+                        and box.label == "Previous workflow evaluations")
+        self.assertFalse(previous.proto.expanded)
+        self.assertFalse(any("Columbia Sportswear address lookup" in item.value for item in previous.markdown))
+        self.assertTrue(any("20/20 deterministic decision checks passed" in item.value for item in decision_card.markdown))
+        self.assertTrue(any("8/19 recorded executions" in item.value for item in decision_card.markdown))
+        self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in match.markdown))
+        guard_removal = next(box for box in guard.children.values() if box.type == "expander" and box.label == "Additional Experiments")
+        self.assertEqual(len(guard_removal.dataframe[0].value), 16)
+        traces = next(child for child in cards[2].children.values()
+                      if child.type == "expander" and child.label == "Request and Response Traces")
+        contract = cedarmatch_contract()
+        self.assertIn(contract["system_prompt"], [entry.value for entry in traces.code])
+        self.assertTrue(any(contract["prompt_version"] in item.value for item in traces.caption))
+        self.assertEqual([json.loads(entry.value) for entry in traces.json],
+                         [contract["input_structure"], contract["output_schema"]])
         comparison_sections = [box.label for box in app.expander]
         self.assertNotIn("Full prompts and response schemas", comparison_sections)
         self.assertNotIn("Full API request, prompt and response schema", comparison_sections)
         self.assertNotIn("Model stage to vary", [widget.label for widget in app.selectbox])
         specimen = app.selectbox(key="sample-document")
-        self.assertEqual(len(specimen.options), len(PROFILES))
+        self.assertEqual(len(specimen.options), len(PROFILES) + 7)
         specimen.set_value("CP-K129").run()
         self.assertFalse(app.exception)
         self.assertIn("Issuing authority obscured in image", [heading.value for heading in app.subheader])

@@ -16,6 +16,14 @@ MAX_BYTES = 12 * 1024 * 1024
 MAX_PAGES = 240
 MAX_MODEL_PAGES = 12
 FIELDS = ("legal_name", "registration_number", "address", "expiry_date")
+DECISION_ENGINE = "Verification Decision Engine"
+INTEGRITY_REPLACEMENT_REASON = "This document failed the visual integrity check. Submit a replacement document."
+INTEGRITY_SKIP_REASON = "The document failed the visual integrity check and requires replacement."
+ADDRESS_LOOKUP_FAILURE = "Address verification could not be completed. Provide reliable address evidence."
+ADDRESS_REGISTRY_MISS = "The registry lookup did not identify a business address. Provide address evidence."
+ADDRESS_CONFIRMED_MISMATCH = "Reliable evidence confirms a different business address. Provide current address evidence."
+ADDRESS_REPLACEMENT_REASONS = {ADDRESS_LOOKUP_FAILURE, ADDRESS_REGISTRY_MISS, ADDRESS_CONFIRMED_MISMATCH}
+GOLDEN_POLICY_OVERLAYS = ("golden_policy_v2_2", "golden_policy_v2_3")
 MONTHS = dict(zip(
     ("january", "february", "march", "april", "may", "june", "july", "august", "september",
      "october", "november", "december"),
@@ -29,7 +37,7 @@ MONTHS.update(zip(
 ))
 OUTCOMES = {
     "pending": "Verification pending", "verified": "Automatically verified",
-    "resubmit": "Document unacceptable", "rejected": "Verification rejected",
+    "resubmit": "Replacement evidence required", "rejected": "Verification rejected",
     "review": "Human review required", "more_evidence": "Additional evidence required",
     "error": "Verification unavailable", "human_verified": "Verified by Risk Operations",
 }
@@ -37,6 +45,18 @@ OUTCOMES = {
 
 def read_json(name):
     return json.loads((ROOT / "data" / f"{name}.json").read_text())
+
+
+def apply_policy_golden(labels):
+    """Overlay current deterministic expectations without editing a frozen answer key."""
+    for overlay in GOLDEN_POLICY_OVERLAYS:
+        for case_id, update in read_json(overlay)["changes"].items():
+            if case_id in labels:
+                original = labels[case_id]
+                labels[case_id] = {**original, **update}
+                if "expected_routes" in update:
+                    labels[case_id]["expected_routes"] = {**original["expected_routes"], **update["expected_routes"]}
+    return labels
 
 
 def tick():
@@ -463,15 +483,15 @@ def address_lookup_eligible(policy, profile, doc, extraction, identification, gu
 
 def decision(policy, profile, doc, stages, address):
     """Resolve verification using independently checked evidence and deterministic policy."""
+    guard = stages.get("cedar_guard")
+    risk = visual_tampering_risk(guard.output if guard else None, doc.selected)
+    if risk == "HIGH":
+        return "resubmit", INTEGRITY_REPLACEMENT_REASON
     config = policy["requirements"].get(profile["requirement"])
     if config is None or profile["country"] != policy["country"]:
         return "review", "Outside the US automation policy."
     if set(config.get("fields", ())) != set(FIELDS):
         return "error", "The verification policy is missing a supported field configuration."
-    guard = stages.get("cedar_guard")
-    risk = visual_tampering_risk(guard.output if guard else None, doc.selected)
-    if risk == "HIGH":
-        return "rejected", "Material visual signs of document manipulation were detected."
     if risk == "UNABLE_TO_ASSESS":
         return "review", "A reviewer needs to assess inconclusive visual evidence."
     if risk is None:
@@ -482,7 +502,13 @@ def decision(policy, profile, doc, stages, address):
 
 
 def _policy_decision(policy, profile, doc, stages, address, config):
+    from kyb.cedarmatch import (HYBRID_CONTRACT, SEMANTIC_FIELDS, address_for_comparison, confirmed_address_difference,
+                                corroborated_address_match)
+
     e, c, guard, m = (stages[name].output for name in ("extraction", "identification", "cedar_guard", "validation"))
+    match_receipt = stages["validation"].tool_result
+    semantic_checks = {row["field"]: row for row in match_receipt.get("fields", []) if row["route"] == "ambiguous"} if (
+        match_receipt.get("contract") == HYBRID_CONTRACT) else {}
     if len(doc.selected) != doc.pages:
         return "review", "Only selected pages were analyzed. Review the full document."
     layer = "\n".join(doc.source_text(page) for page in doc.selected)
@@ -509,7 +535,8 @@ def _policy_decision(policy, profile, doc, stages, address, config):
         return expiry_issue
     for field in FIELDS:
         item = fields.get(field)
-        if field == "address" and (not item or not item.value):
+        external_address = field == "address" and (not item or not item.value)
+        if external_address:
             if not address_lookup_eligible(policy, profile, doc, e, c, guard):
                 return "review", "The document address could not be established, and independent lookup is ineligible."
             lookup = stages.get("address_verification")
@@ -517,8 +544,12 @@ def _policy_decision(policy, profile, doc, stages, address, config):
                 return "review", "The required independent business address lookup was unavailable."
             if lookup.tool_result != address:
                 return "review", "The lookup result does not match its provider receipt."
+            if address.get("routing") == "review":
+                return "review", "The merchant identity, address, or supporting discovery evidence needs manual review."
             if lookup.output.status == address.get("status") == "not_found":
-                return "more_evidence", "The registry lookup did not identify a business address. Provide address evidence."
+                if address.get("routing") == "fail":
+                    return "more_evidence", ADDRESS_LOOKUP_FAILURE
+                return "more_evidence", ADDRESS_REGISTRY_MISS
             observed = lookup.output.address
             if (lookup.output.status != "found" or address.get("status") != "found"
                     or address.get("trusted") is not True or not address.get("source") or not observed
@@ -532,6 +563,9 @@ def _policy_decision(policy, profile, doc, stages, address, config):
                         not in {"Exact match", "Normalized match"} for part in ("locality", "region")
                     )):
                 return "review", "The lookup did not corroborate the address of the same registered business."
+            observed = address_for_comparison(address, profile.get("address"))
+            if not observed:
+                return "review", "The corroborated address candidates require further interpretation."
         elif not item or not item.value:
             return "more_evidence", f"Provide a document with the required {field.replace('_', ' ')}."
         else:
@@ -544,14 +578,24 @@ def _policy_decision(policy, profile, doc, stages, address, config):
             registration_pattern, observed.strip(), re.I,
         ):
             return "resubmit", "The registration number does not match the allowed registry format."
-        status = compare(field, observed, profile.get(field))
-        if status not in {"Exact match", "Normalized match"}:
-            return "review", f"The submitted and corroborated {field.replace('_', ' ')} do not match."
+        submitted = profile.get(field)
+        status = compare(field, observed, submitted)
+        semantic = semantic_checks.get(field, {})
+        passed = (status in {"Exact match", "Normalized match"}
+                  or field in SEMANTIC_FIELDS and semantic.get("verdict") == "match"
+                  or external_address and corroborated_address_match(observed, submitted))
         observations = [row for row in m.fields if row.name == field]
-        # The gate computes the exact-vs-normalized distinction. The model must agree
-        # that the values match and must preserve both independently checked strings.
-        if (len(observations) != 1 or observations[0].state not in {"Exact match", "Normalized match"}
-                or observations[0].submitted != profile.get(field) or observations[0].observed != observed):
+        # Bind any comparison, including a confirmed mismatch, to the checked pair.
+        bound = (len(observations) == 1 and observations[0].submitted == submitted
+                 and observations[0].observed == observed)
+        if field == "address" and status == "Material mismatch" and bound and not m.concern:
+            model_confirmed = (observations[0].state == "Material mismatch" and semantic.get("verdict") == "mismatch"
+                               and semantic.get("failure_reason") == "confirmed discrepancy")
+            if confirmed_address_difference(observed, submitted) or model_confirmed:
+                return "more_evidence", ADDRESS_CONFIRMED_MISMATCH
+        if not passed:
+            return "review", f"The submitted and corroborated {field.replace('_', ' ')} do not match."
+        if not bound or observations[0].state not in {"Exact match", "Normalized match"}:
             return "review", f"The model and deterministic check disagree on {field.replace('_', ' ')}."
     if m.concern:
         return "review", "Reconciliation identified an unresolved concern."
@@ -565,7 +609,7 @@ def record_event(case, actor, action):
 def apply_result(case, result, policy, audit_demo=False):
     case["decision"] = result
     case["outcome"] = result["outcome"]
-    record_event(case, "Policy engine", f'{result["outcome"]} · {result["reason"]}')
+    record_event(case, DECISION_ENGINE, f'{result["outcome"]} · {result["reason"]}')
     if case["outcome"] != "verified":
         return
     fields = {item.name: item for item in result["stages"]["extraction"].output.fields}
@@ -596,9 +640,15 @@ def reverse_corrections(case):
             record_event(case, "Risk Operations", f'Reversed {change["field"]} standardization.')
 
 
+def integrity_replacement_required(case):
+    return (case.get("decision") or {}).get("reason") == INTEGRITY_REPLACEMENT_REASON
+
+
 def review_case(case, outcome, note):
     if outcome not in {"human_verified", "review", "resubmit"} or not note.strip():
         raise ValueError("A valid disposition and reviewer rationale are required.")
+    if outcome == "human_verified" and integrity_replacement_required(case):
+        raise ValueError("Verification requires replacement evidence for this submission.")
     if outcome != "human_verified":
         reverse_corrections(case)
     case["outcome"] = outcome

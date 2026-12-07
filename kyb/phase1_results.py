@@ -21,8 +21,16 @@ COMPARISON_COLUMNS = (
 )
 METRICS = {
     "extraction": ("Extraction accuracy", "Whitespace-only exact comparison with the original printed value."),
-    "classification": ("Classification accuracy", "Exact agreement with canonical document type, issuer, language and jurisdiction labels."),
-    "translation": ("Translation accuracy", "Binary semantic agreement with independent English references, graded by a fixed evaluator."),
+    "classification": ("Classification accuracy", "Exact agreement with expected document type, issuing authority, language and jurisdiction."),
+    "translation": ("Translation accuracy", "Whether the translation preserves the meaning of the English reference, as graded by an AI judge."),
+}
+TRANSLATION_LANGUAGES = {"es": "Spanish", "fr": "French"}
+TRANSLATION_REFERENCES = {
+    "official_parallel": "Official publisher parallel",
+    "official_terminology": "Official terminology",
+    "human_validated": "Independently human-validated",
+    "provisional": "Provisional reference",
+    "provisional_ai": "Provisional AI-generated reference",
 }
 MEASUREMENTS = {
     "p50_seconds": "P50 latency (s)",
@@ -38,6 +46,8 @@ MEASUREMENTS = {
     "average_cost_usd": "Estimated API cost per document (US$)",
     "known_average_cost_usd": "Known API charges per document (US$)",
     "priced_documents": "Fully priced documents",
+    "retries": "Retry attempts",
+    "cost_basis": "Cost basis",
 }
 RELIABILITY_MEASUREMENTS = {
     "answer_accuracy": "Answer accuracy",
@@ -67,12 +77,15 @@ RATE_COMPONENTS = {
     "retry_recovery_rate": ("recovered_cases", "retried_cases", "Cases that recovered after retry divided by all retried cases."),
 }
 MODEL_WEIGHTS = "Model selection weighs accuracy at 80%, latency at 10%, and cost at 10%."
-HISTORICAL_SOURCE = "https://github.com/Vighnesh90/cedarpay-kyb/blob/main/kyb/data/golden.json"
+HISTORICAL_SOURCE = "https://github.com/Vighnesh90/cedarpay/blob/codex/kyb-submission/kyb/data/golden.json"
 
 
 def latest_report(directory=PHASE1_RUNS):
     unmeasured = None
-    for path in sorted(Path(directory).glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    directory = Path(directory)
+    recorded = sorted(directory.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+    bundled = ROOT / "data" / "evaluations" / f"{directory.name}.json"
+    for path in [*recorded, bundled]:
         try:
             report = json.loads(path.read_text())
         except (OSError, ValueError):
@@ -84,15 +97,23 @@ def latest_report(directory=PHASE1_RUNS):
     return unmeasured
 
 
-def comparison_table(rows, accuracy_help=None):
+def comparison_table(rows, accuracy_help=None, *, route=None, overall_help=None):
     row_height = 30
+    tooltips = {"Accuracy score": accuracy_help, "Overall score": overall_help}
     columns = {
-        label: st.column_config.NumberColumn(format="%.2f", help=accuracy_help if label == "Accuracy score" else None)
+        label: st.column_config.NumberColumn(format="%.2f", help=tooltips.get(label))
         for label in COMPARISON_COLUMNS[2:-1]
     }
     columns["Rank"] = st.column_config.NumberColumn(format="%d")
-    st.dataframe(pd.DataFrame(rows, columns=COMPARISON_COLUMNS), column_config=columns, row_height=row_height,
-                 height=min(480, max(75, (len(rows) + 1) * row_height + 8)), hide_index=True, width="stretch")
+    frame = pd.DataFrame(rows, columns=COMPARISON_COLUMNS)
+    if route:
+        selected = frame["Model"].eq(route[0]) & frame["Reasoning effort"].eq(route[1])
+        frame.loc[selected, "Model"] += " · Selected"
+        frame = frame.style.apply(
+            lambda row: ["font-weight: bold" if selected.iloc[row.name] else ""] * len(row), axis=1,
+        )
+    st.dataframe(frame, column_config=columns, row_height=row_height,
+                 height=min(540, max(75, (len(rows) + 1) * row_height + 8)), hide_index=True, width="stretch")
 
 
 def compare_row(model, effort, scores, rank):
@@ -120,7 +141,64 @@ def metric_tooltip(metric, report):
         if source.get("source_url"):
             dataset = f'[{dataset}]({source["source_url"]})'
         lines.append(f'- {dataset} ({source["source_type"]}) · {source["documents"]} documents, {source["checks"]} checks')
-    return "\n\n".join((method, coverage, "\n".join(lines)))
+    sections = [method, coverage, "\n".join(lines)]
+    if metric == "translation":
+        reference_help = translation_reference_help(report)
+        if reference_help:
+            sections.append(reference_help)
+    return "\n\n".join(sections)
+
+
+def translation_observations(configuration, cases):
+    """Attach gold language and reference provenance to the checks actually recorded."""
+    for row in configuration.get("rows", []):
+        case = cases.get(row["case_id"], {})
+        if case.get("split") == "holdout":
+            continue
+        references = {(label["field"], label["source"]): label
+                      for label in case.get("translations", [])}
+        for check in row.get("checks", {}).get("translation", []):
+            label = references.get((check.get("key"), check.get("source")), {})
+            language = check.get("language") or case.get("classification", {}).get("language")
+            reference = check.get("reference_status") or label.get("reference_status")
+            yield (TRANSLATION_LANGUAGES.get(language, language or "Unspecified language"),
+                   TRANSLATION_REFERENCES.get(reference, "Unspecified reference provenance"), check["passed"])
+
+
+def translation_reference_help(report):
+    dataset = report.get("dataset", {})
+    cases = {case["id"]: case for case in dataset.get("cases", [])}
+    measured = [Counter((language, reference) for language, reference, _ in translation_observations(config, cases))
+                for config in report.get("configurations", []) if config.get("rows")]
+    pairs = {pair for configuration in measured for pair in configuration}
+    if not pairs:
+        return report.get("translation_provenance_help", "")
+    lines = []
+    for language, reference in sorted(pairs):
+        counts = [configuration[language, reference] for configuration in measured]
+        low, high = min(counts), max(counts)
+        displayed_count = str(high) if low == high else f"{low}–{high}"
+        unit = "check" if low == high == 1 else "checks"
+        lines.append(f"- {language} · {reference} · {displayed_count} {unit} per configuration")
+    version = dataset.get("dataset_version")
+    heading = "**Reference provenance for recorded checks**"
+    if version:
+        heading += f" · {version}"
+    return "\n".join((heading, *lines))
+
+
+def translation_language_rows(report, configurations):
+    cases = {case["id"]: case for case in report.get("dataset", {}).get("cases", [])}
+    rows = []
+    for config in configurations:
+        counts, correct = Counter(), Counter()
+        for language, _, passed in translation_observations(config, cases):
+            counts[language] += 1
+            correct[language] += int(bool(passed))
+        for language, count in sorted(counts.items()):
+            rows.append({"Model": config["model"], "Reasoning effort": config["reasoning"], "Source language": language,
+                         "Correct translations / evaluated": f"{correct[language]}/{count}", "Translation accuracy": 100 * correct[language] / count})
+    return rows or report.get("translation_language_summary", [])
 
 
 def measured_sources(metric, report):
@@ -181,8 +259,8 @@ def reliability_columns(answer_help, task_help=None):
 
 def measurement_columns():
     return {
-        label: st.column_config.NumberColumn(
-            format="%d" if key == "priced_documents" else "%.6f" if "cost" in key else "%.2f"
+        label: st.column_config.TextColumn() if key == "cost_basis" else st.column_config.NumberColumn(
+            format="%d" if key in {"priced_documents", "retries"} else "%.6f" if "cost" in key else "%.2f"
         )
         for key, label in MEASUREMENTS.items()
     }
@@ -233,11 +311,27 @@ def phase1_measurements(report, configurations):
         lens_case_help(report, RATE_COMPONENTS["overall_task_success_rate"][2],
                        measured_configurations, "total_cases"),
     ))
-    st.caption("Latency breakdowns show time through a successful response or a terminal failure. "
-               "Known API charges include recorded usage. Missing costs remain blank.")
-    st.dataframe(pd.DataFrame(rows, columns=["Model", "Reasoning effort", *metric_labels, *check_labels.values(), *MEASUREMENTS.values(),
-                                           *RELIABILITY_COUNTS.values(), *RELIABILITY_MEASUREMENTS.values()]),
-                 column_config=column_config, hide_index=True, width="stretch")
+    primary_columns = [
+        "Model", "Reasoning effort", *metric_labels, *check_labels.values(),
+        *(MEASUREMENTS[key] for key in ("p50_seconds", "p90_seconds", "average_cost_usd")),
+    ]
+    st.dataframe(pd.DataFrame(rows, columns=primary_columns), hide_index=True, width="stretch",
+                 column_config={label: column_config[label] for label in primary_columns if label in column_config})
+    if by_language := translation_language_rows(report, configurations):
+        st.markdown("**Translation accuracy by language**")
+        st.write("Translation performance may differ depending on the language of the original document. "
+                 "Reporting results separately by language helps identify weaknesses that may be hidden by the "
+                 "overall translation accuracy score. This table breaks down the existing translation measurement.")
+        st.dataframe(by_language, hide_index=True, width="stretch", column_config={
+            "Translation accuracy": st.column_config.NumberColumn(format="%.2f%%", help=metric_tooltip("translation", report)),
+        })
+
+    with st.expander("Response reliability and cost details"):
+        st.caption("Latency includes waiting for the final response or failure. The cost basis identifies estimates for missing usage.")
+        columns = ["Model", "Reasoning effort", *MEASUREMENTS.values(),
+                   *RELIABILITY_COUNTS.values(), *RELIABILITY_MEASUREMENTS.values()]
+        st.dataframe(pd.DataFrame(rows, columns=columns), hide_index=True, width="stretch",
+                     column_config={label: column_config[label] for label in columns if label in column_config})
 
 
 def result_section(title, *, status, recommendation=None, concern=""):
@@ -256,73 +350,138 @@ def result_section(title, *, status, recommendation=None, concern=""):
     return st.expander(" · ".join(summary), expanded=False)
 
 
-def result_status(report):
-    status = report.get("status")
-    if status in {"completed", "partial", "blocked"}:
-        return {"completed": "Evaluation complete", "partial": "Partial evaluation", "blocked": "Evaluation blocked"}[status]
-    if status and (status.endswith("running") or status == "starting"):
-        return "Evaluation in progress"
-    return "Evaluation results pending"
+def selected_model_section(title, configurations, route):
+    """Headline the configured route's score, even when another model ranks first."""
+    if not route:
+        return st.expander(f"**{title}**", expanded=False)
+    model, reasoning = route
+    selected = next((config for config in configurations
+                     if (config["model"], config["reasoning"]) == route), {})
+    score = selected.get("scores", {}).get("overall")
+    score_label = f"**{score:.2f} / 100**" if score is not None else "Score unavailable"
+    family, separator, name = model.rpartition("-")
+    display_model = f"{family.replace('gpt-', 'GPT-', 1)} {name.title()}" if separator and name in {
+        "luna", "terra", "sol", "astra",
+    } else model
+    effort = "No reasoning" if reasoning == "none" else reasoning.upper() if reasoning == "xhigh" else reasoning.title()
+    return st.expander(f"**{title}** · {score_label} selected score · {display_model} ({effort})", expanded=False)
 
 
-def phase1_results(report, historical=None):
+def benchmark_route_and_cost(report, recommendation, route, *, include_cost=True):
+    if recommendation:
+        st.caption(f'Benchmark leader · {recommendation["model"]} · {recommendation["reasoning"]} reasoning')
+    if route:
+        st.caption(f"Configured app route · {route[0]} · {route[1]} reasoning")
+    if include_cost and "extension_estimated_missing_usd" in report:
+        known = report["budget"]["known_estimated_spend_usd"]
+        estimated = report["extension_estimated_missing_usd"]
+        st.caption(f"Astra extension · USD {known:.2f} from usage receipts · USD {estimated:.2f} estimated missing usage.")
+
+
+def phase1_results(report, historical=None, *, route=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
-    recommendation = report.get("recommendation")
-    status = result_status(report)
-    concern = ""
-    if recommendation:
-        if report.get("ranking_status") != "comparable":
-            status += " / provisional leader"
-        if failures := recommendation.get("critical_failures"):
-            concern = f"{failures} critical failures · Review before routing"
-        holdout = (report.get("holdout") or {}).get("configuration") or {}
-        if failures := lens_reliability(holdout.get("rows", []))["service_failures"]:
-            concern = " · ".join(filter(None, (concern, f"{failures} holdout service failure(s)")))
-    with result_section("CedarLens — Document understanding", status=status,
-                        recommendation=recommendation, concern=concern):
-        if detail := report.get("ranking_detail"):
-            st.caption(detail)
-        phase1_comparison(report, configurations)
+    holdout = (report.get("holdout") or {}).get("configuration") or {}
+    with selected_model_section("CedarLens — Document understanding", configurations, route):
+        phase1_comparison(configurations, route=route)
+        if configurations:
+            leader = configurations[0]
+            if leader["rank"] is not None:
+                st.write(f'{leader["model"]} · {leader["reasoning"]} led the model comparison at '
+                         f'{leader["scores"]["overall"]:.2f}/100.')
+            if report.get("ranking_detail"):
+                st.caption(report["ranking_detail"])
+        lens_scoring_methodology(report)
         with st.expander("Underlying Measurements"):
             if configurations:
                 phase1_measurements(report, configurations)
             else:
-                st.caption("Measurements appear after a live CedarLens run.")
-        lens_scoring_methodology(report)
+                st.caption("No recorded measurements are available.")
+        with st.expander("Dataset, Holdout and Limitations"):
+            lens_dataset(report, holdout)
         with st.expander("Agent Details"):
             phase1_details(report, configurations)
-            if historical:
-                with st.expander("Earlier extraction comparison"):
-                    historical_agent_results("Extraction before Phase 1", "extraction", historical, details=False)
         recorded_traces(configurations, "phase1", report.get("holdout"),
                         report.get("contract"), include_translation=True)
+        if historical:
+            with st.expander("Additional Experiments"):
+                historical_agent_results("Earlier extraction comparison", "extraction", historical, details=False)
+        if configurations:
+            with st.expander("Evaluation Cost and Reproducibility"):
+                phase1_measurement_notes(report, configurations)
+                st.caption(report.get("ranking_detail", ""))
 
 
-def phase1_comparison(report, configurations):
-    st.caption(MODEL_WEIGHTS)
+def lens_dataset(report, holdout):
+    sources = {
+        "Companies House public filing history": "UK Companies House",
+        "Boletín Oficial del Registro Mercantil": "Spanish Mercantile Registry Gazette",
+        "Oregon Secretary of State Active Businesses – ALL": "Oregon business registry",
+        "Canada Gazette Part I, official French notices": "Canada Gazette",
+        "CedarPay fictional specimens": "CedarPay test documents",
+    }
+    cases = report.get("dataset", {}).get("cases", [])
+    if not cases:
+        st.caption("The evaluation dataset is unavailable.")
+        return
+    st.markdown("**Evaluation dataset**")
+    genuine = sum(case.get("source_type") == "genuine" for case in cases)
+    reserved = sum(case.get("split") == "holdout" for case in cases)
+    st.write(f'{len(cases)} documents · {genuine} public records and {len(cases) - genuine} synthetic specimens. '
+             f'{len(cases) - reserved} were used for model comparison and {reserved} were reserved.')
+    counts = Counter((case.get("dataset_name"), case.get("split")) for case in cases)
+    rows = [{"Source": title, "Model comparison": counts[source, "development"],
+             "Reserved": counts[source, "holdout"]} for source, title in sources.items()]
+    rows.append({"Source": "Total", "Model comparison": sum(row["Model comparison"] for row in rows),
+                 "Reserved": sum(row["Reserved"] for row in rows)})
+    st.table(rows)
+    st.markdown("**Expected answers**")
+    st.write("Expected field values were recorded from the source documents before model testing. Additional test "
+             "documents covered missing information, altered registration numbers, obscured text and unsupported document types.")
+    st.markdown("**Translation evaluation**")
+    if references := translation_reference_help(report):
+        st.markdown(references)
+    st.caption("The displayed ranking uses document heading translation. The expanded passage panel is separate.")
+    st.markdown("**Holdout results**")
+    if holdout.get("rows"):
+        checks = ", ".join(f'{counts["correct"]}/{counts["checks"]} {metric} checks'
+                           for metric, counts in holdout["accuracy"].items())
+        st.write(f'{holdout["model"]} ({holdout["reasoning"]}) returned {sum(row.get("output") is not None for row in holdout["rows"])}/{len(holdout["rows"])} usable answers '
+                 f'and passed {checks}. These results are separate from the model comparison ranking.')
+    else:
+        st.write("No test results were recorded for the reserved documents.")
+    st.markdown("**Limitations**")
+    st.write("The dataset covers a limited range of countries, languages and document types. Expected field values "
+             "have not been independently checked by a second annotator.")
+
+
+def phase1_measurement_notes(report, configurations):
+    benchmark_route_and_cost(report, report.get("recommendation"), None)
     if report.get("operating_conditions", {}).get("workers") == 1 and not report.get("retest"):
         st.caption("Single controlled run · one request in flight · up to one retry per eligible failure.")
     unpriced = [config for config in configurations if (measured := config.get("measurements", {}))
                 and measured.get("priced_documents") != measured.get("attempted_documents")]
     if unpriced:
         ranked = sum(config.get("rank") is not None for config in configurations)
-        st.caption(f"{ranked} configurations ranked · {len(unpriced)} with incomplete usage")
+        st.caption(f"{ranked} configurations ranked · {len(unpriced)} with incomplete receipt usage")
     elif not configurations and report.get("status"):
         st.caption(report.get("detail") or f'Run status · {report["status"].replace("_", " ")}')
     if retest := report.get("retest"):
         ranked = sum(config.get("rank") is not None for config in configurations)
         st.caption(f'{ranked} configurations ranked · {len(retest["configurations"])} retested on the original documents')
+
+
+def phase1_comparison(configurations, *, route=None):
     comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                       for config in configurations],
-                     "Equal average of extraction, classification and translation accuracy. See the measurements for dataset details.")
+                     "Equal average of extraction, classification and translation accuracy.", route=route)
 
 
 def phase1_details(report, configurations):
-    with st.expander("Golden dataset and test-case coverage"):
+    with st.expander("Evaluation dataset and test-case coverage"):
         dataset = report.get("dataset", {})
         if dataset:
-            st.write(f'{dataset.get("dataset_name", dataset.get("name", "Golden dataset"))} · '
+            st.write(f'{dataset.get("dataset_name", dataset.get("name", "Evaluation dataset"))} · '
                      f'{dataset.get("dataset_version", "Version unrecorded")}')
             if dataset.get("cases"):
                 st.dataframe([{
@@ -382,7 +541,23 @@ def recorded_traces(configurations, key, holdout=None, contract=None, *, include
         exchanges = row.get("exchanges", [])
         if exchanges:
             st.caption("Recorded requests include the prompt, schema and inputs. Image descriptors represent uploaded pages.")
-            st.json(exchanges, expanded=False)
+            from kyb.demo.trace_views import readable_payload, payload_items
+            for index, exchange in enumerate(exchanges, 1):
+                request, response = exchange.get("request", {}), exchange.get("response", {})
+                st.markdown(f"**Request {index}**")
+                with st.expander(f"Instructions and input · {index}"):
+                    st.text(request.get("instructions") or "Instructions not captured.")
+                    readable_payload(request.get("input", "Input not captured."), "Input")
+                with st.expander(f"Response fields · {index}"):
+                    texts = [item["text"] for item in payload_items(response.get("output"))
+                             if item.get("type") == "output_text" and "text" in item]
+                    if texts:
+                        for text in texts:
+                            readable_payload(text, "Response")
+                    else:
+                        st.caption("Structured response text was not captured.")
+            with st.expander("Advanced technical details · original exchanges"):
+                st.json(exchanges, expanded=False)
         else:
             st.caption("This case has no recorded API exchange.")
         if include_translation:
@@ -400,28 +575,12 @@ def lens_scoring_methodology(report):
     accuracy = """
 | Metric | Weight | How it is measured |
 | --- | ---: | --- |
-| Extraction | ⅓ | Exact match against golden values, allowing harmless whitespace normalization. |
-| Classification | ⅓ | Match against expected canonical document categories. |
+| Extraction | ⅓ | Exact match against expected field values, allowing whitespace differences. |
+| Classification | ⅓ | Match the expected document type, issuing authority, language and jurisdiction. |
 | Translation | ⅓ | An AI judge checks whether the translation preserves the original meaning. |
 
 All three capabilities are weighted equally because each contributes to reliable document understanding.
 """
-    cases = report.get("dataset", {}).get("cases", [])
-    development = [case for case in cases if case.get("split") == "development"]
-    if development:
-        genuine = sum(case.get("source_type") == "genuine" for case in development)
-        synthetic = sum(case.get("source_type") == "synthetic" for case in development)
-        accuracy += f"\n**Test dataset** · {len(development)} documents"
-        if genuine + synthetic == len(development):
-            accuracy += f" — {genuine} real-world documents and {synthetic} synthetic specimens"
-        accuracy += "."
-        if holdout := sum(case.get("split") == "holdout" for case in cases):
-            if holdout == 1:
-                accuracy += " One additional document is reserved for holdout validation."
-            else:
-                accuracy += f" {holdout} additional documents are reserved for holdout validation."
-        accuracy += "\n"
-    accuracy += "\nDataset sources and detailed grading criteria are available in **Underlying Measurements**."
     concurrency = " The controlled CedarLens sweep uses one request at a time."
     if report.get("retest"):
         concurrency += " Historical pooled results remain provisional."

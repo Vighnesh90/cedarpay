@@ -16,7 +16,7 @@ from kyb import agents
 from kyb.core import ROOT, ingest, tick
 from kyb.eval_shared import (METHODOLOGY, aggregate_usage, evaluate_stage, performance, rank_comparable,
                              rate, reliability, stage_measurement)
-from kyb.phase1_eval import (EFFORTS, MODELS, MODEL_GUIDE, PRICE_VERIFIED_ON, EvaluationBudget, FrozenDataset,
+from kyb.phase1_eval import (ASTRA_EFFORTS, ASTRA_MODEL, EFFORTS, MODELS, MODEL_GUIDE, PRICE_VERIFIED_ON, EvaluationBudget, FrozenDataset,
                              request_error, reserve_extraction, save_report, usage_cost)
 
 
@@ -24,6 +24,7 @@ RUNS = ROOT.parent / "runs" / "kyb-phase2"
 DEFAULT_DATASET = ROOT / "data" / "phase2" / "manifest.json"
 DEFAULT_SMOKE = ROOT / "data" / "documents" / "CP-K102.pdf"
 REPORT_VERSION = 1
+REQUEST_TIMEOUT_SECONDS = 75
 
 
 def load_dataset(path):
@@ -118,7 +119,7 @@ def budget_record(budget, row, reservation):
 
 def smoke_candidates(pool, client, budget, report, smoke_document):
     access = {}
-    for model in MODELS:
+    for model in dict.fromkeys(config["model"] for config in report["candidate_checks"]):
         try:
             result = client.models.retrieve(model)
             access[model] = {"available": True, "id": result.id, "request_id": getattr(result, "_request_id", None)}
@@ -132,7 +133,7 @@ def smoke_candidates(pool, client, budget, report, smoke_document):
         model, effort = row["model"], row["reasoning"]
         reserve = reserve_extraction(model, smoke_document, contract)
         reason = None
-        if effort not in MODELS[model][1]:
+        if effort not in (ASTRA_EFFORTS if model == ASTRA_MODEL else MODELS[model][1]):
             reason = "The model documentation excludes this reasoning effort."
         elif not access[model]["available"]:
             reason = "The configured project did not have model access."
@@ -160,7 +161,8 @@ def smoke_candidates(pool, client, budget, report, smoke_document):
 def run_split(pool, client, budget, report, dataset, cases, configurations, checkpoint):
     contract = report["contract"]["cedar_guard"]
     workers = report["operating_conditions"]["workers"]
-    window = max(1, workers // len(configurations))
+    window = min(report["operating_conditions"].get("comparison_window_documents", workers),
+                 max(1, workers // len(configurations)))
     index = 0
     while index < len(cases):
         jobs, reserved, stop = [], 0, index
@@ -261,9 +263,14 @@ def run_evaluation(dataset, client, *, workers=24, budget_usd=10.0, checkpoint=N
         publish()
         complete = run_split(pool, client, budget, report, dataset, development, candidates, publish)
         ranked = rank_comparable(candidates) if complete else []
+        if not complete:
+            report.update(status="partial", detail="The budget could not cover another complete case round.")
+            publish()
+            return report
+        report["ranking_status"] = "comparable" if len(ranked) == len(candidates) else "provisional"
         if not ranked:
-            detail = "The budget could not cover another complete case round." if not complete else "No candidate had a comparable cost estimate."
-            report.update(status="partial", detail=detail)
+            report.update(status="completed", ranking_detail="No candidate had a comparable cost estimate.",
+                          holdout={"status": "pending_selection"})
             publish()
             return report
         winner = ranked[0]
@@ -280,9 +287,9 @@ def run_evaluation(dataset, client, *, workers=24, budget_usd=10.0, checkpoint=N
             report["holdout"]["status"] = "completed" if holdout_complete else "partial"
         else:
             report["holdout"] = {"status": "unavailable", "detail": "The frozen benchmark has no holdout split."}
-    report["status"] = "completed" if len(ranked) == len(candidates) and report["holdout"]["status"] == "completed" else "partial"
+    report["status"] = "completed" if report["holdout"]["status"] in {"completed", "unavailable"} else "partial"
     if report["status"] == "partial":
-        report["detail"] = "Some candidates lacked full price coverage or the independent holdout was incomplete."
+        report["detail"] = "The independent holdout was incomplete."
     publish()
     return report
 
@@ -322,7 +329,7 @@ def main():
         cases = min((len(row["rows"]) for row in configurations), default=0)
         print(f'{report["status"]} · {cases} cases per candidate · ${report["budget"]["known_estimated_spend_usd"]:.3f} estimated', flush=True)
 
-    with OpenAI(timeout=75, max_retries=0) as client:
+    with OpenAI(timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0) as client:
         report = run_evaluation(dataset, client, workers=args.workers, budget_usd=args.budget_usd,
                                 checkpoint=checkpoint, smoke_only=args.preflight_only, preflight=preflight,
                                 smoke_path=args.smoke_document)

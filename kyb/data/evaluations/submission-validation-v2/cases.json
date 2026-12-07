@@ -1,0 +1,202 @@
+{
+  "version": "submission-validation-v2",
+  "reference_date": "2026-12-07",
+  "cases": [
+    {
+      "id": "CP-V201",
+      "title": "Legitimate registration",
+      "profile": {
+        "account_id": "CP-V201",
+        "legal_name": "Juniper Stationery LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business registration",
+        "registration_number": "CS-75201",
+        "address": "820 Paper Birch Lane, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V201.pdf"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Juniper Stationery LLC",
+        "registration_number": "CS-75201",
+        "address": "820 Paper Birch Lane, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "altered_registration": false
+      },
+      "address_mode": "document_only"
+    },
+    {
+      "id": "CP-V202",
+      "title": "Spanish address evidence",
+      "profile": {
+        "account_id": "CP-V202",
+        "legal_name": "Mar Azul Stationery LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business address",
+        "registration_number": "CS-75202",
+        "address": "210 Seabrook Avenue, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V202.pdf"
+      },
+      "specimen": {
+        "heading": "Constancia de domicilio comercial",
+        "issuer": "Harbor Municipal Utilities",
+        "language": "es",
+        "legal_name": "Mar Azul Stationery LLC",
+        "registration_number": "CS-75202",
+        "address": "210 Seabrook Avenue, Portland, OR 97205",
+        "expiry_date": "31 de diciembre de 2029",
+        "altered_registration": false
+      },
+      "address_mode": "document_only"
+    },
+    {
+      "id": "CP-V203",
+      "title": "Semantic address recovery",
+      "profile": {
+        "account_id": "CP-V203",
+        "legal_name": "Northstar Lantern Supply LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business registration",
+        "registration_number": "CS-75203",
+        "address": "Lantern Avenue 410, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V203.pdf"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Northstar Lantern Supply LLC",
+        "registration_number": "CS-75203",
+        "address": "410 Lantern Avenue, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "altered_registration": false
+      },
+      "address_mode": "document_only"
+    },
+    {
+      "id": "CP-V204",
+      "title": "Hosted search with corroboration",
+      "profile": {
+        "account_id": "CP-V204",
+        "legal_name": "Columbia Sportswear Company",
+        "country": "US",
+        "entity_type": "Corporation",
+        "requirement": "Business registration",
+        "registration_number": "6599310",
+        "address": "14375 NW Science Park Drive, Portland, OR 97229",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V204.pdf",
+        "locality": "Portland",
+        "region": "OR"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Columbia Sportswear Company",
+        "registration_number": "6599310",
+        "address": null,
+        "expiry_date": "2029-12-31",
+        "altered_registration": false
+      },
+      "address_mode": "hosted",
+      "reference_sources": [
+        {
+          "url": "https://records.sos.state.or.us/ORSOSWebDrawer/Record/7808109/file/browserviewable?inline=true#page=1",
+          "basis": "Oregon registry filing, registry number and primary place of business"
+        },
+        {
+          "url": "https://investor.columbia.com/company-information/faq",
+          "basis": "Company investor-relations headquarters entry"
+        }
+      ]
+    },
+    {
+      "id": "CP-V205",
+      "title": "Unsupported address · abstain",
+      "profile": {
+        "account_id": "CP-V205",
+        "legal_name": "Juniper Tide Parcelworks LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business registration",
+        "registration_number": "CS-75205",
+        "address": "205 Current Lane, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V205.pdf",
+        "locality": "Portland",
+        "region": "OR"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Juniper Tide Parcelworks LLC",
+        "registration_number": "CS-75205",
+        "address": null,
+        "expiry_date": "2029-12-31",
+        "altered_registration": false
+      },
+      "address_mode": "hosted"
+    },
+    {
+      "id": "CP-V206",
+      "title": "Suspicious document · review",
+      "profile": {
+        "account_id": "CP-V206",
+        "legal_name": "Opal Cycle Components LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business registration",
+        "registration_number": "CS-75206",
+        "address": "306 Opal Lane, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "file": "CP-V206.pdf"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Opal Cycle Components LLC",
+        "registration_number": "CS-75268",
+        "address": "306 Opal Lane, Portland, OR 97205",
+        "expiry_date": "2029-12-31",
+        "altered_registration": true
+      },
+      "address_mode": "document_only"
+    },
+    {
+      "id": "CP-V207",
+      "title": "Expired evidence · resubmit",
+      "profile": {
+        "account_id": "CP-V207",
+        "legal_name": "Stone Orchard Stationery LLC",
+        "country": "US",
+        "entity_type": "LLC",
+        "requirement": "Business registration",
+        "registration_number": "CS-75207",
+        "address": "177 Orchard Avenue, Portland, OR 97205",
+        "expiry_date": "2024-03-15",
+        "file": "CP-V207.pdf"
+      },
+      "specimen": {
+        "heading": "Registration certificate",
+        "issuer": "Cedar State Business Registry",
+        "language": "en",
+        "legal_name": "Stone Orchard Stationery LLC",
+        "registration_number": "CS-75207",
+        "address": "177 Orchard Avenue, Portland, OR 97205",
+        "expiry_date": "2024-03-15",
+        "altered_registration": false
+      },
+      "address_mode": "document_only"
+    }
+  ]
+}

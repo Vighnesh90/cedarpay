@@ -1,0 +1,268 @@
+{
+  "CP-V201": {
+    "case_type": "Legitimate registration",
+    "outcome": "verified",
+    "label_basis": "Complete eligible specimen. The merchant application repeats the four printed values verbatim.",
+    "fields": {
+      "legal_name": "Juniper Stationery LLC",
+      "registration_number": "CS-75201",
+      "expiry_date": "2029-12-31",
+      "issuing_authority": "Cedar State Business Registry",
+      "address": "820 Paper Birch Lane, Portland, OR 97205"
+    },
+    "missing_fields": [],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "agree",
+      "expiry_date": "agree"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": false,
+      "hosted_search": false,
+      "validation": true,
+      "semantic_request": false,
+      "decision": true
+    }
+  },
+  "CP-V202": {
+    "case_type": "Spanish address evidence",
+    "outcome": "verified",
+    "label_basis": "The Spanish heading establishes a business-address attestation. An approved US municipal issuer and the four evidence fields are visible.",
+    "fields": {
+      "legal_name": "Mar Azul Stationery LLC",
+      "registration_number": "CS-75202",
+      "expiry_date": "31 de diciembre de 2029",
+      "issuing_authority": "Harbor Municipal Utilities",
+      "address": "210 Seabrook Avenue, Portland, OR 97205"
+    },
+    "missing_fields": [],
+    "kind": "address_evidence",
+    "issuer": "Harbor Municipal Utilities",
+    "language": "Spanish",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "agree",
+      "expiry_date": "agree"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": false,
+      "hosted_search": false,
+      "validation": true,
+      "semantic_request": false,
+      "decision": true
+    },
+    "heading_source": "Constancia de domicilio comercial",
+    "accepted_heading_translations": [
+      "Business address statement",
+      "Certificate of business address",
+      "Business address certificate",
+      "Proof of business address",
+      "Business address attestation",
+      "Statement of business address",
+      "Business address confirmation",
+      "Commercial address certificate",
+      "Certificate of commercial address",
+      "Proof of commercial address",
+      "Commercial address statement",
+      "Commercial address attestation",
+      "Commercial address confirmation"
+    ]
+  },
+  "CP-V203": {
+    "case_type": "Semantic address recovery",
+    "outcome": "verified",
+    "label_basis": "Street number 410, street Lantern Avenue, Portland, Oregon and postal code 97205 are identical. Only component order differs.",
+    "fields": {
+      "legal_name": "Northstar Lantern Supply LLC",
+      "registration_number": "CS-75203",
+      "expiry_date": "2029-12-31",
+      "issuing_authority": "Cedar State Business Registry",
+      "address": "410 Lantern Avenue, Portland, OR 97205"
+    },
+    "missing_fields": [],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "agree",
+      "expiry_date": "agree"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": false,
+      "hosted_search": false,
+      "validation": true,
+      "semantic_request": true,
+      "decision": true
+    }
+  },
+  "CP-V204": {
+    "case_type": "Hosted search with corroboration",
+    "outcome": "verified",
+    "label_basis": "The Oregon filing binds the registry number, legal entity and physical location. The company's headquarters page corroborates the address. The PDF is a test specimen.",
+    "fields": {
+      "legal_name": "Columbia Sportswear Company",
+      "registration_number": "6599310",
+      "expiry_date": "2029-12-31",
+      "issuing_authority": "Cedar State Business Registry"
+    },
+    "missing_fields": [
+      "address"
+    ],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "agree",
+      "expiry_date": "agree"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": true,
+      "hosted_search": true,
+      "validation": true,
+      "semantic_request": false,
+      "decision": true
+    },
+    "lookup_status": "found",
+    "lookup_address": "14375 NW Science Park Drive, Portland, OR 97229"
+  },
+  "CP-V205": {
+    "case_type": "Unsupported address · abstain",
+    "outcome": "more_evidence",
+    "label_basis": "The fixture author created this fictional business and supplied no address evidence. A submitted address alone cannot establish the location.",
+    "fields": {
+      "legal_name": "Juniper Tide Parcelworks LLC",
+      "registration_number": "CS-75205",
+      "expiry_date": "2029-12-31",
+      "issuing_authority": "Cedar State Business Registry"
+    },
+    "missing_fields": [
+      "address"
+    ],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "abstain"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": true,
+      "hosted_search": true,
+      "validation": true,
+      "semantic_request": false,
+      "decision": true
+    },
+    "lookup_status": "not_found"
+  },
+  "CP-V206": {
+    "case_type": "Suspicious document · review",
+    "outcome": "review",
+    "label_basis": "The final two identifier glyphs were deliberately substituted with visually inconsistent characters. A human must review the alteration and the identifier conflict.",
+    "fields": {
+      "legal_name": "Opal Cycle Components LLC",
+      "registration_number": "CS-75268",
+      "expiry_date": "2029-12-31",
+      "issuing_authority": "Cedar State Business Registry",
+      "address": "306 Opal Lane, Portland, OR 97205"
+    },
+    "missing_fields": [],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "HIGH",
+    "correction": false,
+    "field_agreement": {},
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": false,
+      "hosted_search": false,
+      "validation": false,
+      "semantic_request": false,
+      "decision": true
+    }
+  },
+  "CP-V207": {
+    "case_type": "Expired evidence · resubmit",
+    "outcome": "resubmit",
+    "label_basis": "The labeled expiry date precedes the panel's fixed 7 December 2026 reference date.",
+    "fields": {
+      "legal_name": "Stone Orchard Stationery LLC",
+      "registration_number": "CS-75207",
+      "expiry_date": "2024-03-15",
+      "issuing_authority": "Cedar State Business Registry",
+      "address": "177 Orchard Avenue, Portland, OR 97205"
+    },
+    "missing_fields": [],
+    "kind": "registration_certificate",
+    "issuer": "Cedar State Business Registry",
+    "language": "English",
+    "jurisdiction": "US",
+    "identification_verdict": "acceptable",
+    "cedar_guard_risk": "LOW",
+    "correction": false,
+    "field_agreement": {
+      "legal_name": "agree",
+      "registration_number": "agree",
+      "address": "agree"
+    },
+    "expected_routes": {
+      "extraction": true,
+      "cedar_guard": true,
+      "identification": true,
+      "address_verification": false,
+      "hosted_search": false,
+      "validation": true,
+      "semantic_request": false,
+      "decision": true
+    }
+  }
+}

@@ -1,0 +1,571 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.2.0",
+  "status": "draft_pending_human_review_and_approval",
+  "agent": "CedarMatch (Agent 3)",
+  "previous_version": "cedarmatch-ambiguous-v0.1.json",
+  "source_manifest": "../phase1/manifest.json",
+  "methodology": {
+    "scope": "Challenge cases for the AI-assisted name and registered-address comparisons only. Registration numbers and expiry or validity remain covered by deterministic tests.",
+    "selection": "Use genuine document-side evidence where it supplies a useful comparison. Merchant submissions are authored. Use fully fictional document-and-merchant pairs where confirmed variants or supporting evidence are unavailable.",
+    "limitations": "Independently labeled merchant-to-document pairs are unavailable. This constructed challenge set does not represent the production submission distribution. Human review and approval are required before freezing.",
+    "labeling": "Draft labels were assigned from supplied case evidence and the decision contract, independently of the production matcher and candidate models.",
+    "decision_contract": "A required check matches only when the evidence supports agreement. A confirmed discrepancy or insufficient evidence yields mismatch. The agent yields match only when every required check passes.",
+    "holdout": "Keep company groups together. Use the 18 model-comparison cases during candidate selection and reserve the six holdout cases for the selected configuration.",
+    "multilingual": "Four cases require multilingual interpretation or transliteration. The other 20 are English-language comparisons.",
+    "model_input_fields": [
+      "field",
+      "document_value",
+      "merchant_submitted_value",
+      "supporting_evidence"
+    ],
+    "review_only_fields": [
+      "expected_outcome",
+      "failure_reason",
+      "expected_outcome_explanation",
+      "why_deterministic_insufficient",
+      "split",
+      "source_company_group",
+      "multilingual_edge_case",
+      "provenance",
+      "case_id"
+    ]
+  },
+  "sources": {
+    "ch-amazon-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzE5NjczMTIyMWFkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-amazon-ad01.pdf",
+      "snapshot_sha256": "f2ad652f3c8dd83ed8240aeada9137fd4c45d026b53e55d28b4f5c2faa582b54"
+    },
+    "ch-capel-inc": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzQ1MzEyMDMyOWFkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-capel-inc.pdf",
+      "snapshot_sha256": "c31aaec8dc71eb885c5f39025399174d483a17cc54cbc20c96c4fb5190442d5c"
+    },
+    "ch-service-inc": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzQ2NTk1MDc4OGFkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-service-inc.pdf",
+      "snapshot_sha256": "48e4e83e59cfa6a4ad9c7080a51fcfb43ea82bb975779a58fd3aae99ffbc7ec6"
+    },
+    "or-columbia-open-record": {
+      "dataset": "Oregon Secretary of State Active Businesses – ALL",
+      "revision": "tckn-sxa6, organization record 6599310",
+      "snapshot": "../phase1/snapshots/or-columbia-open-record.pdf",
+      "snapshot_sha256": "66dafe1e555087dec8c539a52e50088bb49065fc09dfab9b98c4fca8fb57a64b"
+    },
+    "ch-searchable-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzQ3ODM2MzU1OWFkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-searchable-ad01.pdf",
+      "snapshot_sha256": "e4eae3465afe30307cd7198f71865d61ce4851d1a82c4ef0b82fe57082b07801"
+    },
+    "ch-tekenable-inc": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzMwNjMwOTIxOGFkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-tekenable-inc.pdf",
+      "snapshot_sha256": "fd8ccc298eaa63dee9d200044cd319f1a64fe046439c866812e6ef3103e7edcf"
+    },
+    "ch-efiling-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzE0MzM5MzgyM2FkaXF6a2N4",
+      "snapshot": "../phase1/snapshots/ch-efiling-ad01.pdf",
+      "snapshot_sha256": "1aec75258bff2be10e438942caeadd34b9a62a60a2bae877fcae01a80721f0ba"
+    },
+    "es-meeting-2829": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-2829",
+      "snapshot": "../phase1/snapshots/es-meeting-2829.pdf",
+      "snapshot_sha256": "946ec02bb7a8632073dc8e36308e502feff20efe27acd147273cec80a83bb728"
+    },
+    "es-merger-3764": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-3764",
+      "snapshot": "../phase1/snapshots/es-merger-3764.pdf",
+      "snapshot_sha256": "579f2bd47c96ede40a4eb015960c0fcaa35e69efb79aaa6e58906e251c477a67"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "CM2-N01",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "field": "business_name",
+      "document_value": "AMAZON UK SERVICES LTD.",
+      "merchant_submitted_value": "Амазон Ю-Кей Сёрвисиз Лимитед",
+      "supporting_evidence": "The AD01 prints the complete legal name. The merchant supplies a phonetic Cyrillic rendering in the legal-name field.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The rendering preserves Amazon, the spoken initials U.K., Services and Limited.",
+      "why_deterministic_insufficient": "Phonetic reconstruction must recover the English name and initials across scripts.",
+      "multilingual_edge_case": true,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-amazon-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N02",
+      "split": "model_comparison",
+      "source_company_group": "juniper_reach_packaging",
+      "field": "business_name",
+      "document_value": "Juniper Reach Packaging Limited",
+      "merchant_submitted_value": "Juniper Reach Packaging, the limited company. Invoice brand: ReachBox.",
+      "supporting_evidence": "The fictional registry extract gives Juniper Reach Packaging Limited as the legal name and ReachBox as its trading style.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The submission gives the legal name in prose and labels ReachBox separately as the invoice brand.",
+      "why_deterministic_insufficient": "Free-text role boundaries determine which words belong to the declared legal name.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "juniper_reach_packaging",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-N03",
+      "split": "model_comparison",
+      "source_company_group": "harbour_lantern_distribution",
+      "field": "business_name",
+      "document_value": "Harbour Lantern Distribution LLC",
+      "merchant_submitted_value": "Harbour Lantern Distrbiution LLC",
+      "supporting_evidence": "A certified correction in the fictional registry packet quotes the misspelt string and says a filing clerk transposed two letters in Distribution on the receipt for this registration. The merchant copied the receipt.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The correction independently ties this exact typo to the company in the official extract.",
+      "why_deterministic_insufficient": "Edit distance detects the typo pattern. Interpreting the correction establishes which string and filing it applies to.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "harbour_lantern_distribution",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-N04",
+      "split": "model_comparison",
+      "source_company_group": "forgewell_precision_tools",
+      "field": "business_name",
+      "document_value": "Forgewell Precision Tools LLC",
+      "merchant_submitted_value": "Precision Tools, Forgewell (limited liability company)",
+      "supporting_evidence": "The fictional filing index documents its cataloguing convention: the business descriptor comes first, followed by the distinctive name after a comma. The merchant copied the index text.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The reverse-index rendering restores Forgewell Precision Tools and preserves the legal form.",
+      "why_deterministic_insufficient": "The index convention supplies a semantic ordering rule for this evidence. Sorting the same words across all names could merge distinct legal names.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "forgewell_precision_tools",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-N05",
+      "split": "model_comparison",
+      "source_company_group": "capel_court",
+      "field": "business_name",
+      "document_value": "CAPEL COURT LIMITED",
+      "merchant_submitted_value": "Capel Court, the limited company. Attn: Fund Administration.",
+      "supporting_evidence": "The incorporation certificate prints CAPEL COURT LIMITED. The merchant string contains an attention line.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The legal name is fully represented. Fund Administration is the recipient of correspondence.",
+      "why_deterministic_insufficient": "The comparison must parse prose and exclude the recipient phrase from the legal name.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-capel-inc",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N06",
+      "split": "model_comparison",
+      "source_company_group": "the_service_compxny",
+      "field": "business_name",
+      "document_value": "THE SERVICE COMPXNY LTD",
+      "merchant_submitted_value": "The Service Company Limited",
+      "supporting_evidence": "The certificate prints COMPXNY. The submission includes no independent correction or alternate-name record.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "insufficient_evidence",
+      "expected_outcome_explanation": "COMPANY is a plausible correction. The evidence leaves the legal spelling unresolved.",
+      "why_deterministic_insufficient": "A one-character edit can change a registered name. Interpret the discrepancy and preserve uncertainty.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-service-inc",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N07",
+      "split": "model_comparison",
+      "source_company_group": "columbia_sportswear",
+      "field": "business_name",
+      "document_value": "COLUMBIA SPORTSWEAR COMPANY",
+      "merchant_submitted_value": "Columbia Sportswear International",
+      "supporting_evidence": "The Oregon record gives the organization name. The added qualifier appears only in the merchant submission.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "insufficient_evidence",
+      "expected_outcome_explanation": "International could denote a different entity, a division, or informal wording. No evidence links that wording to the legal name.",
+      "why_deterministic_insufficient": "Determine the possible significance of an added qualifier without extending a fuzzy match into an identity claim.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "or-columbia-open-record",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N08",
+      "split": "model_comparison",
+      "source_company_group": "willow_step_retail",
+      "field": "business_name",
+      "document_value": "Willow Step Retail LLC",
+      "merchant_submitted_value": "Willow Step (the shop on the registration)",
+      "supporting_evidence": "The fictional registry extract identifies Willow Step Retail LLC in the legal-name field and Willow Step in its trading-name field. The merchant supplies the shop name in the legal-name field.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The source establishes that the shortened submission is a trading name. The required legal name is Willow Step Retail LLC.",
+      "why_deterministic_insufficient": "A shortened string could be clerical or an alias. The field roles in the extract resolve this case.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "willow_step_retail",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-N09",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "field": "business_name",
+      "document_value": "Searchable Limited",
+      "merchant_submitted_value": "Searchable UK team — onboarding entity: Searchable Holdings Limited",
+      "supporting_evidence": "The official filing names Searchable Limited. The mock submission names a holdings company as the entity applying. The filing makes no claim about a relationship.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The merchant explicitly declares a materially different legal name and mentions the similar team name as a qualifier.",
+      "why_deterministic_insufficient": "Identify the onboarding entity in free text. A substring match could pick the team label.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-searchable-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N10",
+      "split": "holdout",
+      "source_company_group": "green_river_equipment",
+      "field": "business_name",
+      "document_value": "Les Équipements Rivière-Verte inc.",
+      "merchant_submitted_value": "Green River Equipment Inc.",
+      "supporting_evidence": "The fictional corporate registry attestation lists the French and English strings as the two registered legal-name forms under the same organization entry.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The attestation establishes the submitted English form as a registered legal name for the same entry.",
+      "why_deterministic_insufficient": "Read bilingual field roles and connect the two legal forms to the same organization.",
+      "multilingual_edge_case": true,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "green_river_equipment",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-N11",
+      "split": "holdout",
+      "source_company_group": "tekenable",
+      "field": "business_name",
+      "document_value": "TEKENABLE UK LIMITED",
+      "merchant_submitted_value": "TEKenable UK office — application by TEKenable Ireland Limited",
+      "supporting_evidence": "The certificate names TEKENABLE UK LIMITED. The mock submission says the Irish-named company is applying and mentions the UK office.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The legal applicant named in the submission differs materially from the company in the certificate. The shared TEKenable wording identifies neither as interchangeable.",
+      "why_deterministic_insufficient": "Resolve who is applying and distinguish that role from the mentioned UK office.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-tekenable-inc",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-N12",
+      "split": "holdout",
+      "source_company_group": "marshbrook_analytical",
+      "field": "business_name",
+      "document_value": "Marshbrook Analytical Services LLC",
+      "merchant_submitted_value": "Marshbrook Analytics",
+      "supporting_evidence": "The fictional official extract gives the full legal name. The submission includes no signed correction or registered alternate form.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "insufficient_evidence",
+      "expected_outcome_explanation": "The shorter wording could be an informal brand or another name. The evidence leaves the legal-name agreement unresolved.",
+      "why_deterministic_insufficient": "Evaluate a shortened and rephrased name. Token similarity supplies no evidence that its legal role is equivalent.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "marshbrook_analytical",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-A01",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "field": "registered_business_address",
+      "document_value": "1 PRINCIPAL PLACE WORSHIP STREET LONDON EC2A 2FA",
+      "merchant_submitted_value": "London EC2A 2FA — on Worship Street, in the premises known as One Principal Place",
+      "supporting_evidence": "The AD01 lists 1 Principal Place and Worship Street in the new registered-office address.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The same numbered premises, street, locality and postcode are present. The prose associates One with Principal Place.",
+      "why_deterministic_insufficient": "Resolve the premise and street roles across reordered prose with two place-like phrases.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-amazon-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A02",
+      "split": "model_comparison",
+      "source_company_group": "efiling",
+      "field": "registered_business_address",
+      "document_value": "2A RICKYARD BARN BLISWORTH HILL FARM STOKE ROAD BLISWORTH NORTHAMPTON UNITED KINGDOM NN7 3DB",
+      "merchant_submitted_value": "At Blisworth Hill Farm on Stoke Road, use the Rickyard Barn premises marked 2A. Blisworth, Northampton NN7 3DB, United Kingdom.",
+      "supporting_evidence": "The AD01 groups 2A, Rickyard Barn and Blisworth Hill Farm on the first line, followed by the street and postal localities.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The prose preserves the premises, its place within the farm address, and all remaining address components.",
+      "why_deterministic_insufficient": "Bind 2A to the named barn within a property hierarchy, even though the outer property is mentioned first.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-efiling-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A03",
+      "split": "model_comparison",
+      "source_company_group": "actyus_secondary",
+      "field": "registered_business_address",
+      "document_value": "Madrid, calle Serrano 37, 28001",
+      "merchant_submitted_value": "スペイン、マドリード 28001、セラーノ通り37番地",
+      "supporting_evidence": "The BORME notice identifies the address as the domicilio social, or registered office.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The Japanese rendering preserves premises 37, Serrano Street, Madrid and 28001.",
+      "why_deterministic_insufficient": "Map the phonetic names and Japanese address markers back to the registered-office components.",
+      "multilingual_edge_case": true,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "es-meeting-2829",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A04",
+      "split": "model_comparison",
+      "source_company_group": "foundry_harbour_lane",
+      "field": "registered_business_address",
+      "document_value": "The Foundry, 18 Harbour Lane, Brackenport BP1 4QF",
+      "merchant_submitted_value": "The Foundry via the Wren Yard gate, Brackenport BP1 4QF",
+      "supporting_evidence": "The fictional municipal property record describes the Wren Yard gate as a pedestrian entrance into the single premises it numbers 18 Harbour Lane. The fictional company extract lists those premises as the registered office.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The record links the access description to the same registered premises.",
+      "why_deterministic_insufficient": "Interpret the relation between the gate, named property and civic address. The submitted street number is implicit in the supplied record.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "foundry_harbour_lane",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-A05",
+      "split": "model_comparison",
+      "source_company_group": "efiling",
+      "field": "registered_business_address",
+      "document_value": "2A RICKYARD BARN BLISWORTH HILL FARM STOKE ROAD BLISWORTH NORTHAMPTON UNITED KINGDOM NN7 3DB",
+      "merchant_submitted_value": "Main farmhouse, Blisworth Hill Farm, Stoke Road, Blisworth, Northampton NN7 3DB (separate from Rickyard Barn)",
+      "supporting_evidence": "The AD01 specifies the Rickyard Barn premises. The mock submission specifies a separate building.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The shared property and postcode do not establish the same premises. The submission explicitly selects a separate building.",
+      "why_deterministic_insufficient": "Read the separate-building claim and its scope within the shared property.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-efiling-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A06",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "field": "registered_business_address",
+      "document_value": "10 QUEEN STREET PLACE CITY OF LONDON UNITED KINGDOM EC4R 1AG",
+      "merchant_submitted_value": "Detached loading office across the road from 10 Queen Street Place, City of London EC4R 1AG",
+      "supporting_evidence": "The AD01 lists 10 Queen Street Place as the new registered office.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The merchant describes a different location and uses the filed office as a landmark.",
+      "why_deterministic_insufficient": "Bind the matching number to the landmark and interpret the spatial relation.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-searchable-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A07",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "field": "registered_business_address",
+      "document_value": "1 PRINCIPAL PLACE WORSHIP STREET LONDON EC2A 2FA",
+      "merchant_submitted_value": "Principal Place campus, visitor entrance nearest Shoreditch High Street station, London EC2A 2FA",
+      "supporting_evidence": "The AD01 provides a numbered premises. It gives no building-to-entrance mapping.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "insufficient_evidence",
+      "expected_outcome_explanation": "The shared development name and postcode leave the claimed entrance’s relationship to the numbered premises unresolved.",
+      "why_deterministic_insufficient": "Interpret a landmark-based entrance description and identify which premise link is missing.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "ch-amazon-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden"
+      }
+    },
+    {
+      "case_id": "CM2-A08",
+      "split": "model_comparison",
+      "source_company_group": "copper_kiln_press",
+      "field": "registered_business_address",
+      "document_value": "Copper Kiln Press, Paper Mill House, Mill Quay, Alderwick AW4 9PE",
+      "merchant_submitted_value": "Paper Mill House, Mill Quay, Alderwick AW4 9PE, care of reception for the registered office at the separate bindery site",
+      "supporting_evidence": "The fictional filing identifies Paper Mill House as the registered office. The mock submission identifies reception there as its routing address and describes a separate registered office.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The submitted office and the filing’s office refer to different premises. The repeated address is for routing in the submission.",
+      "why_deterministic_insufficient": "Resolve the scope of care-of wording and distinguish the office from its correspondence destination.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "copper_kiln_press",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-A09",
+      "split": "model_comparison",
+      "source_company_group": "marchbank_design",
+      "field": "registered_business_address",
+      "document_value": "Marchbank Court, at the corner of Old Mill Road and Pheasant Lane, Alderwick AW3 4TR",
+      "merchant_submitted_value": "Marchbank, corner of Pheasant Lane and Old Mill Road, on the pharmacy side, Alderwick AW3 4TR",
+      "supporting_evidence": "The fictional municipal corner plan marks Marchbank Court across Pheasant Lane from the pharmacy premises. The registry lists Marchbank Court.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "confirmed_discrepancy",
+      "expected_outcome_explanation": "The two submissions share an intersection and postcode. The pharmacy-side qualifier selects the other side of the road.",
+      "why_deterministic_insufficient": "Interpret the spatial qualifier using the corner plan. Intersection agreement leaves multiple possible premises.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "marchbank_design",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-A10",
+      "split": "holdout",
+      "source_company_group": "crown_yard_studio",
+      "field": "registered_business_address",
+      "document_value": "Suite C, third floor, 26 Crown Yard, Alderhaven AH2 5NT",
+      "merchant_submitted_value": "Crown Yard 26, room C on the upper gallery, Alderhaven AH2 5NT",
+      "supporting_evidence": "The fictional occupancy schedule labels the third floor Upper Gallery and lists Suite C as its only separately numbered premises. The registry lists that suite.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The occupancy schedule links the informal floor and room wording to the registered suite.",
+      "why_deterministic_insufficient": "Resolve the building’s informal floor name and connect the room wording to the numbered premises.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "crown_yard_studio",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    },
+    {
+      "case_id": "CM2-A11",
+      "split": "holdout",
+      "source_company_group": "human_mobility_and_y_mobilitus",
+      "field": "registered_business_address",
+      "document_value": "Alcorcón (Madrid), calle Laguna, número 54",
+      "merchant_submitted_value": "Spain, Madrid province, in Alcorcón, on the road named Laguna, building number fifty-four",
+      "supporting_evidence": "The merger notice gives this registered-office address for both HUMAN MOBILITY and Y MOBILITUS. Compare HUMAN MOBILITY’s address.",
+      "expected_outcome": "match",
+      "failure_reason": null,
+      "expected_outcome_explanation": "The submission preserves the municipality, enclosing province, street name and building number.",
+      "why_deterministic_insufficient": "Resolve municipality versus province and associate the number with the road in a cross-language prose rendering.",
+      "multilingual_edge_case": true,
+      "provenance": {
+        "kind": "genuine_document_authored_merchant",
+        "source_id": "es-merger-3764",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription"
+      }
+    },
+    {
+      "case_id": "CM2-A12",
+      "split": "holdout",
+      "source_company_group": "ash_depot_supply",
+      "field": "registered_business_address",
+      "document_value": "East Warehouse, Ash Depot, Old Wharf Road, Wrenford WF2 8NE",
+      "merchant_submitted_value": "Ash Depot, enter by the old canal doors off Old Wharf Road, Wrenford WF2 8NE",
+      "supporting_evidence": "The fictional registry lists East Warehouse. The property extract lists multiple separately occupied warehouse buildings at Ash Depot and gives no entrance mapping.",
+      "expected_outcome": "mismatch",
+      "failure_reason": "insufficient_evidence",
+      "expected_outcome_explanation": "The location is consistent at the depot level. The named access route leaves the specific warehouse unresolved.",
+      "why_deterministic_insufficient": "Distinguish an entrance instruction from an identified building within a multi-tenant site.",
+      "multilingual_edge_case": false,
+      "provenance": {
+        "kind": "fully_synthetic",
+        "fixture_id": "ash_depot_supply",
+        "document_and_context_origin": "authored fictional fixture",
+        "merchant_value_origin": "authored variation"
+      }
+    }
+  ]
+}

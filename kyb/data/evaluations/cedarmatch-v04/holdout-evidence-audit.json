@@ -1,0 +1,95 @@
+{
+  "status": "blocked_by_evidence",
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.3.0",
+  "holdout": {
+    "frozen_file": "../cedarmatch-ambiguous-v0.3.json",
+    "file_sha256": "08252a2b327fe94560939a07042b1b08748b7705a0f3a468a721a9d786d45b26",
+    "case_ids": [
+      "CM3-N03",
+      "CM3-N10",
+      "CM3-N11",
+      "CM3-A09",
+      "CM3-A10",
+      "CM3-A12"
+    ]
+  },
+  "selected_configuration": {
+    "model": "gpt-6-luna",
+    "reasoning": "medium"
+  },
+  "prompt_version": "cedarmatch-semantic-v1.1",
+  "case_count": 6,
+  "evidence_passes": 0,
+  "python_baseline": {
+    "correct": 3,
+    "total": 6,
+    "accuracy": 0.5,
+    "false_accepts": 0,
+    "false_rejects": 3
+  },
+  "model_results": null,
+  "api_requests": 0,
+  "api_cost_usd": 0.0,
+  "rows": [
+    {
+      "case_id": "CM3-N03",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "Authored excerpt has no source document and captured CedarLens citation."
+    },
+    {
+      "case_id": "CM3-N10",
+      "field": "legal_name",
+      "expected": "match",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "Authored excerpt has no source document and captured CedarLens citation."
+    },
+    {
+      "case_id": "CM3-N11",
+      "field": "legal_name",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "The frozen page cannot corroborate the complete extracted field through the application evidence gate."
+    },
+    {
+      "case_id": "CM3-A09",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "Authored excerpt has no source document and captured CedarLens citation."
+    },
+    {
+      "case_id": "CM3-A10",
+      "field": "address",
+      "expected": "match",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "Authored excerpt has no source document and captured CedarLens citation."
+    },
+    {
+      "case_id": "CM3-A12",
+      "field": "address",
+      "expected": "mismatch",
+      "python": "mismatch",
+      "route_with_authored_excerpt": "ambiguous",
+      "grounded_route": "mismatch",
+      "routing_reason": "Missing or unverified evidence for the document value.",
+      "evidence_gap": "Authored excerpt has no source document and captured CedarLens citation."
+    }
+  ]
+}

@@ -1,0 +1,576 @@
+{
+  "dataset_version": "cedarpay-cedarmatch-ambiguous-v0.1.0",
+  "status": "proposed_for_review",
+  "agent": "CedarMatch (Agent 3)",
+  "source_manifest": "../phase1/manifest.json",
+  "purpose": "Compare ambiguous document and merchant values after deterministic comparisons. Assess the field in the role and time frame defined by the case context.",
+  "outcome_definitions": {
+    "equivalent": "The supplied evidence supports the same field value in the stated scope, including source-attested names or faithful linguistic renderings.",
+    "material_mismatch": "The supplied evidence establishes a material conflict in the compared value, entity role, time frame, or address role.",
+    "unable_to_verify": "The evidence leaves a material question unresolved, such as an unconfirmed legal alias, effective name change, or incomplete office location."
+  },
+  "methodology": {
+    "labels": "Draft annotations based on direct review of the frozen source evidence and the meaning of the submitted text. The production matcher and candidate model outputs were excluded from labeling.",
+    "scope": "Assess a proposed or historical designation only where the case explicitly requests that designation. Oregon cases assess the principal place of business named in the source. The incomplete Canadian address cases assess whether the evidence can verify the more specific submission.",
+    "case_mix": "Each field has four cases per outcome. Within each field and outcome, three cases are in model comparison and one is in holdout. All 24 cases use genuine document-side values, including values newly transcribed from frozen snapshots.",
+    "merchant_inputs": "All merchant submissions are authored examples. A submission can describe a hypothetical office, relationship, or legal form. Treat such statements as claims to compare, not independent corroboration. No purported supporting registry record was fabricated.",
+    "split": "18 model-comparison cases and six holdout cases. Whole company groups, including named related parties in the same filing, stay together. Balance each split within field and outcome. Reserve holdout for use after candidate selection.",
+    "model_input_fields": [
+      "field",
+      "document_value",
+      "merchant_submitted_value",
+      "supporting_context"
+    ],
+    "review_only_fields": [
+      "case_id",
+      "split",
+      "source_company_group",
+      "expected_outcome",
+      "expected_outcome_explanation",
+      "why_ai",
+      "provenance"
+    ],
+    "review_limit": "Initial single-reviewer labels. No candidate model or production routing has been run against these cases. Linguistic interpretation and judgeability of the proposed-name cases are review priorities."
+  },
+  "sources": {
+    "ca-koho": {
+      "dataset": "Canada Gazette Part I, official French notices",
+      "revision": "g1-16013 page 32",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ca-koho.pdf",
+      "snapshot_sha256": "6603baff56c9263ff820054d4a270b3816aeffc1441d1f09a610b7d029069e90"
+    },
+    "ca-cidel": {
+      "dataset": "Canada Gazette Part I, official French notices",
+      "revision": "g1-14720 page 24",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ca-cidel.pdf",
+      "snapshot_sha256": "f5772dc3224ff32308d92cd20591fb4f82a4db24002eb221f05c5026dc525731"
+    },
+    "ca-firstcan": {
+      "dataset": "Canada Gazette Part I, official French notices",
+      "revision": "g1-13837 page 33",
+      "cedarlens_split": "holdout",
+      "snapshot": "../phase1/snapshots/ca-firstcan.pdf",
+      "snapshot_sha256": "babe8a09a57648b690a814750108ac70c120c8a73fe5c6c6d8c1b7005e98c08c"
+    },
+    "ch-amazon-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzE5NjczMTIyMWFkaXF6a2N4",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ch-amazon-ad01.pdf",
+      "snapshot_sha256": "f2ad652f3c8dd83ed8240aeada9137fd4c45d026b53e55d28b4f5c2faa582b54"
+    },
+    "ch-efiling-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzE0MzM5MzgyM2FkaXF6a2N4",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ch-efiling-ad01.pdf",
+      "snapshot_sha256": "1aec75258bff2be10e438942caeadd34b9a62a60a2bae877fcae01a80721f0ba"
+    },
+    "ch-searchable-ad01": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzQ3ODM2MzU1OWFkaXF6a2N4",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ch-searchable-ad01.pdf",
+      "snapshot_sha256": "e4eae3465afe30307cd7198f71865d61ce4851d1a82c4ef0b82fe57082b07801"
+    },
+    "ch-service-inc": {
+      "dataset": "Companies House public filing history",
+      "revision": "MzQ2NTk1MDc4OGFkaXF6a2N4",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/ch-service-inc.pdf",
+      "snapshot_sha256": "48e4e83e59cfa6a4ad9c7080a51fcfb43ea82bb975779a58fd3aae99ffbc7ec6"
+    },
+    "es-transform-4166": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-4166",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/es-transform-4166.pdf",
+      "snapshot_sha256": "d8e66ef334ce3a9b62cc3d80df19170f71b12538f19b3fe5f51b013e36b3ee0a"
+    },
+    "es-transform-5288": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-5288",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/es-transform-5288.pdf",
+      "snapshot_sha256": "238ddd9db1e3d9094f5b0be89ca99376919df3ff993f5e199f172e48dc3025fa"
+    },
+    "es-transform-5925": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-5925",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/es-transform-5925.pdf",
+      "snapshot_sha256": "605d80ca0cd9622f104bd24eb0ed7f35138f58b9ad2465365c37ce36682dc75c"
+    },
+    "es-meeting-2829": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-2829",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/es-meeting-2829.pdf",
+      "snapshot_sha256": "946ec02bb7a8632073dc8e36308e502feff20efe27acd147273cec80a83bb728"
+    },
+    "es-merger-3764": {
+      "dataset": "Boletín Oficial del Registro Mercantil",
+      "revision": "BORME-C-2025-3764",
+      "cedarlens_split": "holdout",
+      "snapshot": "../phase1/snapshots/es-merger-3764.pdf",
+      "snapshot_sha256": "579f2bd47c96ede40a4eb015960c0fcaa35e69efb79aaa6e58906e251c477a67"
+    },
+    "or-nike-open-record": {
+      "dataset": "Oregon Secretary of State Active Businesses – ALL",
+      "revision": "tckn-sxa6, organization record 8739914",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/or-nike-open-record.pdf",
+      "snapshot_sha256": "87f01f5a760aeaa4b739cc5db5af5617e431f40ef5e15bc5e541f991f998cd55"
+    },
+    "or-columbia-open-record": {
+      "dataset": "Oregon Secretary of State Active Businesses – ALL",
+      "revision": "tckn-sxa6, organization record 6599310",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/or-columbia-open-record.pdf",
+      "snapshot_sha256": "66dafe1e555087dec8c539a52e50088bb49065fc09dfab9b98c4fca8fb57a64b"
+    },
+    "or-lithia-open-record": {
+      "dataset": "Oregon Secretary of State Active Businesses – ALL",
+      "revision": "tckn-sxa6, organization record 8513111",
+      "cedarlens_split": "development",
+      "snapshot": "../phase1/snapshots/or-lithia-open-record.pdf",
+      "snapshot_sha256": "0db0a7cb7b9d5fb7dd5db68762bc473b6e3a046b81fbd03a4bd197e1e03300a6"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "CM-N01",
+      "split": "model_comparison",
+      "source_company_group": "koho_parent_and_applicant",
+      "field": "business_name",
+      "document_value": "Banque KOHO",
+      "merchant_submitted_value": "KOHO Bank",
+      "supporting_context": "The notice says « sous le nom de “Banque KOHO” en français et le nom de “KOHO Bank” en anglais ». The merchant is supplying the English rendering of the proposed bank name in that notice.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The publisher explicitly pairs the two forms for the same proposed bank. The comparison concerns that designation as printed.",
+      "why_ai": "Read the bilingual naming construction and resolve which entity and proposed name it modifies.",
+      "provenance": {
+        "source_id": "ca-koho",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N02",
+      "split": "model_comparison",
+      "source_company_group": "deian",
+      "field": "business_name",
+      "document_value": "DEIAN, sociedad limitada",
+      "merchant_submitted_value": "DEIAN (Spanish private limited liability company)",
+      "supporting_context": "The notice says « girando en lo sucesivo bajo la denominación DEIAN, sociedad limitada ». The submission requests the English rendering of the post-conversion designation in the notice.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The merchant preserves DEIAN and describes the legal-form words in English. The notice expressly gives the post-conversion designation. The label concerns its rendering.",
+      "why_ai": "Distinguish the unchanged name from its translated legal-form descriptor and keep the comparison scoped to the announced designation.",
+      "provenance": {
+        "source_id": "es-transform-5288",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N03",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "field": "business_name",
+      "document_value": "AMAZON UK SERVICES LTD.",
+      "merchant_submitted_value": "Амазон Ю-Кей Сёрвисиз Лимитед",
+      "supporting_context": "The AD01 prints the full English name. The merchant enters the legal-name value in Cyrillic. The comparison asks whether it preserves the printed name as a phonetic rendering.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The rendering preserves Amazon, the spoken letters U.K., Services, and Limited. Every component has a phonetic counterpart in the printed name.",
+      "why_ai": "An ordinary script conversion yields phonetic spellings such as Yu-Key and Syorvisiz. Interpret these as the spoken English components in context.",
+      "provenance": {
+        "source_id": "ch-amazon-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N04",
+      "split": "model_comparison",
+      "source_company_group": "koho_parent_and_applicant",
+      "field": "business_name",
+      "document_value": "Banque KOHO",
+      "merchant_submitted_value": "KOHO Financial Inc. (société mère)",
+      "supporting_context": "The notice says 15391326 Canada Inc. is a « filiale en propriété exclusive de KOHO Financial Inc. » and describes Banque KOHO as the name under which the subsidiary seeks continuance. The merchant enters the parent as applicant.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The proposed bank name belongs to the subsidiary’s application. The merchant selects the separately named parent.",
+      "why_ai": "Resolve the parent and applicant roles in French despite the shared KOHO name.",
+      "provenance": {
+        "source_id": "ca-koho",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N05",
+      "split": "model_comparison",
+      "source_company_group": "actyus_secondary",
+      "field": "business_name",
+      "document_value": "ACTYUS SECONDARY, S.C.R, S.A.",
+      "merchant_submitted_value": "Actyus Secondary Fund (applicant is a limited partnership)",
+      "supporting_context": "The BORME heading identifies the company convening the meeting as ACTYUS SECONDARY, S.C.R, S.A. The merchant identifies the applicant’s legal form in prose as a limited partnership.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The named company is a Spanish sociedad anónima. A limited partnership is a different asserted legal form even when the fund wording is similar.",
+      "why_ai": "Parse which words describe legal form, then distinguish the underlying forms across languages.",
+      "provenance": {
+        "source_id": "es-meeting-2829",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N06",
+      "split": "model_comparison",
+      "source_company_group": "global_datamediatech_systems",
+      "field": "business_name",
+      "document_value": "GLOBAL DATAMEDIATECH SYSTEMS, S.A.",
+      "merchant_submitted_value": "Global Datum Tech, S.L. (the post-conversion name)",
+      "supporting_context": "The requested name is the pre-conversion designation. The notice identifies GLOBAL DATAMEDIATECH SYSTEMS, S.A. before the conversion and records « el cambio de denominación social a “GLOBAL DATUM TECH, S.L.” ».",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The notice links the names to the same company at different stages. The submitted post-conversion designation differs materially from the requested pre-conversion designation.",
+      "why_ai": "Read the scope of the rename and the time reference. Shared identity and similar words cannot settle the scoped name comparison.",
+      "provenance": {
+        "source_id": "es-transform-5925",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N07",
+      "split": "model_comparison",
+      "source_company_group": "the_service_compxny",
+      "field": "business_name",
+      "document_value": "THE SERVICE COMPXNY LTD",
+      "merchant_submitted_value": "The Service Company Limited",
+      "supporting_context": "The certificate prints COMPXNY. The merchant provides a free-text name. The supplied submission has no corroborating identifier or name-change evidence.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "COMPANY could be an informal correction or a different legal spelling. The printed name alone cannot establish the candidate’s identity.",
+      "why_ai": "Recognize a plausible intentional spelling or transcription change and abstain when a fuzzy match would silently change the registered name.",
+      "provenance": {
+        "source_id": "ch-service-inc",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N08",
+      "split": "model_comparison",
+      "source_company_group": "columbia_sportswear",
+      "field": "business_name",
+      "document_value": "COLUMBIA SPORTSWEAR COMPANY",
+      "merchant_submitted_value": "Columbia Sportswear International",
+      "supporting_context": "The Oregon snapshot gives the organization name. The submission provides a name only. No corporate relationship or alternate-name evidence accompanies it.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The extra qualifier could denote a division, another entity, or informal wording. The registry excerpt leaves the relationship unresolved.",
+      "why_ai": "Assess the possible legal significance of the qualifier without treating shared distinctive words as identity evidence.",
+      "provenance": {
+        "source_id": "or-columbia-open-record",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N09",
+      "split": "model_comparison",
+      "source_company_group": "barcelona_sea_offices",
+      "field": "business_name",
+      "document_value": "BARCELONA SEA OFFICES, S.A.",
+      "merchant_submitted_value": "Barcelona Sea Offices, S.L. (current registered name)",
+      "supporting_context": "The notice announces approval to change from sociedad anónima to sociedad limitada. The requested field is the currently effective registered name. The supplied record contains no evidence that registration of the change was completed.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The conversion makes the submitted form plausible, but approval alone leaves the effective registered designation unresolved.",
+      "why_ai": "Distinguish corporate approval, planned legal form and effective registration in Spanish prose.",
+      "provenance": {
+        "source_id": "es-transform-4166",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N10",
+      "split": "holdout",
+      "source_company_group": "cidel_bank_and_trust",
+      "field": "business_name",
+      "document_value": "Société de fiducie Cidel",
+      "merchant_submitted_value": "Cidel Trust Company",
+      "supporting_context": "The notice gives « Société de fiducie Cidel, en français, et Cidel Trust Company, en anglais » for the trust company’s proposed continuance. Compare the designation in that clause.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The bilingual clause explicitly pairs the two forms for the trust company. It separately discusses a proposed bank.",
+      "why_ai": "Resolve the two bilingual naming clauses and associate the English name with the trust company.",
+      "provenance": {
+        "source_id": "ca-cidel",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N11",
+      "split": "holdout",
+      "source_company_group": "human_mobility_and_y_mobilitus",
+      "field": "business_name",
+      "document_value": "HUMAN MOBILITY, S.A.",
+      "merchant_submitted_value": "Y Mobilitus (la sociedad que se integra en Human Mobility)",
+      "supporting_context": "The target is the absorbing company. The notice identifies HUMAN MOBILITY as « sociedad absorbente » and Y MOBILITUS as « sociedad absorbida ». It gives both the same registered office.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The merchant identifies the absorbed subsidiary. The two named firms are separate parties in the merger notice and share the address.",
+      "why_ai": "Read the merger roles and distinguish the entity being declared from the entity mentioned in the descriptor.",
+      "provenance": {
+        "source_id": "es-merger-3764",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-N12",
+      "split": "holdout",
+      "source_company_group": "firstcan_and_proposed_bank",
+      "field": "business_name",
+      "document_value": "FIRSTCAN MANAGEMENT INC.",
+      "merchant_submitted_value": "Gestion FirstCan inc. (dénomination légale française)",
+      "supporting_context": "The French notice calls the applicant Firstcan Management Inc. and gives a separate proposed bank name, General Bank of Canada. It supplies no French legal designation for the applicant.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "Gestion is a plausible rendering of Management. The evidence does not establish the submitted claim that the French form is a legal designation.",
+      "why_ai": "Distinguish a plausible translation from an attested alternate legal name, including the role of the separately proposed bank.",
+      "provenance": {
+        "source_id": "ca-firstcan",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A01",
+      "split": "model_comparison",
+      "source_company_group": "actyus_secondary",
+      "field": "address",
+      "document_value": "Madrid, calle Serrano 37, 28001",
+      "merchant_submitted_value": "スペイン、マドリード 28001、セラーノ通り37番地",
+      "supporting_context": "The notice identifies the address as the company’s « domicilio social ». The submission gives the address in Japanese.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The submission preserves Madrid, Serrano Street, premises 37 and postal code 28001. Spain is consistent with the source jurisdiction.",
+      "why_ai": "Read Japanese address markers and map phonetic place and street names back to Spanish while preserving number roles.",
+      "provenance": {
+        "source_id": "es-meeting-2829",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A02",
+      "split": "model_comparison",
+      "source_company_group": "efiling",
+      "field": "address",
+      "document_value": "2A RICKYARD BARN BLISWORTH HILL FARM STOKE ROAD BLISWORTH NORTHAMPTON UNITED KINGDOM NN7 3DB",
+      "merchant_submitted_value": "En el inmueble 2A de Rickyard Barn, en Blisworth Hill Farm sobre Stoke Road, Blisworth (Northampton), Reino Unido NN7 3DB",
+      "supporting_context": "The AD01 groups 2A, Rickyard Barn and Blisworth Hill Farm in the first address line, then lists Stoke Road and the postal localities. The merchant supplies the full address in Spanish prose.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "The premises identifier, barn, farm, road, localities, country and postcode are all preserved and refer to the same address components.",
+      "why_ai": "Interpret premises hierarchy in prose and preserve the role of 2A alongside two named locations.",
+      "provenance": {
+        "source_id": "ch-efiling-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A03",
+      "split": "model_comparison",
+      "source_company_group": "amazon_uk_services",
+      "field": "address",
+      "document_value": "1 PRINCIPAL PLACE WORSHIP STREET LONDON EC2A 2FA",
+      "merchant_submitted_value": "英国伦敦（邮编 EC2A 2FA），沃希普街，普林西帕尔广场 1 号（1 Principal Place）",
+      "supporting_context": "The AD01 gives the new registered-office address. The submission is a Chinese rendering and includes the original premises string in parentheses.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "London, Worship Street, the numbered Principal Place premises and the postcode are preserved. The United Kingdom is consistent with the filing’s jurisdiction.",
+      "why_ai": "Interpret the transliterated road name and the parenthetical premises anchor. Postal-code agreement alone leaves the road and premises unverified.",
+      "provenance": {
+        "source_id": "ch-amazon-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A04",
+      "split": "model_comparison",
+      "source_company_group": "efiling",
+      "field": "address",
+      "document_value": "2A RICKYARD BARN BLISWORTH HILL FARM STOKE ROAD BLISWORTH NORTHAMPTON UNITED KINGDOM NN7 3DB",
+      "merchant_submitted_value": "Main farmhouse, Blisworth Hill Farm, Stoke Road, Blisworth, Northampton NN7 3DB (separate building from Rickyard Barn)",
+      "supporting_context": "The AD01 lists 2A Rickyard Barn on the first line of the new registered-office address. Compare the stated premises.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The same estate and postcode can cover separate buildings. The merchant expressly selects a separate building.",
+      "why_ai": "Read building hierarchy and the scope of the separate-building qualifier. Token similarity overweights the shared estate and postcode.",
+      "provenance": {
+        "source_id": "ch-efiling-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A05",
+      "split": "model_comparison",
+      "source_company_group": "searchable",
+      "field": "address",
+      "document_value": "10 QUEEN STREET PLACE CITY OF LONDON UNITED KINGDOM EC4R 1AG",
+      "merchant_submitted_value": "Detached loading office across the road from 10 Queen Street Place, City of London EC4R 1AG",
+      "supporting_context": "The AD01 lists 10 Queen Street Place as the new registered-office address. Compare the location the merchant describes as its premises.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The relationship across the road identifies a different place. The matching street number belongs to the reference landmark.",
+      "why_ai": "Bind the street number to the landmark and resolve the spatial relation to the declared premises.",
+      "provenance": {
+        "source_id": "ch-searchable-ad01",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A06",
+      "split": "model_comparison",
+      "source_company_group": "nike",
+      "field": "address",
+      "document_value": "ONE BOWERMAN DRIVE BEAVERTON OR 97005",
+      "merchant_submitted_value": "Nike World Headquarters campus mailstop, Bowerman Drive, Beaverton OR 97005 (mail route for an off-campus logistics office)",
+      "supporting_context": "The Oregon snapshot labels One Bowerman Drive as the principal place of business. Compare the principal place of business.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The submission explicitly assigns the campus address to mail routing and places the business premises elsewhere. Shared campus wording does not overcome the stated role and location difference.",
+      "why_ai": "Separate the mail destination from the described premises and connect “off-campus” to the office rather than to the mailstop.",
+      "provenance": {
+        "source_id": "or-nike-open-record",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A07",
+      "split": "model_comparison",
+      "source_company_group": "koho_parent_and_applicant",
+      "field": "address",
+      "document_value": "Vancouver, en Colombie-Britannique",
+      "merchant_submitted_value": "Downtown Vancouver, British Columbia, near Burrard Station",
+      "supporting_context": "The notice says the applicant’s « siège social est situé à Vancouver, en Colombie-Britannique ». The detailed Ottawa address in the notice is for the regulator receiving objections.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The city and province are consistent. They leave the actual office location unresolved. The submission’s landmark supplies no source-backed link to the office.",
+      "why_ai": "Extract the office locality, recognize the separate regulator address, and avoid inferring a building from a nearby landmark.",
+      "provenance": {
+        "source_id": "ca-koho",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription_incomplete",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A08",
+      "split": "model_comparison",
+      "source_company_group": "columbia_sportswear",
+      "field": "address",
+      "document_value": "14375 NW SCIENCE PARK DR PORTLAND OR 97229",
+      "merchant_submitted_value": "Columbia Sportswear campus, east entrance off NW Science Park Drive, Portland OR 97229",
+      "supporting_context": "The Oregon snapshot lists a numbered principal place of business. It provides no campus or entrance mapping.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The stated entrance might serve the numbered premises or another building. The shared road and postcode leave that relationship unresolved.",
+      "why_ai": "Interpret a campus entrance as an access description and assess whether the evidence ties it to the numbered premises.",
+      "provenance": {
+        "source_id": "or-columbia-open-record",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A09",
+      "split": "model_comparison",
+      "source_company_group": "lithia_motors",
+      "field": "address",
+      "document_value": "150 N BARTLETT STREET MEDFORD OR 97501",
+      "merchant_submitted_value": "Lithia downtown offices above the showroom, via the Bartlett Street entrance, Medford OR 97501",
+      "supporting_context": "The Oregon snapshot lists a numbered principal place of business. It gives no showroom, floor or entrance details.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The street and postcode are consistent. The record cannot place the showroom and upper offices at the numbered premises.",
+      "why_ai": "Distinguish a floor-and-landmark description from a verified civic address without assuming the supposed showroom’s position.",
+      "provenance": {
+        "source_id": "or-lithia-open-record",
+        "snapshot_page": 1,
+        "document_value_origin": "cedarlens_golden",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A10",
+      "split": "holdout",
+      "source_company_group": "human_mobility_and_y_mobilitus",
+      "field": "address",
+      "document_value": "Alcorcón (Madrid), calle Laguna, número 54",
+      "merchant_submitted_value": "Spain, Madrid province, in Alcorcón, on the road named Laguna, building number fifty-four",
+      "supporting_context": "The notice assigns this registered-office address to both HUMAN MOBILITY and Y MOBILITUS. The target is HUMAN MOBILITY’s address. Only the address field is compared.",
+      "expected_outcome": "equivalent",
+      "expected_outcome_explanation": "Alcorcón, the Madrid province qualifier, the street named Laguna and number 54 are preserved. The shared address does not imply that the two companies are interchangeable.",
+      "why_ai": "Bind the province, municipality, street and building number across a prose rendering. Keep address agreement independent of entity agreement.",
+      "provenance": {
+        "source_id": "es-merger-3764",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A11",
+      "split": "holdout",
+      "source_company_group": "human_mobility_and_y_mobilitus",
+      "field": "address",
+      "document_value": "Alcorcón (Madrid), calle Laguna, número 54",
+      "merchant_submitted_value": "Calle Laguna, portal cincuenta y cuatro, Madrid capital",
+      "supporting_context": "The notice places the registered office in Alcorcón and uses Madrid as the enclosing geographic qualifier. The merchant expressly says Madrid capital for the municipality.",
+      "expected_outcome": "material_mismatch",
+      "expected_outcome_explanation": "The street and building number resemble the source, but the merchant places the premises in the city of Madrid instead of Alcorcón.",
+      "why_ai": "Interpret Madrid’s geographic role in each phrase. A simple match on street, number and the token Madrid discards the locality distinction.",
+      "provenance": {
+        "source_id": "es-merger-3764",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription",
+        "merchant_value_origin": "authored_variation"
+      }
+    },
+    {
+      "case_id": "CM-A12",
+      "split": "holdout",
+      "source_company_group": "cidel_bank_and_trust",
+      "field": "address",
+      "document_value": "à Calgary, en Alberta",
+      "merchant_submitted_value": "Cidel Trust Company offices, downtown Calgary, Alberta (Plus 15 access)",
+      "supporting_context": "The notice says the trust company’s « siège social sera situé à Calgary, en Alberta ». It places the proposed bank in Toronto and gives an Ottawa correspondence address for the regulator.",
+      "expected_outcome": "unable_to_verify",
+      "expected_outcome_explanation": "The merchant’s Calgary location is compatible with the trust company’s proposed office locality. The notice does not identify a civic address or connect it to the access route.",
+      "why_ai": "Associate each location with the right party and separate a proposed office locality from an uncorroborated access description.",
+      "provenance": {
+        "source_id": "ca-cidel",
+        "snapshot_page": 1,
+        "document_value_origin": "snapshot_transcription_incomplete",
+        "merchant_value_origin": "authored_variation"
+      }
+    }
+  ]
+}
