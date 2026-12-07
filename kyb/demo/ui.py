@@ -52,9 +52,17 @@ def section(title, description=None):
     st.html(f'<div class="cedar-section"><h2>{e(title)}</h2>{detail}</div>')
 
 
-def notice(title, detail, *, label=None, color="green"):
+def notice(title, detail, *, label=None, color="green", actions=None):
     before = chip(label, color) if label else ""
-    st.html(f'<div class="cedar-notice {color}">{before}<h2>{e(title)}</h2><p>{e(detail)}</p></div>')
+    content = f"{before}<h2>{e(title)}</h2><p>{e(detail)}</p>"
+    if actions is None:
+        st.html(f'<div class="cedar-notice {color}">{content}</div>')
+        return
+    with st.container(key="cedar-action-notice"):
+        message, controls = st.columns(2, vertical_alignment="center")
+        message.html(f'<div class="cedar-notice-copy {color}">{content}</div>')
+        with controls:
+            actions()
 
 
 def pairs(items):

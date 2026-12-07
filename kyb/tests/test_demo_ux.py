@@ -271,6 +271,13 @@ class DemoUXTests(unittest.TestCase):
         demo = self.app.session_state["demo-session"]
         case = demo.latest("CP-V205", AFTER)
         self.assertEqual(case.outcome, "more_evidence")
+        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
+        self.click("Return to dashboard")
+        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
+        self.click("View verification status")
+        self.assertTrue(self.has("We need another document"))
+        self.app.radio(key="demo-merchant-nav").set_value("Payments").run()
+        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
         self.click("Replace evidence")
         self.click("Continue to document")
         self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)

@@ -70,13 +70,23 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 .cedar-heading p {font-size:.92rem;color:var(--cedar-muted);margin:.42rem 0 0}
 .cedar-section h2 {font-size:1.18rem;margin:0;line-height:1.2;padding:0;letter-spacing:-.026em;font-weight:730}
 .cedar-section p {font-size:.84rem;color:var(--cedar-muted);margin:.32rem 0 0}
-.cedar-notice {padding:1.1rem 1.25rem;border:1px solid #dbe8de;border-left:4px solid #37755b;
+.cedar-notice,.st-key-cedar-action-notice {padding:1.1rem 1.25rem;border:1px solid #dbe8de;border-left:4px solid #37755b;
   background:#eef5ef;border-radius:10px;min-height:100%}
-.cedar-notice.amber {border-color:#eadbbe;border-left-color:#aa752f;background:#fcf6ea}
-.cedar-notice.blue {border-color:#dce7f3;border-left-color:#4776a6;background:#eef4fa}
-.cedar-notice.red {border-color:#efd7d6;border-left-color:#a14b48;background:#fff2f1}
-.cedar-notice h2 {font-size:1.2rem;padding:0;margin:.4rem 0 .2rem;line-height:1.2}
-.cedar-notice p {color:#465e51;margin:0;font-size:.92rem;line-height:1.45}
+.cedar-notice.amber,.st-key-cedar-action-notice:has(.cedar-notice-copy.amber) {border-color:#eadbbe;border-left-color:#aa752f;background:#fcf6ea}
+.cedar-notice.blue,.st-key-cedar-action-notice:has(.cedar-notice-copy.blue) {border-color:#dce7f3;border-left-color:#4776a6;background:#eef4fa}
+.cedar-notice.red,.st-key-cedar-action-notice:has(.cedar-notice-copy.red) {border-color:#efd7d6;border-left-color:#a14b48;background:#fff2f1}
+.cedar-notice h2,.cedar-notice-copy h2 {font-size:1.2rem;padding:0;margin:.4rem 0 .2rem;line-height:1.2}
+.cedar-notice p,.cedar-notice-copy p {color:#465e51;margin:0;font-size:.92rem;line-height:1.45}
+.st-key-cedar-action-notice {container-type:inline-size}
+.st-key-cedar-action-notice [data-testid="stHorizontalBlock"] {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem 1.25rem;align-items:center
+}
+.st-key-cedar-action-notice [data-testid="stColumn"] {width:auto!important;min-width:0}
+.st-key-cedar-action-notice [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] {gap:.2rem}
+@container (max-width: 40rem) {
+  .st-key-cedar-action-notice [data-testid="stHorizontalBlock"] {grid-template-columns:minmax(0,1fr)}
+  .st-key-cedar-action-notice [data-testid="stColumn"]:last-child {justify-self:start}
+}
 .st-key-demo-readiness [data-testid="stButton"] button {width:100%}
 .cedar-amount {font-size:2.12rem;font-weight:715;letter-spacing:-.07em;color:var(--cedar-ink);line-height:1.1}
 .cedar-amount small {font-size:.8rem;letter-spacing:0;color:#657568;font-weight:600}
