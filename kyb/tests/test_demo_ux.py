@@ -402,7 +402,7 @@ class DemoUXTests(unittest.TestCase):
 
     def test_recorded_scenario_receipts_preserve_decisions(self):
         for scenario, expected in {
-            "CP-V202": "verified", "CP-V203": "verified", "CP-V205": "more_evidence", "CP-V206": "review",
+            "CP-V202": "verified", "CP-V203": "verified", "CP-V205": "more_evidence", "CP-V206": "resubmit",
         }.items():
             self.assertEqual(recorded_run(scenario, fixture_intake(scenario))["actual"], expected)
 
@@ -413,7 +413,7 @@ class DemoUXTests(unittest.TestCase):
                   for key, stage in run["stages"].items() if stage.get("output")}
         self.assertEqual(stages["cedar_guard"].output.visual_tampering.risk_level, "HIGH")
         self.assertNotIn("validation", stages)
-        self.assertEqual(run["actual"], "review")
+        self.assertEqual(run["actual"], "resubmit")
         self.assertEqual(decision(POLICY, intake.profile, intake.document, stages, run["address"])[0], "resubmit")
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
         self.app.selectbox(key="demo-scenario").select("CP-V206").run()
@@ -423,7 +423,7 @@ class DemoUXTests(unittest.TestCase):
         self.assert_replacement_banner(DOCUMENT_DESCRIPTION)
         demo = self.app.session_state["demo-session"]
         case = demo.latest("CP-V206", AFTER)
-        self.assertEqual(case.run["actual"], "review")
+        self.assertEqual(case.run["actual"], "resubmit")
         self.assertEqual(case.run["replay_policy"]["outcome"], "resubmit")
         self.assertFalse(case.active)
         self.click("Verify business")

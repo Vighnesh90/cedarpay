@@ -109,6 +109,14 @@ def archived_run(report_info, panel, scenario_id):
 
 
 def recorded_run(scenario_id, intake):
+    if scenario_id == "CP-V206":
+        path = Path(__file__).parent / "recordings" / "altered-matching-v1.json"
+        if not path.exists():
+            return None
+        saved = json.loads(path.read_text())
+        if (saved["profile"] != intake.profile or saved["run"]["document_sha256"] != intake.source_hash):
+            return None
+        return {**saved["run"], "mode": RECORDED, "address": saved["run"].get("address", {})}
     panel = SCENARIOS[scenario_id].panel
     if not panel or not intake.same_evidence(fixture_intake(scenario_id)):
         return None
@@ -275,6 +283,7 @@ def poll_live(case):
             "id": job.id, "timestamp": job.created.isoformat(), "mode": LIVE, "actual": result["outcome"],
             "reason": result["reason"], "policy_version": result["policy_version"],
             "estimated_cost": result["estimated_cost"], "latency_ms": result["latency_ms"],
+            "delivery_elapsed_ms": event["at_ms"],
             "parallel_execution": result.get("parallel_execution"), "budget": spend,
             "workflow_sha256": workflow_fingerprint(), "address_mode": "Policy-gated Responses API web search",
             "stages": findings,

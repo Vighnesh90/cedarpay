@@ -53,7 +53,7 @@ def execution_monitor(case):
         st.caption(f"Running · Elapsed {duration(case.job.elapsed())}")
     elif case.run:
         overall = "Failed" if case.run["actual"] == "error" else "Finished"
-        st.caption(f'{overall} · Elapsed {duration(case.run["latency_ms"] / 1000)}')
+        st.caption(f'{overall} · Elapsed {duration(case.verification_seconds)}')
     st.progress(finished / len(MONITORED_STAGES), text=f"{finished} of {len(MONITORED_STAGES)} stages resolved")
 
     rows = []

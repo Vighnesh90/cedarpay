@@ -7,7 +7,7 @@ import streamlit as st
 
 from kyb.cedarlocate import Discovery, assess, assess_workflow, canonical_url, load_registry
 from kyb.core import DECISION_ENGINE, OUTCOMES, compare, contains_phrase
-from kyb.demo.execution import (STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
+from kyb.demo.execution import (STAGE_TITLES, as_mapping, benchmark_search,
                                 public_reference_run, stages_for, web_calls)
 from kyb.demo.review import document_config
 from kyb.demo.state import RECORDED, duration, local_time
@@ -85,7 +85,7 @@ def timeline(case):
     stages = stages_for(case)
     parallel = as_mapping(as_mapping(as_mapping(case.run).get("parallel_execution")).get("stages"))
     rows = []
-    for key in STAGE_ORDER:
+    for key in CHECK_STAGES:
         row = as_mapping(stages.get(key))
         window = as_mapping(parallel.get(key))
         events = [event for event in case.events if event["stage"] == key]
@@ -167,9 +167,12 @@ def lens(case, out, stages):
 def guard(case, out, stages):
     assessment = as_mapping(out.get("visual_tampering"))
     risk = assessment.get("risk_level")
-    label, color = {"HIGH": ("Visual concern", "amber"), "LOW": ("No flagged anomaly", "green"),
+    label, color = {"HIGH": ("HIGH manipulation risk", "amber"), "LOW": ("LOW manipulation risk", "green"),
                     "UNABLE_TO_ASSESS": ("Unable to assess", "amber")}.get(risk, ("Unknown assessment", "dark"))
     finding("Visual assessment", integrity_text(assessment.get("rationale")), badge=chip(label, color))
+    if risk == "HIGH":
+        st.write("Material signs of manipulation require replacement evidence.")
+    st.markdown("**Supporting observations**")
     for index, signal in enumerate(maps(assessment.get("signals"))):
         page = signal.get("page_number")
         location = f"Page {page}" if page else "Page not supplied"
@@ -291,13 +294,24 @@ def receipt_source_checks(receipt, *, current=False):
 
 def source_review(rows, *, diagnoses=()):
     historical = {(item.get("url"), item.get("evidence")): item for item in diagnoses}
+    groups = {}
     for row in maps(rows):
+        groups.setdefault(canonical_url(row.get("url", "")) or row.get("url"), []).append(row)
+    for grouped in groups.values():
+        row = grouped[0]
+        distinct = list({json.dumps({key: value for key, value in item.items() if key != "url"},
+                                    sort_keys=True): item for item in grouped}.values())
+        if len(distinct) > 1:
+            with st.expander(f"{link_title(row.get('url', ''))} · {len(distinct)} source findings", expanded=True):
+                for item in distinct:
+                    source_review([item], diagnoses=diagnoses)
+            continue
         url = row.get("url")
         safe_url = url if isinstance(url, str) and canonical_url(url) else None
         display = link_title(url) if safe_url else "Source link unavailable"
         support = row.get("support")
-        tag = {"supports": ("Supports claim", "green"), "unsupported": ("Unsupported", "red"),
-               "inconclusive": ("Inconclusive", "amber")}.get(support, ("Evidence ungraded", "dark"))
+        tag = {"supports": ("Address verified", "green"), "unsupported": ("Source could not be verified", "amber"),
+               "inconclusive": ("Address not verified", "amber")}.get(support, ("Evidence ungraded", "dark"))
         diagnosis = {**historical.get((url, row.get("evidence")), {}), **row}
         claimed = row.get("claimed_address")
         quality = {"HIGH_QUALITY": "Reliable source", "LOW_QUALITY": "Low-quality source",
@@ -310,7 +324,7 @@ def source_review(rows, *, diagnoses=()):
         anchor = (f'<p><a href="{e(safe_url)}" target="_blank" rel="noopener noreferrer">{e(display)} ↗</a></p>'
                   if safe_url else "")
         note = f"<p>{e(reason)}</p>" if reason else ""
-        finding(claimed or "No address asserted", quality, badge=chip(*tag),
+        finding(claimed or "No address found", quality, badge=chip(*tag),
                 body=anchor + note + quote(row.get("verified_excerpt") or row.get("evidence")))
 
 
@@ -327,7 +341,7 @@ def search_calls(exchanges):
             finding(f'{index}. {title_case(action.get("type"))}', query_text, badge=chip(title_case(call.get("status"))))
 
 
-def locate(out, stage, stages):
+def locate(out, stage, stages, *, submitted=None):
     receipt = as_mapping(stage.get("tool_result"))
     exchanges = maps(stage.get("exchanges"))
     pairs((("Business searched", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
@@ -341,7 +355,9 @@ def locate(out, stage, stages):
     if discovery:
         address = discovery.get("physical_address")
         finding("Address discovered" if address else "No confirmed address discovered",
-                address or discovery.get("explanation"))
+                address or ("Independent searches did not establish a street address for this business. "
+                            "The submitted address could not be verified." if discovery.get("status") == "NOT_FOUND"
+                            else discovery.get("explanation")))
     rows = maps(receipt.get("evidence"))
     if rows:
         st.markdown("**Source assessment**")
@@ -352,14 +368,14 @@ def locate(out, stage, stages):
         pairs((("Addresses supported by evidence", " · ".join(candidates)),))
     comparison = next((field for field in maps(output(stages, "validation").get("fields"))
                        if field.get("name") == "address"), {})
-    if comparison:
-        state = comparison.get("state") if comparison.get("observed") else "No supported address to compare"
-        pairs((("Submitted address", comparison.get("submitted")), ("Address match", state)))
-    elif discovery:
-        st.caption("Address comparison was not reached." if not candidates else "Address comparison is pending.")
     decision = output(stages, "decision")
+    st.markdown("**Verification action**")
+    observed = comparison.get("observed")
+    pairs((("Merchant-submitted address", submitted or comparison.get("submitted") or "Not captured"),
+           ("Independently discovered address", observed or " · ".join(candidates) or "No confirmed address found"),
+           ("Address match", comparison.get("state") if observed else "Unable to verify")))
     if decision.get("disposition"):
-        finding("Verification action", decision_text(decision.get("rationale")),
+        finding("Required action", decision_text(decision.get("rationale")),
                 badge=chip(OUTCOMES.get(decision["disposition"], title_case(decision["disposition"])),
                            "green" if decision["disposition"] == "verified" else "amber"))
     elif out.get("rationale"):
@@ -367,6 +383,8 @@ def locate(out, stage, stages):
 
 
 def agent_findings(case, open_hosted_example):
+    st.metric("Total verification time", duration(case.verification_seconds))
+    st.caption("Workflow elapsed time includes parallel processing and local checks. Agent and API durations may overlap.")
     timeline(case)
     stages = stages_for(case)
     key = st.selectbox("Verification stage", CHECK_STAGES, format_func=STAGE_TITLES.get,
@@ -387,7 +405,7 @@ def agent_findings(case, open_hosted_example):
     elif key == "cedar_guard":
         guard(case, out, stages)
     elif key == "address_verification":
-        locate(out, stage, stages)
+        locate(out, stage, stages, submitted=case.intake.profile["address"])
         st.button("Open recorded hosted-search example", on_click=open_hosted_example)
     elif key == "validation":
         match(case, out, stage)
@@ -420,8 +438,12 @@ def technical_details(run, requests, *, locate_stage=None):
                ("Manifest SHA-256", run.get("manifest_sha256"))))
         if replay := as_mapping(run.get("replay_policy")):
             st.json({"current_policy_replay": replay}, expanded=False)
+        if eligibility := as_mapping(as_mapping(run.get("stages")).get("identification")):
+            st.json({"internal_eligibility_check": eligibility}, expanded=False)
         if budget := run.get("budget"):
             st.json({"request_budget": budget}, expanded=False)
+        if run.get("delivery_elapsed_ms") is not None:
+            pairs((("Delivery elapsed time", duration(run["delivery_elapsed_ms"] / 1000)),))
         if evidence := as_mapping(as_mapping(locate_stage).get("tool_result")):
             st.json({"address_evidence_receipt": evidence}, expanded=False)
         for index, (name, exchange) in enumerate(requests, start=1):
@@ -435,7 +457,7 @@ def trace(case):
         st.info("There is no execution trace for this submission.")
         return
     stages = stages_for(case)
-    requests = [(name, exchange) for name in STAGE_ORDER
+    requests = [(name, exchange) for name in CHECK_STAGES
                 for exchange in maps(as_mapping(stages.get(name)).get("exchanges"))]
     run = as_mapping(case.run)
     recorded = run.get("mode") == RECORDED
@@ -451,12 +473,15 @@ def trace(case):
     if stage:
         with st.expander("CedarLocate · Address research", expanded=True):
             if stage.get("output"):
-                locate(output(stages, "address_verification"), stage, stages)
+                locate(output(stages, "address_verification"), stage, stages, submitted=case.intake.profile["address"])
             elif stage.get("error"):
                 st.warning(stage["error"])
     if requests:
         with st.expander("Model requests"):
             trace_requests(requests)
+    from kyb.demo.trace_views import request_response_tracing, customer_data_boundaries
+    request_response_tracing(case, stages)
+    customer_data_boundaries(case, stages)
     technical_details(run, requests, locate_stage=stage)
 
 

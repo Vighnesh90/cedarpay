@@ -286,7 +286,7 @@ def exception_summary(case):
         return
     stages = stages_for(case)
     result = case.run
-    completed = sum(stage_status(case, key, stages)[0] == "Completed" for key in stages)
+    completed = sum(stage_status(case, key, stages)[0] == "Completed" for key in ("extraction", "cedar_guard", "address_verification", "validation", "decision"))
     detail = decision_text(result["reason"])
     if case.outcome != result["actual"]:
         detail = f'{OUTCOMES[result["actual"]]} in the original execution. {detail}'

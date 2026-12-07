@@ -13,6 +13,7 @@ def decision_text(text):
 
 
 _LABEL_NOTES = (
+    "This image alone does not establish fraud.",
     "The synthetic-example label is not evidence of tampering.",
     "The synthetic-sample label is not evidence of tampering.",
     "The synthetic specimen label is not evidence of tampering.",

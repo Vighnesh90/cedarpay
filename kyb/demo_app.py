@@ -133,7 +133,7 @@ def compare_case(demo, scenario):
         ("Payments", "Enabled" if before and before.active else "Disabled",
          "Enabled" if after and after.active else "Disabled"),
         ("Time to merchant resolution", elapsed_resolution(before), elapsed_resolution(after)),
-        ("Verification processing time", "Manual review", duration(after.run["latency_ms"] / 1000)
+        ("Verification processing time", "Manual review", duration(after.verification_seconds)
          if after and after.run else None),
     ])
     section("Risk Operations")
@@ -167,8 +167,8 @@ def elapsed_resolution(case):
     if not case:
         return "—"
     if case.outcome in {"verified", "human_verified", "rejected", "resubmit", "more_evidence"} and case.resolved:
-        if case.run and case.run["mode"] == RECORDED and case.reviewer_decided is None:
-            return "Recorded outcome"
+        if case.run and case.reviewer_decided is None:
+            return duration(case.verification_seconds)
         return duration((case.resolved - case.submitted).total_seconds())
     return "Pending"
 

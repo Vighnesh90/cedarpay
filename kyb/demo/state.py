@@ -66,6 +66,9 @@ SCENARIOS = {
 
 def scenario_profile(scenario_id):
     profile = PROFILES[scenario_id].copy()
+    if scenario_id == "CP-V206":
+        # Demo submission matches the visible altered certificate. Evaluation profiles stay frozen.
+        profile["registration_number"] = "CS-75268"
     if override := SCENARIOS[scenario_id].address:
         profile["address"] = override
     return profile
@@ -181,6 +184,10 @@ class Case:
         if decision.get("outcome") == self.outcome and decision.get("reason") in ADDRESS_REPLACEMENT_REASONS:
             return ADDRESS_EVIDENCE
         return DOCUMENT_EVIDENCE
+
+    @property
+    def verification_seconds(self):
+        return self.run["latency_ms"] / 1000 if self.run and self.run.get("latency_ms") is not None else None
 
     @property
     def queue_age(self):
