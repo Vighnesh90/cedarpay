@@ -5,13 +5,11 @@ from datetime import datetime, timedelta
 
 import streamlit as st
 
-from kyb.demo.evidence import timeline
-from kyb.demo.execution import apply_recording, live_ready, recorded_run, start_live
-from kyb.submission_smoke import BUDGET
-from kyb.demo.state import AFTER, BEFORE, FIELDS, RECORDED, REPLACEABLE, SGT, duration, fixture_intake, local_time
+from kyb.demo.execution import apply_recording, live_blocker, recorded_run, start_live
+from kyb.demo.state import AFTER, BEFORE, FIELDS, RECORDED, REPLACEABLE, SGT, fixture_intake, local_time
 from kyb.demo.ui import activity, business_fields, chip, e, file_info, heading, notice, pairs, section, source_image, state
 
-STEPS = ("Business details", "Supporting document", "Review submission")
+STEPS = ("Business details", "Supporting document")
 
 
 def status_message(case):
@@ -21,12 +19,13 @@ def status_message(case):
                 "Confirm your business details and submit a supporting document to activate your account.",
                 "Action required", "amber")
     if current == "running":
-        return ("We’re checking your business details",
-                "You can leave this page while verification is underway.",
+        return ("Business verification in progress",
+                "We’re verifying your business details and supporting document. This typically takes a few minutes. "
+                "No action is needed right now. You can return to your dashboard while we complete the verification.",
                 "Verification in progress", "blue")
     if case.active:
-        return ("Your business is verified",
-                "Your account is ready to accept simulated payments.",
+        return ("Your business is verified.",
+                "Your account is ready to accept payments.",
                 "Payments enabled", "green")
     if current in {"resubmit", "more_evidence"}:
         return ("We need another document",
@@ -42,7 +41,8 @@ def status_message(case):
                 "Payments disabled", "red")
     if current == "pending" and case.workflow == BEFORE:
         return ("Business verification pending",
-                "A specialist will review your submitted details and supporting document. No action is needed right now.",
+                "A specialist will review your submitted details and supporting document. No action is needed right now. "
+                "Verification typically takes 24–48 hours.",
                 "Payments disabled", "amber")
     return ("Your evidence is with a specialist",
             "We need to review the business details and document before activating payments. No action is needed right now.",
@@ -64,8 +64,8 @@ def merchant_activity(case):
         "resubmit": "Replacement document requested",
         "error": "Verification checks unavailable",
         "rejected": "Verification could not be completed",
-        "verified": "Business verified · simulated payments enabled",
-        "human_verified": "Business verified · simulated payments enabled",
+        "verified": "Business verified · payments enabled",
+        "human_verified": "Business verified · payments enabled",
     }.get(case.outcome)
     if title:
         entries.insert(0, (title, local_time(case.resolved or case.submitted)))
@@ -87,28 +87,32 @@ def payment_chart():
     )
 
 
-def home(profile, case, set_page):
-    heading("Home", f'{profile["legal_name"]} · US business account', chip("Sandbox · USD", "dark"))
-    with st.container(key="demo-readiness"):
-        copy, action = st.columns([3.4, 1], gap="medium", vertical_alignment="center")
-        with copy:
-            status_banner(case)
-        if case:
-            action.button("View verification status", on_click=set_page, args=("Status",), width="stretch")
-        else:
-            action.button("Verify business", on_click=set_page, args=(STEPS[0],), type="primary", width="stretch")
+def payment_dashboard(case):
     stats, updates = st.columns([1.66, 1], gap="large")
     with stats:
         with st.container(border=True):
-            section("Gross payment volume", "Last 7 days")
+            section("Gross Payment Volume", "Last 7 days")
             payment_chart()
             st.caption("No payment activity yet.")
     with updates:
         with st.container(border=True):
-            section("Recent account activity")
+            section("Account Activity")
             activity(merchant_activity(case))
-            if state(case) == "pending":
-                st.caption("Estimated manual review time · 24 hours (illustrative)")
+
+
+def home(name, profile, case, set_page, open_review):
+    heading(name, f'{profile["legal_name"]} · US business account', chip("Sandbox · USD", "dark"))
+    with st.container(key="demo-readiness"):
+        copy, action = st.columns([3.4, 1], gap="medium", vertical_alignment="center")
+        with copy:
+            status_banner(case)
+        if case and case.active:
+            action.button("Open in Risk Operations", on_click=open_review)
+        elif case:
+            action.button("View verification status", on_click=set_page, args=("Status",), width="stretch")
+        else:
+            action.button("Verify business", on_click=set_page, args=(STEPS[0],), type="primary", width="stretch")
+    payment_dashboard(case)
 
 
 def steps(current):
@@ -138,121 +142,77 @@ def intake_details(demo, scenario, intake, set_page):
                 st.rerun()
 
 
-def intake_document(demo, scenario, intake, set_page):
+def intake_document(demo, scenario, workflow, execution, intake, set_page):
+    key = (scenario, workflow)
+    selected = demo.documents.get(key)
     with st.container(border=True):
-        section("Supporting document", "Upload current business evidence showing your legal name, registration, address and expiry.")
-        st.html(f'<div class="cedar-file"><strong>{e(intake.document.name)}</strong><span>{e(file_info(intake))}</span></div>')
-        with st.expander("Preview document"):
-            preview_page = 1
-            if intake.document.pages > 1:
-                preview_page = st.number_input("Preview page", 1, intake.document.pages, 1, step=1)
-            source_image(intake, preview_page, 410)
-        uploaded = st.file_uploader("Replace selected document", type=["pdf", "png", "jpg", "jpeg"],
-                                    key=f"replace-file-{scenario}",
-                                    help="Use disclosure-safe demonstration files. PDF, PNG or JPEG, up to 12 MB.")
-        if uploaded:
-            if st.button(f"Use {uploaded.name}", key=f"apply-document-{scenario}"):
-                try:
-                    demo.drafts[scenario] = intake.with_document(uploaded.name, uploaded.getvalue())
-                except ValueError as exc:
-                    st.error(str(exc))
-                else:
-                    st.rerun()
-        left, right = st.columns(2)
-        left.button("Review submission", on_click=set_page, args=(STEPS[2],), type="primary")
-        if intake.source_hash != fixture_intake(scenario).source_hash:
-            if right.button("Restore scenario document"):
-                original = fixture_intake(scenario)
-                demo.drafts[scenario] = replace(original, profile=intake.profile)
+        section("Supporting document", "Add current business evidence showing your legal name, registration, address and expiry.")
+        if selected:
+            st.html(f'<div class="cedar-file"><strong>{e(selected.document.name)}</strong><span>{e(file_info(selected))}</span></div>')
+            if st.button("Remove document"):
+                demo.documents.pop(key)
+                st.rerun()
+        elif st.button("Add sample document", type="primary"):
+            demo.documents[key] = fixture_intake(scenario)
+            st.rerun()
+
+        uploaded = st.file_uploader("Replace document" if selected else "Upload a document",
+                                    type=["pdf", "png", "jpg", "jpeg"], key=f"document-{key}",
+                                    help="PDF, PNG or JPEG up to 12 MB.")
+        if uploaded and st.button("Use uploaded document"):
+            try:
+                demo.documents[key] = intake.with_document(uploaded.name, uploaded.getvalue())
+            except ValueError as exc:
+                st.error(str(exc))
+            else:
                 st.rerun()
 
-
-def intake_review(demo, scenario, workflow, execution, intake, set_page):
-    with st.container(border=True):
-        section("Review your submission")
-        business_fields(intake.profile)
-        st.html(f'<div class="cedar-file"><strong>{e(intake.document.name)}</strong><span>{e(file_info(intake))}</span></div>')
-        archive = None
-        permitted = True
-        if workflow == BEFORE:
-            st.caption("A specialist will review your submission. Illustrative review estimate · 24 hours.")
-        elif execution == RECORDED:
-            archive = recorded_run(scenario, intake)
-            if archive:
-                st.caption("This demonstration will open the saved checks for this exact submission.")
-            else:
-                st.warning("No saved run matches these details and document. This submission will go to a specialist.")
-        elif not live_ready():
-            permitted = False
-            st.info("Live execution is disabled. Choose Recorded execution to continue without API requests.")
-        else:
-            permitted = st.checkbox(
-                f"I authorize paid execution on disclosure-safe demo evidence, with up to US${BUDGET:.2f} reserved.",
-                key=f"live-consent-{scenario}-{len(demo.cases.get((scenario, workflow), ())) + 1}",
-            )
-        if st.button("Submit for verification", type="primary", disabled=not permitted):
-            case = demo.submit(scenario, workflow)
+        submitted = replace(selected, profile=intake.profile) if selected else None
+        archive = recorded_run(scenario, submitted) if submitted and workflow == AFTER and execution == RECORDED else None
+        blocker = live_blocker() if workflow == AFTER and execution != RECORDED else None
+        if blocker:
+            st.info(blocker)
+        elif submitted and workflow == AFTER and execution == RECORDED and not archive:
+            st.warning("No saved verification matches these details and document. This submission will go to a specialist.")
+        if st.button("Submit for verification", type="primary", disabled=not submitted or bool(blocker)):
+            case = demo.submit(scenario, workflow, intake=submitted)
             if workflow == AFTER:
                 if execution == RECORDED:
                     apply_recording(case, archive)
                 else:
                     start_live(case)
+            demo.documents.pop(key, None)
             set_page("Status")
             st.rerun()
+        if selected:
+            with st.expander("Preview document", expanded=True):
+                page = 1
+                if selected.document.pages > 1:
+                    page = st.number_input("Preview page", 1, selected.document.pages, 1, step=1)
+                source_image(selected, page, 410)
 
 
 def verification_status(demo, case, set_page, open_review):
     heading("Business verification", f"{case.intake.profile['legal_name']} · {case.id}")
     status_banner(case)
-    left, right = st.columns([1.45, 1], gap="large")
-    with left:
-        with st.container(border=True):
-            section("Verification progress")
-            if case.job:
-                job = case.job
-
-                @st.fragment(run_every=1)
-                def elapsed():
-                    st.caption(f"Live elapsed time · {duration(job.elapsed())}")
-
-                elapsed()
-                timeline(case, merchant=True)
-            elif case.run:
-                run = case.run
-                label = "Recorded processing" if run["mode"] == RECORDED else "Processing duration"
-                st.caption(f'{label} · {duration(run["latency_ms"] / 1000)}')
-                if run.get("replay_policy") and case.active:
-                    st.caption("The recorded approval passed the current sandbox policy checks.")
-                timeline(case, merchant=True)
-            elif case.outcome == "pending":
-                pairs((("Estimated manual review", "24 hours (illustrative)"), ("Your next step", "No action required")))
-                st.caption("We’re checking your document, business details and account eligibility.")
-            if case.outcome in REPLACEABLE:
-                def replace_evidence():
-                    key = case.scenario_id, case.workflow
-                    demo.editing.add(key)
-                    set_page(STEPS[0])
-                st.button("Replace evidence", on_click=replace_evidence, type="primary")
-    with right:
-        with st.container(border=True):
-            section("Account activity")
-            activity(merchant_activity(case))
-            st.caption(f'{case.intake.document.name} · {file_info(case.intake)}')
+    payment_dashboard(case)
     actions = st.columns([1, 1, 2])
-    actions[0].button("Return to dashboard", type="primary" if case.active else "secondary",
-                      on_click=set_page, args=("Home",))
+    actions[0].button("Return to dashboard", on_click=set_page, args=("Home",))
     actions[1].button("Open in Risk Operations", type="tertiary", on_click=open_review)
+    if case.outcome in REPLACEABLE:
+        def replace_evidence():
+            key = case.scenario_id, case.workflow
+            demo.editing.add(key)
+            demo.documents.pop(key, None)
+            demo.drafts[case.scenario_id] = case.intake
+            set_page(STEPS[0])
+
+        st.button("Replace evidence", on_click=replace_evidence, type="primary")
 
 
 def other_merchant_page(name, profile, case, set_page):
     heading(name, f'{profile["legal_name"]} · US business account')
-    if name == "Payments":
-        status_banner(case)
-        with st.container(border=True):
-            section("Payment activity", "No payments have been recorded.")
-            st.button("View verification" if case else "Verify business", on_click=set_page,
-                      args=(("Status" if case else STEPS[0]),), type="primary")
-    elif name in {"Transactions", "Customers"}:
+    if name in {"Transactions", "Customers"}:
         with st.container(border=True):
             section(f"No {name.lower()} yet")
             st.caption("New payment activity will appear here.")
@@ -274,30 +234,31 @@ def merchant(demo, scenario, workflow, execution, navigation, go_home, open_revi
         demo.pages[key] = value
         go_home()
 
-    if navigation != "Home":
+    if navigation == "Payments":
+        home("Payments", case.intake.profile if case else intake.profile, case, set_page, open_review)
+    elif navigation != "Home":
         other_merchant_page(navigation, case.intake.profile if case else intake.profile, case, set_page)
     elif page == "Home":
-        home(case.intake.profile if case else intake.profile, case, set_page)
+        home("Home", case.intake.profile if case else intake.profile, case, set_page, open_review)
     elif case and (page == "Status" or key not in demo.editing):
         verification_status(demo, case, set_page, open_review)
     else:
-        heading("Business verification", f'{intake.profile["legal_name"]} · {intake.profile["requirement"]}')
+        heading("Business verification", intake.profile["legal_name"])
         steps(page)
         form, context = st.columns([1.85, 1], gap="large")
         with form:
             if page == STEPS[0]:
                 intake_details(demo, scenario, intake, set_page)
-            elif page == STEPS[1]:
-                intake_document(demo, scenario, intake, set_page)
             else:
-                intake_review(demo, scenario, workflow, execution, intake, set_page)
+                intake_document(demo, scenario, workflow, execution, intake, set_page)
             if page != STEPS[0]:
                 st.button("Back a step", on_click=set_page, args=(STEPS[STEPS.index(page) - 1],), type="tertiary")
         with context:
             with st.container(border=True):
                 section("Account readiness")
-                pairs((("Country", "United States"), ("Requirement", intake.profile["requirement"]),
-                       ("Payments", "Disabled until verified")))
+                pairs((("Business name", "Provided"), ("Business address", "Provided"),
+                       ("Business registration number", "Provided"),
+                       ("Supporting document verification", "Awaiting verification" if key in demo.documents else "Document needed")))
                 st.button("Back to dashboard", on_click=set_page, args=("Home",), type="tertiary")
             if page == STEPS[1]:
                 with st.container(border=True):

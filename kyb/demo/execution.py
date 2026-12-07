@@ -34,14 +34,7 @@ STAGE_TITLES = {
     "validation": "CedarMatch",
     "decision": "CedarResolve",
 }
-MERCHANT_STAGES = {
-    "extraction": "Read your business document",
-    "cedar_guard": "Review document quality",
-    "identification": "Check document eligibility",
-    "address_verification": "Check additional information",
-    "validation": "Compare business details",
-    "decision": "Complete verification checks",
-}
+
 
 
 @lru_cache(maxsize=3)
@@ -176,11 +169,19 @@ def apply_recording(case, run):
         record_event(case.record, "CedarResolve", "The current policy routed the recorded approval to review")
 
 
-def live_ready():
+def live_blocker():
     models, _ = routing_settings()
-    return (os.getenv("CEDARPAY_DEMO_LIVE") == "1" and bool(os.getenv("OPENAI_API_KEY"))
-            and all(estimate(model, {"input": 0, "cached": 0, "output": 0}) is not None
-                    for model in models.values()))
+    if os.getenv("CEDARPAY_DEMO_LIVE") != "1":
+        return "Enable live demo submissions with CEDARPAY_DEMO_LIVE=1 when starting the server."
+    if not os.getenv("OPENAI_API_KEY", "").strip():
+        return "Set OPENAI_API_KEY in the demo server environment."
+    if any(estimate(model, {"input": 0, "cached": 0, "output": 0}) is None for model in models.values()):
+        return "A configured model has no pricing entry for the demo budget check."
+    return None
+
+
+def live_ready():
+    return live_blocker() is None
 
 
 def stage_data(stage):
@@ -269,6 +270,8 @@ def poll_live(case):
         findings = {name: stage_data(stage) for name, stage in result["stages"].items()}
         if event["state"] == "failed":
             findings = stages_for(case)
+            for stage in {item["stage"] for item in case.events if item["state"] == "started"} - findings.keys():
+                findings[stage] = {"output": None, "error": "Execution stopped before the stage produced a result."}
         case.run = {
             "id": job.id, "timestamp": job.created.isoformat(), "mode": LIVE, "actual": result["outcome"],
             "reason": result["reason"], "policy_version": result["policy_version"],

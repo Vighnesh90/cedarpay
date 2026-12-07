@@ -13,7 +13,7 @@
 [data-testid="stAppDeployButton"], [data-testid="stToolbarActions"] {display:none}
 [data-testid="stMainBlockContainer"] {padding: 1.75rem clamp(1.15rem, 3vw, 3.5rem) 4rem; max-width: 1660px}
 [data-testid="stSidebar"] {background:#fff; border-right:1px solid var(--cedar-line)}
-[data-testid="stSidebar"][aria-expanded="true"] {width:226px!important; min-width:226px!important; max-width:226px!important}
+[data-testid="stSidebar"][aria-expanded="true"] {width:258px!important; min-width:258px!important; max-width:258px!important}
 [data-testid="stSidebarContent"] {padding-top:.9rem}
 [data-testid="stSidebarUserContent"] {padding:1rem 1rem 2rem}
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.6rem}
@@ -99,6 +99,7 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 .cedar-table {font-size:.82rem;border-collapse:collapse;border-spacing:0;text-align:left;width:100%;line-height:1.4;color:#253f33}
 .cedar-table th {font-size:.73rem;text-transform:uppercase;letter-spacing:.043em;color:#53695c;background:#f1f5f1}
 .cedar-table th, .cedar-table td {padding:.68rem .72rem;border-bottom:1px solid #e5ece7;vertical-align:top;overflow-wrap:anywhere}
+.cedar-table th {overflow-wrap:normal;word-break:normal}
 .cedar-table tbody tr:last-child td {border-bottom:0}
 .cedar-table tbody tr:nth-child(even) {background:#fafcfb}
 .cedar-table td:first-child {font-weight:650}

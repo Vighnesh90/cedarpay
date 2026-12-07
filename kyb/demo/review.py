@@ -9,7 +9,7 @@ from kyb.cedarmatch import route_field
 from kyb.core import (compare, contains_phrase, document_header, field_evidence_supported, incomplete_pagination, issuer_caption,
                       normalized, parse_source_date, policy_reference_date, record_event, review_case, source_expiry)
 from kyb.demo.execution import as_mapping
-from kyb.demo.state import FIELDS, POLICY, REVIEWER, SCENARIOS, fixture_intake, now
+from kyb.demo.state import BEFORE, FIELDS, POLICY, REVIEWER, SCENARIOS, fixture_intake, now
 
 MATCH = {"Exact match", "Normalized match"}
 CHECK_LABELS = {
@@ -24,8 +24,34 @@ def document_config(case):
     return POLICY["requirements"][case.intake.profile["requirement"]]
 
 
+def match_check_identity(case):
+    """Derive query fields from the original text, after the reviewer attests to them."""
+    answers = case.checks.get("manual_matches", {})
+    if (answers.get("address") != "Missing from document" or
+            answers.get("expiry_date") != "No — document is valid." or
+            any(answers.get(field) != "Matches" for field in ("legal_name", "registration_number"))):
+        return {}
+    doc = case.intake.document
+    readings = {}
+    for field in ("legal_name", "registration_number"):
+        for page in range(1, doc.pages + 1):
+            value = next((line.strip() for line in doc.source_text(page).splitlines()
+                          if compare(field, line.strip(), case.intake.profile[field]) in MATCH), None)
+            if value:
+                readings[field] = value
+                readings[f"{field}_page"] = page
+                break
+    if len(readings) != 4:
+        return {}
+    expiry, _ = source_expiry("\n".join(doc.source_text(page) for page in range(1, doc.pages + 1)))
+    if not expiry:
+        return {}
+    return {**readings, "expiry_date": expiry.isoformat(), "address_absent": True}
+
+
 def registry_query(case):
-    fields = case.checks.get("fields", {})
+    fields = (match_check_identity(case) if case.workflow == BEFORE and "manual_matches" in case.checks
+              else case.checks.get("fields", {}))
     inspection = case.checks.get("document", {})
     config = document_config(case)
     if (not fields.get("address_absent") or fields.get("address") or not config.get("allow_address_lookup")
@@ -55,7 +81,13 @@ def lookup_registry(case):
         raise ValueError("Record the source business name and registration number and confirm the address is absent.")
     response = directory_lookup(query)
     case.registry = {"query": query, "receipt": response, "accepted": False}
-    record_event(case.record, REVIEWER, f"Consulted simulated registry · {response['status']}")
+    if case.workflow == BEFORE and "manual_matches" in case.checks:
+        fields = match_check_identity(case)
+        case.registry["identity_evidence"] = {
+            "source_sha256": case.intake.source_hash,
+            "pages": {field: fields[f"{field}_page"] for field in ("legal_name", "registration_number")},
+        }
+    record_event(case.record, REVIEWER, f"Consulted demo registry · {response['status']}")
 
 
 def supported_registry(case):
@@ -195,22 +227,24 @@ def approval_issues(case):
     return issues
 
 
-def save_review(case, outcome, rationale):
+def save_review(case, outcome, rationale, *, manual_demo=False):
     if case.job:
         raise ValueError("Wait for the current execution to finish.")
-    if not rationale.strip():
+    relaxed = manual_demo and case.workflow == BEFORE
+    if not rationale.strip() and not relaxed:
         raise ValueError("Record a rationale for the reviewer decision.")
-    if outcome == "human_verified" and approval_issues(case):
+    if outcome == "human_verified" and not relaxed and approval_issues(case):
         raise ValueError("Complete the verification checks before verifying this business.")
     case.assign()
-    review_case(case.record, outcome, rationale)
+    review_case(case.record, outcome, rationale.strip() or "Reviewer recorded a decision without a note.")
     case.reviewer_decided = now()
     case.resolved = case.reviewer_decided
     case.reviews.append({
         "decided": case.reviewer_decided.isoformat(), "reviewer": case.assignee,
-        "outcome": outcome, "rationale": rationale.strip(),
+        "outcome": outcome, "rationale": rationale.strip(), "manual_demo": relaxed,
         "checks": {key: value.copy() if isinstance(value, dict) else value for key, value in case.checks.items()},
         "registry": case.registry.copy() if case.registry else None,
         "source_sha256": case.intake.source_hash,
     })
-    record_event(case.record, REVIEWER, f"Recorded {outcome.replace('_', ' ')}")
+    label = "Verified by Risk Operations" if outcome == "human_verified" else outcome.replace("_", " ")
+    record_event(case.record, REVIEWER, f"Recorded decision · {label}")

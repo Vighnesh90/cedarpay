@@ -3,10 +3,10 @@
 import streamlit as st
 
 from kyb.core import OUTCOMES, compare, record_event, reverse_corrections
-from kyb.demo.evidence import agent_findings, stage_status, timeline, trace
+from kyb.demo.evidence import agent_findings, stage_status, trace
 from kyb.demo.execution import as_mapping, stages_for
-from kyb.demo.review import (CHECK_LABELS, approval_issues, confirmed_field, document_config, lookup_registry,
-                             registry_query, review_progress, save_review, supported_registry)
+from kyb.demo.review import (approval_issues, confirmed_field, document_config, lookup_registry,
+                             registry_query, save_review, supported_registry)
 from kyb.demo.state import AFTER, BEFORE, FIELDS, POLICY, REVIEWER, duration, local_time, now
 from kyb.demo.ui import (activity, business_fields, chip, e, file_info, finding, heading, label_for, notice, pairs,
                          section, source_view, state, status_html, table, title_case)
@@ -95,16 +95,21 @@ def evidence_type(case):
     return file_info(case.intake).split(" · ", 1)[0]
 
 
-def checker_overview(case):
-    progress = review_progress(case)
-    completed = sum(done is True for done in progress.values())
-    applicable = sum(done is not None for done in progress.values())
-    with st.popover(f"Checklist progress · {completed} of {applicable} recorded"):
-        table(("Reviewer check", "State"), [
-            (CHECK_LABELS[key], chip("Recorded", "green") if done else
-             chip("Not applicable") if done is None else chip("Requires reviewer action", "amber"))
-            for key, done in progress.items()
-        ], markup=(1,))
+def save_checks(case, key, values, label):
+    saved = case.checks.get(key)
+    changed = saved != values
+    can_save = changed and (key != "manual_matches" or saved is not None
+                            or any(value != "Select result" for value in values.values()))
+    if st.button(f"Save {label}", key=f"save-{case.id}-{key}", disabled=not can_save):
+        case.checks[key] = values
+        record_event(case.record, REVIEWER, f"Saved {label}")
+        st.rerun()
+    if saved is not None:
+        if changed:
+            st.warning(f"Unsaved changes to {label}.")
+        else:
+            st.success(f"{label.capitalize()} saved successfully.")
+
 
 def inspection_form(case):
     config = document_config(case)
@@ -112,29 +117,27 @@ def inspection_form(case):
     types = ["Select document type", *dict.fromkeys(POLICY["document_headings"].values()),
              *[kind for kind in config["types"] if kind not in POLICY["document_headings"].values()]]
     issuers = ["Select issuing authority", *config["issuers"], "Other or unknown"]
-    with st.form(f"inspection-{case.id}"):
+    with st.container(key=f"inspection-{case.id}"):
         first, second = st.columns(2)
-        kind = first.selectbox("Document type", types, index=types.index(values.get("kind", types[0])),
+        kind = first.selectbox("Document type", types, key=f"doc-{case.id}-kind", index=types.index(values.get("kind", types[0])),
                                format_func=lambda value: title_case(value) if value != types[0] else value)
-        issuer = second.selectbox("Issuing authority", issuers, index=issuers.index(values.get("issuer", issuers[0])))
+        issuer = second.selectbox("Issuing authority", issuers, key=f"doc-{case.id}-issuer", index=issuers.index(values.get("issuer", issuers[0])))
         first, second = st.columns(2)
         jurisdictions = ["Unconfirmed", *config["jurisdictions"], "Other"]
-        jurisdiction = first.selectbox("Issuing jurisdiction", jurisdictions,
+        jurisdiction = first.selectbox("Issuing jurisdiction", jurisdictions, key=f"doc-{case.id}-jurisdiction",
                                        index=jurisdictions.index(values.get("jurisdiction", "Unconfirmed")))
         languages = ("Unconfirmed", "English", "Spanish", "Other")
-        language = second.selectbox("Source language", languages, index=languages.index(values.get("language", "Unconfirmed")))
+        language = second.selectbox("Source language", languages, key=f"doc-{case.id}-language", index=languages.index(values.get("language", "Unconfirmed")))
         visual_options = ("Needs assessment", "No unresolved visual concerns", "Unclear or unreadable", "Possible alteration")
-        visual = st.selectbox("Visual evidence", visual_options,
+        visual = st.selectbox("Visual evidence", visual_options, key=f"doc-{case.id}-visual",
                               index=visual_options.index(values.get("visual", visual_options[0])))
-        resolution = st.text_area("Evidence and resolution notes", value=values.get("resolution", ""), max_chars=700,
+        resolution = st.text_area("Evidence and resolution notes", value=values.get("resolution", ""), max_chars=700, key=f"doc-{case.id}-notes",
                                   placeholder="Cite the page and note how you confirmed the issuer or resolved a concern.")
         confirmed = st.checkbox("I inspected every page and assessed the document against the policy.",
-                                value=values.get("confirmed", False))
-        if st.form_submit_button("Save document checks"):
-            case.checks["document"] = {"kind": kind, "issuer": issuer, "jurisdiction": jurisdiction, "language": language,
-                                       "visual": visual, "resolution": resolution.strip(), "confirmed": confirmed}
-            record_event(case.record, REVIEWER, "Saved document inspection")
-            st.rerun()
+                                value=values.get("confirmed", False), key=f"doc-{case.id}-confirmed")
+        save_checks(case, "document", {"kind": kind, "issuer": issuer, "jurisdiction": jurisdiction,
+                    "language": language, "visual": visual, "resolution": resolution.strip(),
+                    "confirmed": confirmed}, "document checks")
 
 
 def field_form(case):
@@ -198,20 +201,20 @@ def research(case):
         return
     pairs((("Search name", query["legal_name"]), ("Registration", query["registration_number"]),
            ("Country", query["country"])))
-    if st.button("Search simulated registry", key=f"registry-{case.id}"):
+    if st.button("Search demo registry", key=f"registry-{case.id}"):
         lookup_registry(case)
     if not case.registry or case.registry["query"] != query:
         return
     receipt = case.registry["receipt"]
     if receipt.get("status") == "found":
-        finding(receipt["legal_name"], receipt.get("address"), badge=chip("Simulated registry"))
+        finding(receipt["legal_name"], receipt.get("address"), badge=chip("Demo registry"))
         pairs((("Registration", receipt.get("registration_number")),
                ("Locality", f'{receipt.get("locality")}, {receipt.get("region")}')))
         if supported_registry(case):
             accepted = case.registry["accepted"]
             if st.button("Use registry address as evidence", key=f"accept-registry-{case.id}", disabled=accepted):
                 case.registry["accepted"] = True
-                record_event(case.record, REVIEWER, "Accepted matching simulated registry evidence")
+                record_event(case.record, REVIEWER, "Accepted matching demo registry evidence")
                 st.rerun()
             if accepted:
                 st.success("Registry evidence recorded.")
@@ -222,21 +225,32 @@ def research(case):
 
 
 def reviewer_decision(case, demo):
-    issues = approval_issues(case)
+    manual = case.workflow == BEFORE
+    issues = [] if manual else approval_issues(case)
     if issues:
         with st.expander(f"Verification requirements · {len(issues)} outstanding"):
             for issue in issues:
                 st.write(f"• {issue}")
-    options = {"review": "Keep in review", "resubmit": "Request replacement evidence", "human_verified": "Verify"}
-    with st.form(f"review-decision-{case.id}"):
-        disposition = st.selectbox("Disposition", list(options), format_func=options.get)
-        note = st.text_area("Reviewer rationale", max_chars=350, placeholder="Record the basis for this disposition.")
-        if st.form_submit_button("Record reviewer decision", type="primary", disabled=bool(case.job)):
+    options = {"review": "Keep in review", "resubmit": "Request replacement evidence", "human_verified": "Verified"}
+    latest = case.reviews[-1] if case.reviews else None
+    with st.container(key=f"review-decision-{case.id}"):
+        decision_key = f"decision-{case.id}"
+        rationale_key = f"rationale-{case.id}"
+        disposition = st.selectbox("Verification decision", list(options), format_func=options.get,
+                                   key=decision_key, index=list(options).index(latest["outcome"]) if latest else 0)
+        note = st.text_area("Reviewer rationale", max_chars=350, placeholder="Record the basis for this decision.",
+                            key=rationale_key, value=latest["rationale"] if latest else "")
+        if latest:
+            if disposition != latest["outcome"] or note.strip() != latest["rationale"]:
+                st.warning("Unsaved changes to the reviewer decision.")
+            else:
+                st.success("Reviewer decision recorded successfully.")
+        if st.button("Record reviewer decision", type="primary", disabled=bool(case.job), key=f"submit-decision-{case.id}"):
             if disposition == "human_verified" and issues:
                 st.error("Complete and resolve the verification requirements before verifying.")
             else:
                 try:
-                    save_review(case, disposition, note)
+                    save_review(case, disposition, note, manual_demo=manual)
                 except ValueError as exc:
                     st.error(str(exc))
                 else:
@@ -253,7 +267,6 @@ def reviewer_decision(case, demo):
 
 
 def checks(case, demo):
-    checker_overview(case)
     tab_document, tab_fields, tab_research, tab_decide = st.tabs(("Document", "Business fields", "Research", "Decision"))
     with tab_document:
         with st.expander("Document eligibility policy"):
@@ -310,6 +323,38 @@ def correction_actions(case):
             st.rerun()
 
 
+def manual_match_checklist(case):
+    section("Compare with the submitted document", "Check the declared details against the original document.")
+    saved = case.checks.get("manual_matches", {})
+    options = ("Select result", "Matches", "Does not match", "Missing or unclear")
+    answers = {}
+    columns = st.columns(2)
+    for index, field in enumerate(("legal_name", "address", "registration_number")):
+        choices = (*options, "Missing from document") if field == "address" else options
+        answers[field] = columns[index % 2].selectbox(FIELDS[field], choices, index=choices.index(saved.get(field, choices[0])),
+                                      key=f"match-{case.id}-{field}")
+    expiry = ("Select result", "No — document is valid.", "Yes — document has expired.", "Unable to determine.")
+    answers["expiry_date"] = columns[1].selectbox("Is the supporting document expired?", expiry,
+                                         index=expiry.index(saved.get("expiry_date", expiry[0])),
+                                         key=f"match-{case.id}-expiry")
+    save_checks(case, "manual_matches", answers, "match checks")
+
+
+def manual_review(case, demo):
+    show_research = (case.checks.get("manual_matches", {}).get("address") == "Missing from document"
+                     and document_config(case).get("allow_address_lookup"))
+    tabs = st.tabs(["Match checks", "Document", *(["Research"] if show_research else []), "Decision"])
+    with tabs[0]:
+        manual_match_checklist(case)
+    with tabs[1]:
+        inspection_form(case)
+    if show_research:
+        with tabs[2]:
+            research(case)
+    with tabs[-1]:
+        reviewer_decision(case, demo)
+
+
 def case_workbench(demo, case, show_queue, show_hosted):
     if not case:
         heading("Case workbench", "Choose a submitted case from the queue.")
@@ -331,27 +376,26 @@ def case_workbench(demo, case, show_queue, show_hosted):
             pairs((("Review reason", queue_reason(case)), ("Country", case.intake.profile["country"]),
                    ("Submitted", local_time(case.submitted)), ("Queue age", duration(case.queue_age))))
         with actions:
-            links, context = st.columns([1, 1.3], gap="small")
-            links.button("← Review queue", on_click=show_queue, type="tertiary")
-            with context.popover("Declared details"):
-                business_fields(case.intake.profile)
+            st.button("← Review queue", on_click=show_queue, type="tertiary")
+        section("Declared details")
+        business_fields(case.intake.profile)
     if case.workflow == AFTER:
         exception_summary(case)
     review, source = st.columns([1.18, 1], gap="large")
     with review:
         if case.workflow == BEFORE:
-            section("Verification checklist", "Read the original document and record your checks.")
-            checks(case, demo)
+            manual_review(case, demo)
         else:
+            views = ["Agent findings", "Execution trace"]
+            if (case.outcome in {"review", "error", "more_evidence", "resubmit"} and not case.job
+                    or case.record["audit"] == "Selected for audit"):
+                views.insert(1, "Review checks")
             view = st.segmented_control(
-                "Case view", ["Agent findings", "Review checks", "Execution trace"], default="Agent findings",
+                "Case view", views, default="Agent findings",
                 key=f"demo-case-view-{case.id}", label_visibility="collapsed",
             ) or "Agent findings"
             if view == "Agent findings":
                 agent_findings(case, show_hosted)
-                if case.job:
-                    with st.expander("Live execution timeline", expanded=True):
-                        timeline(case)
             elif view == "Review checks":
                 checks(case, demo)
             else:

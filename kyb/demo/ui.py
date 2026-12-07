@@ -16,7 +16,7 @@ STATUSES = {
     "rejected": ("Rejected", "red"),
     "error": ("Verification unavailable", "red"),
     "verified": ("Automatically verified", "green"),
-    "human_verified": ("Verified by reviewer", "green"),
+    "human_verified": ("Verified by Risk Operations", "green"),
 }
 
 
@@ -171,5 +171,5 @@ def receipt_path(case):
         ("Run or archive ID", run["id"]),
         ("Captured", local_time(run["timestamp"])),
         ("Processing duration", duration(run["latency_ms"] / 1000)),
-        ("Original disposition", OUTCOMES[run["actual"]]),
+        ("Original decision", OUTCOMES[run["actual"]]),
     ])

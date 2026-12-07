@@ -47,7 +47,7 @@ SCENARIOS = {
     "CP-V206": Scenario("Altered registration", VALIDATION),
     "CP-V207": Scenario("Expired document", VALIDATION),
     "CP-V201": Scenario("Matching US registration", VALIDATION),
-    "CP-K121": Scenario("Missing address · simulated registry", "hosted"),
+    "CP-K121": Scenario("Missing address · demo registry", "hosted"),
     "CP-K102": Scenario("Reordered address · historical smoke", "semantic", "Lantern Avenue 410, Portland, OR 97205"),
     "CP-K103": Scenario("Spanish document · historical smoke", "scored", language="Spanish"),
     "CP-K104": Scenario("Conflicting registrations", "scored"),
@@ -183,6 +183,7 @@ class Case:
 @dataclass
 class DemoSession:
     drafts: dict = field(default_factory=dict)
+    documents: dict = field(default_factory=dict)
     cases: dict = field(default_factory=dict)
     editing: set = field(default_factory=set)
     pages: dict = field(default_factory=dict)
@@ -196,12 +197,12 @@ class DemoSession:
         history = self.cases.get((scenario_id, workflow))
         return history[-1] if history else None
 
-    def submit(self, scenario_id, workflow):
+    def submit(self, scenario_id, workflow, *, intake=None):
         key = (scenario_id, workflow)
         history = self.cases.setdefault(key, [])
         if history and (key not in self.editing or history[-1].outcome not in REPLACEABLE):
             raise ValueError("This submission is already on file.")
-        case = Case(scenario_id, workflow, self.draft(scenario_id), len(history) + 1)
+        case = Case(scenario_id, workflow, intake or self.draft(scenario_id), len(history) + 1)
         history.append(case)
         if len(history) > 1:
             record_event(history[-2].record, "Merchant", f"Replacement received as {case.id}")

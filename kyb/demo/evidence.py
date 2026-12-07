@@ -7,7 +7,7 @@ import streamlit as st
 
 from kyb.cedarlocate import canonical_url
 from kyb.core import compare, contains_phrase
-from kyb.demo.execution import (MERCHANT_STAGES, STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
+from kyb.demo.execution import (STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
                                 public_reference_run, stages_for, web_calls)
 from kyb.demo.review import document_config
 from kyb.demo.state import RECORDED, duration, local_time
@@ -20,7 +20,7 @@ SUBTITLES = {
     "identification": "Document eligibility and source corroboration",
     "address_verification": "Independent research for a missing business address",
     "validation": "Deterministic checks with a semantic route for grounded ambiguity",
-    "decision": "Final disposition enforced by local policy",
+    "decision": "Final decision enforced by local policy",
 }
 CHECK_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 
@@ -78,28 +78,10 @@ def stage_status(case, key, stages):
     return ("Skipped", "dark")
 
 
-def merchant_stage_status(key, case, stages):
-    stage, color = stage_status(case, key, stages)
-    if stage in {"Failed", "Unavailable", "Partial result"}:
-        return "Needs review", "amber"
-    if stage == "Completed":
-        return "Completed", "green"
-    if stage == "Skipped":
-        return "Not run", "dark"
-    return stage, color
-
-
-def timeline(case, *, merchant=False):
-    stages = stages_for(case)
+def timeline(case):
     if not (case.run or case.job):
         return
-    names = MERCHANT_STAGES if merchant else STAGE_TITLES
-    if merchant:
-        draft = [(names[key], chip(*merchant_stage_status(key, case, stages)))
-                 for key in STAGE_ORDER if key != "address_verification" or key in stages or
-                 any(event["stage"] == key for event in case.events)]
-        table(("Verification step", "Status"), draft, markup=(1,))
-        return
+    stages = stages_for(case)
     parallel = as_mapping(as_mapping(as_mapping(case.run).get("parallel_execution")).get("stages"))
     rows = []
     for key in STAGE_ORDER:
@@ -114,7 +96,7 @@ def timeline(case, *, merchant=False):
             offset = " → ".join(f'{event["at_ms"] / 1000:.2f} s' for event in events
                                 if event["state"] != "completed" or not returned) or "—"
         stage_latency = row.get("latency_ms")
-        rows.append((names[key], chip(*stage_status(case, key, stages)),
+        rows.append((STAGE_TITLES[key], chip(*stage_status(case, key, stages)),
                      duration(stage_latency / 1000) if isinstance(stage_latency, (int, float)) else "—", offset))
     table(("Stage", "State", "Duration", "Time from start"), rows, markup=(1,))
 
@@ -141,30 +123,19 @@ def lens(case, out, stages):
     language = {"en": "English", "es": "Spanish", "fr": "French"}.get(out.get("language"), out.get("language"))
     pairs((("Classification", title_case(out.get("document_kind"))), ("Source language", language),
            ("Issuing authority", issuer), ("Policy eligibility", title_case(identification.get("verdict")))))
-    with st.container(border=True):
-        section("Document heading")
-        left, right = st.columns(2)
-        with left:
-            st.caption("Original")
-            st.text(out.get("document_heading") or "Not returned")
-        with right:
-            st.caption("English translation")
-            st.text(out.get("document_heading_translation") or
-                    ("Source is English." if language == "English" else "No translation returned."))
-        citation(case, out.get("heading_evidence"), "heading", excerpt=False)
     if uncertainty := out.get("translation_uncertainty"):
         finding("Translation uncertainty", uncertainty, badge=chip("Requires review", "amber"))
     if uncertainty := out.get("classification_uncertainty"):
         finding("Classification uncertainty", uncertainty, badge=chip("Uncertain", "amber"))
-    if not fields:
-        st.info("No structured fields were available.")
-        return
-    table(("Extracted field", "Source value", "Reading", "Page"), [
-        (label_for(row["name"]), row.get("value"), title_case(row.get("certainty")),
-         as_mapping(row.get("evidence")).get("page"))
-        for row in fields if isinstance(row.get("name"), str)
-    ])
+    heading_ref = as_mapping(out.get("heading_evidence"))
+    rows = [("Document heading", out.get("document_heading"), out.get("document_heading_translation"),
+             "—", heading_ref.get("page"))]
+    rows.extend((label_for(row["name"]), row.get("value"), row.get("translation"),
+                 title_case(row.get("certainty")), as_mapping(row.get("evidence")).get("page"))
+                for row in fields if isinstance(row.get("name"), str))
+    table(("Extracted field", "Source value", "English translation", "Reading", "Page"), rows)
     with st.expander("Original excerpts and field translations"):
+        citation(case, heading_ref, "heading")
         for index, row in enumerate(fields):
             name = row.get("name")
             if not isinstance(name, str):
@@ -259,7 +230,7 @@ def resolve(case, out, stages):
     visual = as_mapping(output(stages, "cedar_guard").get("visual_tampering"))
     validation = output(stages, "validation")
     config = document_config(case)
-    finding("Disposition", out.get("rationale"), badge=chip(title_case(out.get("disposition")),
+    finding("Verification decision", out.get("rationale"), badge=chip(title_case(out.get("disposition")),
             "green" if out.get("disposition") == "verified" else "amber"))
     pairs((("Requirement", config["id"]), ("Jurisdiction", case.intake.profile["country"]),
            ("Document eligibility", title_case(identification.get("verdict"))),
@@ -272,7 +243,7 @@ def resolve(case, out, stages):
     citation(case, identification.get("evidence"), "policy-eligibility")
     with st.expander("Applicable policy"):
         st.write(config["rule"])
-    st.caption("CedarResolve runs as Python policy logic. Its disposition controls simulated payments.")
+    st.caption("CedarResolve runs as Python policy logic. Its decision controls payments.")
 
 
 def link_title(url):
@@ -317,7 +288,7 @@ def locate(out, stage):
     receipt = as_mapping(stage.get("tool_result"))
     exchanges = maps(stage.get("exchanges"))
     calls = web_calls(exchanges)
-    finding("Lookup disposition", out.get("rationale"), badge=chip(title_case(out.get("status")),
+    finding("Lookup decision", out.get("rationale"), badge=chip(title_case(out.get("status")),
             "green" if out.get("status") == "found" else "amber"))
     st.caption("Hosted web search" if calls else receipt.get("source") or "No hosted search receipt")
     pairs((("Identity used", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
@@ -333,6 +304,7 @@ def locate(out, stage):
 
 
 def agent_findings(case, open_hosted_example):
+    timeline(case)
     stages = stages_for(case)
     key = st.selectbox("Verification stage", CHECK_STAGES, format_func=STAGE_TITLES.get,
                        key=f"demo-agent-{case.id}")
@@ -413,7 +385,6 @@ def trace(case):
     pairs((("Provenance", run.get("mode") or "Live execution"),
            ("API attempts in receipts", len(requests)), ("Hosted search calls", len(tools)),
            ("Retry receipts", retries), ("Estimated run cost", money(run.get("estimated_cost")))))
-    timeline(case)
     overlap = as_mapping(run.get("parallel_execution")).get("overlap_ms")
     if isinstance(overlap, (int, float)):
         st.caption(f"CedarLens and CedarGuard overlapped for {overlap / 1000:.2f} seconds. "
@@ -432,7 +403,7 @@ def trace(case):
             outcome = policy["outcome"]
             finding("Current sandbox policy recheck", policy["reason"],
                     badge=chip(title_case(outcome), "green" if outcome == "verified" else "amber"))
-            st.caption("CedarResolve reevaluated the bound evidence locally. The archived model outputs and disposition are preserved.")
+            st.caption("CedarResolve reevaluated the bound evidence locally. The archived model outputs and decision are preserved.")
     elif budget := run.get("budget"):
         st.caption(f'Approved request reservation limit · US${budget["limit_usd"]:.2f} · '
                    f'{budget["requests_dispatched"]} dispatched · {budget["requests_withheld"]} withheld.')
@@ -464,7 +435,7 @@ def public_reference():
     exchanges = maps(stage.get("exchanges"))
     discovery = as_mapping(receipt.get("discovery"))
     section("Columbia Sportswear Company", "CP-V204 · public reference in the integrated validation")
-    finding("Human review required", run["reason"], badge=chip("Observed disposition", "amber"))
+    finding("Human review required", run["reason"], badge=chip("Observed decision", "amber"))
     st.caption("This read-only validation case used a synthetic test document and a public registry identifier "
                "under an evaluator-only identifier rule.")
     left, right = st.columns([1, 1.12], gap="large")
@@ -497,7 +468,7 @@ def public_reference():
 
 def development_benchmark():
     section("Development benchmark", "Independent evaluation of address discovery and evidence support")
-    st.caption("These saved cases measure CedarLocate separately. They carry no merchant verification disposition.")
+    st.caption("These saved cases measure CedarLocate separately. They carry no merchant verification decision.")
     rows, captured, version, route = benchmark_search()
     examples = {"bookpeople": "BookPeople · supported address", "third-place": "Third Place Books · ambiguous branch",
                 "labyrinth": "Labyrinth Books · incomplete source support",
