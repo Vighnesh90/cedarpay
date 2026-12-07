@@ -3,14 +3,16 @@
 import json
 import re
 import time
+import unicodedata
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from kyb.core import normalized
+from kyb.core import normalized, plain
+from kyb.locate_public_evidence import MAX_CHECKS, fetch_public_page
 
 REGISTRY = Path(__file__).parent / "data" / "cedarlocate_sources.json"
 SEARCH_CALLS = 5
@@ -87,7 +89,7 @@ def address_key(value):
     tokens = normalized("address", value).split()
     aliases = {"one": "1", "north": "n", "south": "s", "east": "e", "west": "w",
                "oregon": "or", "california": "ca", "texas": "tx",
-               "washington": "wa"}
+               "washington": "wa", "northwest": "nw", "northeast": "ne", "southwest": "sw", "southeast": "se"}
     # Preserve unit and street numbers. Collapse only known formatting variants.
     return " ".join(aliases.get(token, token) for token in tokens)
 
@@ -142,6 +144,10 @@ def workflow_source_url(url):
             # The archive exposes the same numbered filing as a download or a viewer.
             # A different filing number remains a different source.
             return f"https://{OREGON_FILING_HOST}/ORSOSWebDrawer/Record/{filing[1]}/File/document"
+        query = "&".join(item for item in parsed.query.split("&") if item
+                         and not unquote_plus(item.partition("=")[0]).casefold().startswith("utm_")
+                         and unquote_plus(item.partition("=")[0]).casefold() not in {"gclid", "fbclid"})
+        return urlunsplit(parsed._replace(query=query))
     return canonical
 
 
@@ -160,7 +166,149 @@ def reviewed_quote_matches(source, record, *, workflow):
                 and address_key(excerpt) == address_key(record["address"]))
 
 
-def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explain=False):
+
+ROLE_ADDRESS = re.compile(
+    r"\b(?P<role>registered (?:office|business address)|(?:corporate )?headquarters|"
+    r"primary place of business|principal (?:office|place of business)|business address|"
+    r"branch address|storefront address)\b"
+    r"(?: address)?(?: is| are)?(?: located)?(?: at)?[ :–—]*", re.I,
+)
+REGISTRATION_LABEL = re.compile(
+    r"\b(?:registry|registration|entity|company|business|filing)\s*(?:number|no\.?|id|#)\s*[:#]?\s*([A-Z0-9-]+)(?=\s|$|[.;,])",
+    re.I,
+)
+REGISTRATION_FOOTNOTE = re.compile(
+    r"(?m)^ *(?P<id>[A-Z0-9-]*\d[A-Z0-9-]*) *\n *(?:registry|registration|entity) number *$", re.I,
+)
+ISSUER_FILING = re.compile(r"/sec-filings/[^/]+/content/(\d{10}-\d{2}-\d{6}/[a-z0-9_.-]+\.html?)", re.I)
+EXECUTIVE_OFFICE = re.compile(r"\baddress of principal executive offices\b", re.I)
+
+
+def registered_issuer_filing(url, query, registry):
+    parsed = urlsplit(url)
+    filing = ISSUER_FILING.fullmatch(parsed.path)
+    return bool(filing and any(
+        binding_matches(record, query)
+        and urlsplit(record["url"]).hostname == parsed.hostname
+        and (other := ISSUER_FILING.fullmatch(urlsplit(record["url"]).path))
+        and other[1] == filing[1]
+        for record in registry.get("verified_locations", ())
+    ))
+
+
+def government_source(url):
+    parsed = urlsplit(url)
+    host = parsed.hostname or ""
+    return (host.endswith((".gov", ".gov.uk", ".gc.ca"))
+            or (host == OREGON_FILING_HOST and OREGON_FILING_PATH.fullmatch(parsed.path)))
+
+
+def has_business(text, query):
+    name = " ".join(plain(query["legal_name"]))
+    return bool(name and f" {name} " in f" {' '.join(plain(text))} ")
+
+
+def registered_identity(text, query):
+    registration = query.get("registration_number")
+    labels = REGISTRATION_LABEL.findall(text) + REGISTRATION_FOOTNOTE.findall(text)
+    registrations = {normalized("registration_number", value) for value in labels
+                     if any(character.isdigit() for character in value)}
+    return bool(registration and has_business(text, query)
+                and registrations == {normalized("registration_number", registration)})
+
+
+def comparable_text(text):
+    return " ".join(unicodedata.normalize("NFKC", text).replace("’", "'").casefold().split())
+
+
+def address_before_label(text, start, claimed):
+    before = text[max(0, start - 240):start].rstrip(" ,.:();")
+    for candidate in re.finditer(r"\b(?:\d+|one)\b", before, re.I):
+        span = before[candidate.start():]
+        if address_key(span) == claimed:
+            return span
+    return None
+
+
+def issuer_cover_span(page, query, claimed):
+    # The cover names the registrant and labels the principal executive office.
+    for index, section in enumerate(page.sections[:40]):
+        if not EXECUTIVE_OFFICE.search(section):
+            continue
+        cover = comparable_text(" ".join(page.sections[max(0, index - 12):index + 1]))
+        label = EXECUTIVE_OFFICE.search(cover)
+        if (label and "exact name of registrant" in cover and has_business(cover, query)
+                and (span := address_before_label(cover, label.start(), claimed))):
+            return span, "primary"
+    return None
+
+
+def public_address_span(page, source, query, *, government):
+    """Find the claimed street address after an explicit role in a bounded source section."""
+    claimed = address_key(source.address)
+    if not source.evidence.strip() or not claimed:
+        return None
+    for section in page.sections:
+        # A directory, navigational footer or long list cannot bind an address to a record.
+        text = comparable_text(section)
+        if len(text) > 3500 or len(list(ROLE_ADDRESS.finditer(text))) != 1:
+            continue
+        if government and not registered_identity(section, query):
+            continue
+        if not government and not has_business(text, query):
+            continue
+        role = ROLE_ADDRESS.search(text)
+        # No match across negation, qualifiers, unrelated entries or street/unit changes.
+        if re.search(r"\b(?:former|previous|old|not|no longer)\b", text[max(0, role.start() - 36):role.start()]):
+            continue
+        tail = text[role.end():role.end() + 240]
+        if not re.match(r"(?:\d|one\b)", tail):
+            if government and (span := address_before_label(text, role.start(), claimed)):
+                return span, reviewed_address_role({"excerpt": role["role"]})
+            continue
+        for end in re.finditer(r"\S+(?=\s|$)", tail):
+            span = tail[:end.end()]
+            if address_key(span) == claimed:
+                remainder = tail[end.end():].lstrip()
+                if not re.match(r"(?:,?\s*(?:suite|ste|unit|apt|floor|#)\b|[0-9])", remainder, re.I):
+                    return span, reviewed_address_role({"excerpt": role["role"]})
+                break
+    return None
+
+
+def verify_public_sources(discovery, query, retrieved_urls, registry, fetch):
+    consulted = {workflow_source_url(url) for url in retrieved_urls}
+    sources = [(url, source) for source in discovery.sources if source.address
+               and (url := workflow_source_url(source.url)) and url in consulted]
+    official_hosts, checks, pages = set(), {}, {}
+    # Authorities may bind a previously unseen company website to its registered identity.
+    for url, source in sorted(sources, key=lambda item: not government_source(item[0])):
+        government = government_source(url)
+        issuer = registered_issuer_filing(url, query, registry)
+        official = issuer or urlsplit(url).hostname in official_hosts or any(
+            merchant_key(site) == merchant_key(query) and site_matches(url, site)
+            for site in registry.get("official_sites", ())
+        )
+        if not (government or official):
+            continue
+        if url not in pages:
+            if len(pages) == MAX_CHECKS:
+                continue
+            pages[url] = fetch(url)
+        page = pages[url]
+        result = {"source_check": "text_available" if page else "page_unavailable"}
+        span = public_address_span(page, source, query, government=government) if page else None
+        if page and issuer and not span and source.evidence.strip():
+            span = issuer_cover_span(page, query, address_key(source.address))
+        if page and government:
+            official_hosts.update(urlsplit(canonical).hostname for section, link in page.official_links
+                                  if registered_identity(section, query) and (canonical := canonical_url(link)))
+        if span:
+            result.update(verified_excerpt=span[0], address_role=span[1], content_sha256=page.content_sha256)
+        checks[url, address_key(source.address)] = result
+    return checks
+
+def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explain=False, public_checks=None):
     """A retrieved URL and a recognized domain establish provenance, not address support."""
     source_url = workflow_source_url if workflow else canonical_url
     retrieved = {source_url(url) for url in retrieved_urls}
@@ -173,13 +321,15 @@ def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explai
         consulted = bool(url and url in retrieved)
         quality = quality_for(source.url, query, registry, retrieved=consulted)
         if workflow and consulted and quality == "UNKNOWN" and url:
-            parsed = urlsplit(url)
-            if parsed.hostname == OREGON_FILING_HOST and not parsed.query and OREGON_FILING_PATH.fullmatch(parsed.path):
+            if government_source(url):
                 quality = "HIGH_QUALITY"
         claim = address_key(source.address) if source.address else None
         key = evidence_key(query, discovery.physical_address or source.address or "", source)
         reviewed = next((entry for entry in registry.get("judgments", []) if tuple(entry["key"]) == key), None)
         identity_bound = False
+        checked = (public_checks or {}).get((url, claim), {})
+        if checked and quality == "UNKNOWN":
+            quality = "HIGH_QUALITY"
         if consulted and reviewed:
             quality, status = reviewed["quality"], reviewed["support"]
             identity_bound = status == "supports"
@@ -190,6 +340,9 @@ def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explai
             status, reason = "inconclusive", "This citation did not assert a street address."
         elif not target or claim != target:
             status, reason = "inconclusive", "This citation asserted a different address from the selected candidate."
+        elif checked.get("verified_excerpt") and quality != "LOW_QUALITY":
+            quality, status, identity_bound = "HIGH_QUALITY", "supports", True
+            reason = "The public page confirms this business and its listed address."
         else:
             # A trusted publisher alone cannot bind this filing or address to the business.
             identity_records = [record for record in registry.get("verified_locations", [])
@@ -198,7 +351,9 @@ def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explai
             location_records = [record for record in identity_records if address_key(record["address"]) == target]
             if not identity_records:
                 status = "inconclusive"
-                reason = "No reviewed record binds this exact page or filing to the searched business and registration."
+                reason = ("The public page could not be opened to verify the business and address."
+                          if checked.get("source_check") == "page_unavailable" else
+                          "The available source text did not confirm the business identity and address together.")
             elif not location_records:
                 status, reason = "inconclusive", "The address differs from the independently reviewed location on this page."
             elif not source.evidence.strip():
@@ -216,6 +371,8 @@ def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explai
                "claimed_address": source.address, "consulted": consulted, "quality": quality, "support": status}
         if explain:
             row.update(support_reason=reason, identity_bound=identity_bound)
+            if checked:
+                row.update(checked)
         reviews.append(row)
     if discovery.status == "NOT_FOUND":
         return "fail", reviews
@@ -230,9 +387,12 @@ def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explai
     return "review", reviews
 
 
-def assess_workflow(discovery, query, retrieved_urls, registry):
+def assess_workflow(discovery, query, retrieved_urls, registry, *, fetch=None):
     """Assess each claimed address independently for verification, using the existing source checks."""
-    action, evidence = assess(discovery, query, retrieved_urls, registry, workflow=True, explain=True)
+    checks = (verify_public_sources(discovery, query, retrieved_urls, registry, fetch)
+              if fetch and discovery.status == "FOUND" and normalized("legal_name", discovery.merchant_name) == merchant_key(query)[0]
+              else {})
+    action, evidence = assess(discovery, query, retrieved_urls, registry, workflow=True, explain=True, public_checks=checks)
     if normalized("legal_name", discovery.merchant_name) != merchant_key(query)[0]:
         return "review", evidence, []
     if discovery.status != "FOUND":
@@ -251,7 +411,7 @@ def assess_workflow(discovery, query, retrieved_urls, registry):
         physical_address = next((source.address for source in sources
                                  if source.address == discovery.physical_address), sources[0].address)
         group = discovery.model_copy(update={"physical_address": physical_address, "sources": sources})
-        verdict, reviews = assess(group, query, retrieved_urls, registry, workflow=True, explain=True)
+        verdict, reviews = assess(group, query, retrieved_urls, registry, workflow=True, explain=True, public_checks=checks)
         details.extend(reviews)
         consulted = [review for review in reviews if review["consulted"]]
         if verdict == "match":
@@ -262,6 +422,8 @@ def assess_workflow(discovery, query, retrieved_urls, registry):
                                        if workflow_source_url(record["url"]) in supported_urls and binding_matches(record, query)
                                        and address_key(record["address"]) == key
                                        and (role := reviewed_address_role(record))}
+            roles[physical_address].update(review["address_role"] for review in consulted
+                                           if review["support"] == "supports" and review.get("address_role"))
         elif any(review["quality"] != "LOW_QUALITY" for review in consulted):
             unclear = True
 
@@ -336,7 +498,8 @@ def priced_response(receipt):
             + tokens["output"] * output) / 1_000_000 + receipt["web_search_cost_usd"]
 
 
-def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_runner=None, verbatim_evidence=False):
+def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_runner=None, verbatim_evidence=False,
+               source_fetcher=None):
     # Use the common request receipt, token accounting and structured-output checks.
     from kyb.agents import AddressVerification, StageResult, _structured_output, exchange, record_provider_error, redact
 
@@ -363,7 +526,8 @@ def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_run
         consulted = retrieved_sources(response)
         sources = registry if registry is not None else load_registry()
         if verbatim_evidence:
-            action, evidence, candidates = assess_workflow(discovered, public_query, consulted, sources)
+            fetch = source_fetcher if exchange_runner else source_fetcher or fetch_public_page
+            action, evidence, candidates = assess_workflow(discovered, public_query, consulted, sources, fetch=fetch)
             if public_query["country"] == "US":
                 # Strip an explicit country suffix after a ZIP code before reconciliation.
                 candidates = [re.sub(r"(\b[0-9]{5}(?:-[0-9]{4})?)[, ]+(?:U\.?S\.?A?\.?|United States(?: of America)?)\s*$",

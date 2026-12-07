@@ -6,13 +6,12 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from kyb.cedarlocate import Discovery, assess, assess_workflow, canonical_url, load_registry
-from kyb.cedarmatch import corroborated_address_match
 from kyb.core import DECISION_ENGINE, OUTCOMES, compare, contains_phrase
 from kyb.demo.execution import (STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
                                 public_reference_run, stages_for, web_calls)
 from kyb.demo.review import document_config
 from kyb.demo.state import RECORDED, duration, local_time
-from kyb.demo.ui import (chip, e, finding, heading, label_for, money, pairs, quote, receipt_path, section, set_page,
+from kyb.demo.ui import (chip, e, finding, heading, label_for, money, pairs, quote, section, set_page,
                          table, title_case)
 from kyb.display_text import decision_text, integrity_text
 
@@ -243,10 +242,7 @@ def resolve(case, out, stages):
     config = document_config(case)
     replay = as_mapping((case.run or {}).get("replay_policy"))
     disposition = out.get("disposition")
-    finding("Historical decision" if replay else "Verification decision", decision_text(out.get("rationale")),
-            badge=chip(OUTCOMES.get(disposition, title_case(disposition)), "green" if disposition == "verified" else "amber"))
-    if replay:
-        replay_finding(replay)
+    decision_summary(disposition, out.get("rationale"), replay)
     pairs((("Requirement", config["id"]), ("Jurisdiction", case.intake.profile["country"]),
            ("Document eligibility", title_case(identification.get("verdict")) if identification else "Skipped"),
            ("Evidence corroboration", identification.get("uncertainty") or
@@ -261,12 +257,15 @@ def resolve(case, out, stages):
     st.caption(f"The {DECISION_ENGINE} applies Python rules to the available evidence.")
 
 
-def replay_finding(policy):
-    outcome = policy["outcome"]
-    version = policy.get("policy_version")
-    title = f"Current policy outcome · {version}" if version else "Current policy outcome"
-    finding(title, decision_text(policy["reason"]),
-            badge=chip(OUTCOMES[outcome], "green" if outcome == "verified" else "amber"))
+def decision_summary(original, reason, replay):
+    outcome = OUTCOMES.get(original, title_case(original))
+    label = "Recorded decision" if replay else "Verification decision"
+    finding(label, decision_text(reason), badge=chip(outcome, "green" if original == "verified" else "amber"))
+    if replay and replay["outcome"] != original:
+        updated = OUTCOMES[replay["outcome"]]
+        st.info(f'**Current-policy replay · {updated}.** {decision_text(replay["reason"])} '
+                "This rechecks the saved findings and makes no new model requests.")
+    return outcome
 
 
 def link_title(url):
@@ -290,7 +289,7 @@ def receipt_source_checks(receipt, *, current=False):
         return None, [], []
 
 
-def source_review(rows, *, submitted=None, diagnoses=()):
+def source_review(rows, *, diagnoses=()):
     historical = {(item.get("url"), item.get("evidence")): item for item in diagnoses}
     for row in maps(rows):
         url = row.get("url")
@@ -299,28 +298,20 @@ def source_review(rows, *, submitted=None, diagnoses=()):
         support = row.get("support")
         tag = {"supports": ("Supports claim", "green"), "unsupported": ("Unsupported", "red"),
                "inconclusive": ("Inconclusive", "amber")}.get(support, ("Evidence ungraded", "dark"))
-        diagnosis = {"identity_bound": support == "supports", **historical.get((url, row.get("evidence")), {}), **row}
+        diagnosis = {**historical.get((url, row.get("evidence")), {}), **row}
         claimed = row.get("claimed_address")
-        detail = [f'Source quality · {title_case(row.get("quality"))}']
-        if row.get("quality") == "UNKNOWN":
-            detail.append("The source-quality rules did not classify this URL.")
-        detail.append("Search receipt includes this URL" if row.get("consulted") else "Consultation of this URL was unverified")
-        detail.append("Business identity bound" if diagnosis["identity_bound"] else
-                      "Business identity unconfirmed for this source")
-        if claimed and submitted:
-            same = corroborated_address_match(claimed, submitted)
-            detail.append("Candidate address matches the submitted value" if same
-                          else "Candidate address differs from the submitted wording")
+        quality = {"HIGH_QUALITY": "Reliable source", "LOW_QUALITY": "Low-quality source",
+                   "UNKNOWN": "Source credibility unclear"}.get(row.get("quality"), "Source quality unavailable")
         reason = diagnosis.get("support_reason")
-        if support == "inconclusive" and not reason:
-            reason = "The archived assessment did not verify the quoted address for this business and source."
-        if reason:
-            detail.append(reason)
+        if not row.get("consulted"):
+            quality, reason = "Source quality not assessed", "The search did not confirm it consulted this page."
+        elif support == "inconclusive" and not reason:
+            reason = "The saved assessment could not verify the business and address from this page."
         anchor = (f'<p><a href="{e(safe_url)}" target="_blank" rel="noopener noreferrer">{e(display)} ↗</a></p>'
                   if safe_url else "")
-        paragraphs = "".join(f"<p>{e(line)}</p>" for line in detail[1:])
-        finding(claimed or "No address asserted", detail[0], badge=chip(*tag),
-                body=anchor + paragraphs + quote(row.get("evidence")))
+        note = f"<p>{e(reason)}</p>" if reason else ""
+        finding(claimed or "No address asserted", quality, badge=chip(*tag),
+                body=anchor + note + quote(row.get("verified_excerpt") or row.get("evidence")))
 
 
 def search_calls(exchanges):
@@ -328,45 +319,51 @@ def search_calls(exchanges):
     if not calls:
         st.caption("No hosted web-search calls were captured.")
         return
-    with st.expander(f"Hosted search activity · {len(calls)}"):
+    with st.expander(f"Web search activity · {len(calls)}"):
         for index, call in enumerate(calls, start=1):
             action = as_mapping(call.get("action"))
             queries = action.get("queries") or [action.get("query") or action.get("url")]
             query_text = "\n".join(query for query in queries if isinstance(query, str))
             finding(f'{index}. {title_case(action.get("type"))}', query_text, badge=chip(title_case(call.get("status"))))
-            if call.get("id"):
-                st.caption(call["id"])
 
 
 def locate(out, stage, stages):
     receipt = as_mapping(stage.get("tool_result"))
     exchanges = maps(stage.get("exchanges"))
-    calls = web_calls(exchanges)
-    finding("Address lookup result", out.get("rationale"), badge=chip(title_case(out.get("status")),
-            "green" if out.get("status") == "found" else "amber"))
-    st.caption("Hosted web search" if calls else receipt.get("source") or "No hosted search receipt")
-    candidates = receipt.get("corroborated_addresses", [])
-    accepted = (("Corroborated addresses", " · ".join(candidates)) if len(candidates) > 1
-                else ("Accepted address", out.get("address")))
-    pairs((("Identity used", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
-           ("Jurisdiction", receipt.get("country")), accepted))
+    pairs((("Business searched", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
+           ("Jurisdiction", receipt.get("country"))))
+    if web_calls(exchanges):
+        search_calls(exchanges)
+    if receipt.get("retrieved_urls"):
+        with st.expander("Sources consulted"):
+            links(receipt["retrieved_urls"])
     discovery = as_mapping(receipt.get("discovery"))
     if discovery:
-        finding("Address discovered", discovery.get("explanation"), body=quote(discovery.get("physical_address")))
-    address = next((field for field in maps(output(stages, "validation").get("fields"))
-                    if field.get("name") == "address"), {})
-    if address:
-        compared = address.get("state") if address.get("observed") else "No corroborated address to compare"
-        pairs((("Submitted address", address.get("submitted")), ("CedarMatch address result", compared)))
-    if reason := output(stages, "decision").get("rationale"):
-        finding("Verification decision", decision_text(reason))
+        address = discovery.get("physical_address")
+        finding("Address discovered" if address else "No confirmed address discovered",
+                address or discovery.get("explanation"))
     rows = maps(receipt.get("evidence"))
-    diagnoses = receipt_source_checks(receipt)[1] if any(not row.get("support_reason") for row in rows) else ()
-    source_review(rows, submitted=address.get("submitted"), diagnoses=diagnoses)
-    search_calls(exchanges)
-    if receipt.get("retrieved_urls"):
-        with st.expander("Consulted source links"):
-            links(receipt["retrieved_urls"])
+    if rows:
+        st.markdown("**Source assessment**")
+        diagnoses = receipt_source_checks(receipt)[1] if any(not row.get("support_reason") for row in rows) else ()
+        source_review(rows, diagnoses=diagnoses)
+    candidates = receipt.get("corroborated_addresses") or ([out["address"]] if out.get("address") else [])
+    if candidates:
+        pairs((("Addresses supported by evidence", " · ".join(candidates)),))
+    comparison = next((field for field in maps(output(stages, "validation").get("fields"))
+                       if field.get("name") == "address"), {})
+    if comparison:
+        state = comparison.get("state") if comparison.get("observed") else "No supported address to compare"
+        pairs((("Submitted address", comparison.get("submitted")), ("Address match", state)))
+    elif discovery:
+        st.caption("Address comparison was not reached." if not candidates else "Address comparison is pending.")
+    decision = output(stages, "decision")
+    if decision.get("disposition"):
+        finding("Verification action", decision_text(decision.get("rationale")),
+                badge=chip(OUTCOMES.get(decision["disposition"], title_case(decision["disposition"])),
+                           "green" if decision["disposition"] == "verified" else "amber"))
+    elif out.get("rationale"):
+        st.caption(out["rationale"])
 
 
 def agent_findings(case, open_hosted_example):
@@ -398,8 +395,9 @@ def agent_findings(case, open_hosted_example):
         resolve(case, out, stages)
     exchanges = maps(stage.get("exchanges"))
     if exchanges:
-        with st.expander("Model and request details"):
+        with st.expander("Model requests"):
             trace_requests([(key, exchange) for exchange in exchanges])
+        technical_details(as_mapping(case.run), [(key, exchange) for exchange in exchanges])
 
 
 def trace_requests(requests):
@@ -407,72 +405,59 @@ def trace_requests(requests):
     for name, exchange in requests:
         request = as_mapping(exchange.get("request"))
         response = as_mapping(exchange.get("response"))
-        provider_error = as_mapping(exchange.get("provider_error"))
-        tokens = as_mapping(response.get("tokens"))
-        contract = as_mapping(as_mapping(request.get("text")).get("format"))
-        legacy_contract = as_mapping(request.get("structured_output"))
-        schema = contract.get("name") or legacy_contract.get("title")
-        receipt_state = response.get("status") or provider_error.get("type") or "No response"
-        rows.append((STAGE_TITLES[name], response.get("model") or request.get("model"),
-                     as_mapping(request.get("reasoning")).get("effort"), schema, receipt_state,
-                     f'{tokens["input"]:,} / {tokens["output"]:,}' if "input" in tokens and "output" in tokens else None,
+        status = response.get("status") or as_mapping(exchange.get("provider_error")).get("type") or "No response"
+        rows.append((STAGE_TITLES[name], response.get("model") or request.get("model"), title_case(status),
                      duration(response["latency_ms"] / 1000) if response.get("latency_ms") is not None else None,
                      money(response.get("estimated_cost_usd"))))
-    table(("Stage", "Model", "Reasoning", "Output schema", "Response", "In / out tokens", "API time", "Cost"), rows)
-    for index, (name, exchange) in enumerate(requests, start=1):
-        response = as_mapping(exchange.get("response"))
-        provider_error = as_mapping(exchange.get("provider_error"))
-        diagnostic = response.get("incomplete_reason") or response.get("error_code") or provider_error.get("code")
-        if diagnostic or exchange.get("retry_reason"):
-            st.caption(f"Request {index} · {STAGE_TITLES[name]} · {diagnostic or exchange['retry_reason']}")
-    with st.popover("Response IDs and token details"):
+    if rows:
+        table(("Stage", "Model", "Result", "API time", "Estimated cost"), rows)
+
+
+def technical_details(run, requests, *, locate_stage=None):
+    with st.expander("Technical Details"):
+        pairs((("Run or archive ID", run.get("id")), ("Workflow SHA-256", run.get("workflow_sha256")),
+               ("Original policy", run.get("policy_version")), ("Search configuration", run.get("address_mode")),
+               ("Manifest SHA-256", run.get("manifest_sha256"))))
+        if replay := as_mapping(run.get("replay_policy")):
+            st.json({"current_policy_replay": replay}, expanded=False)
+        if budget := run.get("budget"):
+            st.json({"request_budget": budget}, expanded=False)
+        if evidence := as_mapping(as_mapping(locate_stage).get("tool_result")):
+            st.json({"address_evidence_receipt": evidence}, expanded=False)
         for index, (name, exchange) in enumerate(requests, start=1):
-            response = as_mapping(exchange.get("response"))
-            tokens = as_mapping(response.get("tokens"))
-            if response or as_mapping(exchange.get("provider_error")):
-                response_id = response.get("id") or as_mapping(exchange.get("provider_error")).get("request_id")
-                pairs(((f"Request {index} · {STAGE_TITLES[name]}", response_id),
-                       ("Cached input tokens", tokens.get("cached")), ("Reasoning tokens in output", tokens.get("reasoning"))))
+            st.markdown(f"**Request {index} · {STAGE_TITLES[name]}**")
+            st.json(exchange, expanded=False)
 
 
 def trace(case):
-    section("Execution trace", "Responses API requests, observed timings and local policy checks")
+    section("Execution trace", "Verification stages and the evidence behind the decision")
     if not (case.run or case.job):
         st.info("There is no execution trace for this submission.")
         return
     stages = stages_for(case)
-    requests = [(name, exchange) for name, stage in stages.items() if name in STAGE_TITLES
-                for exchange in maps(as_mapping(stage).get("exchanges"))]
-    exchanges = [exchange for _, exchange in requests]
-    tools = web_calls(exchanges)
-    retries = sum(bool(request.get("retry_reason")) for request in exchanges)
+    requests = [(name, exchange) for name in STAGE_ORDER
+                for exchange in maps(as_mapping(stages.get(name)).get("exchanges"))]
     run = as_mapping(case.run)
-    receipt_path(case)
-    pairs((("Provenance", run.get("mode") or "Live execution"),
-           ("API attempts in receipts", len(requests)), ("Hosted search calls", len(tools)),
-           ("Retry receipts", retries), ("Estimated run cost", money(run.get("estimated_cost")))))
-    overlap = as_mapping(run.get("parallel_execution")).get("overlap_ms")
-    if isinstance(overlap, (int, float)):
-        st.caption(f"CedarLens and CedarGuard overlapped for {overlap / 1000:.2f} seconds. "
-                   "Recorded offsets are shown where the receipt captured them.")
+    recorded = run.get("mode") == RECORDED
+    st.caption("Recorded historical execution · saved results, no new model requests" if recorded else "Live execution")
+    latency = run.get("latency_ms")
+    pairs((("Recorded at" if recorded else "Started at", local_time(run["timestamp"]) if run.get("timestamp") else None),
+           ("Processing time", duration(latency / 1000) if latency is not None else None),
+           ("Model requests", len(requests)), ("Estimated run cost", money(run.get("estimated_cost")))))
+    if run.get("actual"):
+        decision_summary(run["actual"], run.get("reason"), as_mapping(run.get("replay_policy")))
+    timeline(case)
+    stage = as_mapping(stages.get("address_verification"))
+    if stage:
+        with st.expander("CedarLocate · Address research", expanded=True):
+            if stage.get("output"):
+                locate(output(stages, "address_verification"), stage, stages)
+            elif stage.get("error"):
+                st.warning(stage["error"])
     if requests:
-        trace_requests(requests)
-    st.caption("Structured findings are present where a stage returned usable output. "
-               f"Eligibility and the {DECISION_ENGINE} execute locally. CedarMatch invokes the API for eligible ambiguity.")
-    if version := run.get("workflow_sha256"):
-        st.text(f"Workflow SHA-256 · {version}")
-    if mode := run.get("address_mode"):
-        st.caption(mode)
-    if run.get("mode") == RECORDED:
-        st.caption("The archive ID identifies the receipt and case. The source records a workflow hash and report timestamp.")
-        if policy := as_mapping(run.get("replay_policy")):
-            finding(f'Historical decision · {run["policy_version"]}', decision_text(run["reason"]),
-                    badge=chip(OUTCOMES[run["actual"]]))
-            replay_finding(policy)
-    elif budget := run.get("budget"):
-        st.caption(f'Approved request reservation limit · US${budget["limit_usd"]:.2f} · '
-                   f'{budget["requests_dispatched"]} dispatched · {budget["requests_withheld"]} withheld.')
-    search_calls(exchanges)
+        with st.expander("Model requests"):
+            trace_requests(requests)
+    technical_details(run, requests, locate_stage=stage)
 
 
 def hosted_example(back_to_case):
@@ -512,11 +497,8 @@ def public_reference():
         st.caption("This checks the saved citations under current source rules. It does not rerun CedarMatch or "
                    "replace the original decision.")
         source_review(rows)
-    with st.expander("Run provenance and usage"):
-        pairs((("Archive ID", run["id"]), ("Recorded at", local_time(run["timestamp"])),
-               ("Policy applied", run["policy_version"])))
-        st.text(f'Workflow SHA-256 · {run["workflow_sha256"]}')
-        trace_requests([("address_verification", exchange) for exchange in maps(stage.get("exchanges"))])
+    technical_details(run, [("address_verification", exchange) for exchange in maps(stage.get("exchanges"))],
+                      locate_stage=stage)
 
 
 def development_benchmark():
@@ -549,12 +531,8 @@ def development_benchmark():
             pairs((("Observed model", route["model"]), ("Effort", route["reasoning"]),
                    ("Duration", duration(row["latency_ms"] / 1000)), ("Hosted calls", len(web_calls(exchanges)))))
             search_calls(exchanges)
-        with st.expander("Run provenance and usage"):
-            pairs((("Development run began", local_time(captured)), ("Archived case ID", selected),
-                   ("Estimated cost", money(row.get("estimated_cost_usd")))))
-            st.text(f"Manifest SHA-256 · {version}")
-            if exchanges:
-                trace_requests([("address_verification", exchange) for exchange in exchanges])
+        technical_details({"id": selected, "timestamp": captured, "manifest_sha256": version},
+                          [("address_verification", exchange) for exchange in exchanges])
     with right:
         section("Source assessment", "Recorded evidence reviewed for address support")
         if not row["graded_evidence"]:

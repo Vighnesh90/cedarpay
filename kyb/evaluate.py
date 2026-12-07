@@ -270,7 +270,8 @@ def evaluation_policy():
 
 def workflow_fingerprint():
     workflow = hashlib.sha256()
-    for filename in ("agents.py", "cedarmatch.py", "cedarlocate.py", "core.py", "evaluate.py", "eval_shared.py",
+    for filename in ("agents.py", "cedarmatch.py", "cedarlocate.py", "locate_public_evidence.py", "core.py",
+                     "evaluate.py", "eval_shared.py",
                      "data/cedarlocate_sources.json", "data/model_routing.json", "data/policies.json"):
         workflow.update((ROOT / filename).read_bytes())
     return workflow.hexdigest()

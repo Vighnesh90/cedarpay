@@ -4,7 +4,7 @@ import html
 
 import streamlit as st
 
-from kyb.core import OUTCOMES, mask
+from kyb.core import mask
 from kyb.demo.state import FIELDS, SOURCE_FIELDS, duration, local_time
 
 STATUSES = {
@@ -170,15 +170,3 @@ def source_view(case):
 
 def set_page(case_id, page):
     st.session_state[f"demo-source-page-{case_id}"] = page
-
-
-def receipt_path(case):
-    if not case.run:
-        return
-    run = case.run
-    pairs([
-        ("Run or archive ID", run["id"]),
-        ("Captured", local_time(run["timestamp"])),
-        ("Processing duration", duration(run["latency_ms"] / 1000)),
-        ("Original decision", OUTCOMES[run["actual"]]),
-    ])
