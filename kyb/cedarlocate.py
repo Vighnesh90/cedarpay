@@ -171,6 +171,73 @@ def assess(discovery, query, retrieved_urls, registry):
     return "review", reviews
 
 
+def assess_workflow(discovery, query, retrieved_urls, registry):
+    """Assess each claimed address independently for verification, using the existing source checks."""
+    action, evidence = assess(discovery, query, retrieved_urls, registry)
+    if normalized("legal_name", discovery.merchant_name) != merchant_key(query)[0]:
+        return "review", evidence, []
+    if discovery.status != "FOUND":
+        return action, evidence, []
+
+    groups = {}
+    for source in discovery.sources:
+        if source.address and (key := address_key(source.address)):
+            groups.setdefault(key, []).append(source)
+
+    candidates, details, roles = [], [], {}
+    unclear = False
+    for key, sources in groups.items():
+        # A secondary address has to meet exactly the same citation and identity
+        # checks as the address CedarLocate highlighted.
+        physical_address = next((source.address for source in sources
+                                 if source.address == discovery.physical_address), sources[0].address)
+        group = discovery.model_copy(update={"physical_address": physical_address, "sources": sources})
+        verdict, reviews = assess(group, query, retrieved_urls, registry)
+        details.extend(reviews)
+        consulted = [review for review in reviews if review["consulted"]]
+        if verdict == "match":
+            candidates.append(physical_address)
+            supported_urls = {canonical_url(review["url"]) for review in consulted
+                              if review["quality"] == "HIGH_QUALITY" and review["support"] == "supports"}
+            roles[physical_address] = {role for record in registry.get("verified_locations", [])
+                                       if canonical_url(record["url"]) in supported_urls and binding_matches(record, query)
+                                       and address_key(record["address"]) == key
+                                       and (role := reviewed_address_role(record))}
+        elif any(review["quality"] != "LOW_QUALITY" for review in consulted):
+            unclear = True
+
+    # Unscoped citations keep their provenance in the receipt. They cannot
+    # establish an address, but may make an otherwise unsupported search unclear.
+    unscoped = [row for row in evidence if not row["claimed_address"]]
+    details.extend(unscoped)
+    if candidates and not unclear:
+        scopes = set().union(*roles.values())
+        if len(candidates) > 1 and "branch" in scopes and scopes & {"primary", "registered"}:
+            # Distinct branch and headquarters addresses are inconclusive unless
+            # a vetted source establishes which address is the registered one.
+            registered = [candidate for candidate in candidates if "registered" in roles[candidate]]
+            if not registered:
+                return "review", details, []
+            candidates = registered
+        return "match", details, candidates
+    consulted = [row for row in details if row["consulted"]]
+    if not candidates and consulted and all(row["quality"] == "LOW_QUALITY" for row in consulted):
+        return "fail", details, []
+    return "review", details, []
+
+
+def reviewed_address_role(record):
+    # Read scope from vetted source metadata, not from arbitrary model text.
+    evidence = f'{record.get("review", "")} {record.get("excerpt", "")}'
+    if re.search(r"\bregistered (?:office|business address)\b", evidence, re.I):
+        return "registered"
+    if re.search(r"\b(?:headquarters|primary place of business)\b", evidence, re.I):
+        return "primary"
+    if re.search(r"\b(?:branch|storefront)\b", evidence, re.I):
+        return "branch"
+    return None
+
+
 def load_registry(path=REGISTRY):
     return json.loads(Path(path).read_text())
 
@@ -235,13 +302,17 @@ def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_run
             result.error = "Address discovery returned no usable search result."
             return result
         consulted = retrieved_sources(response)
-        action, evidence = assess(discovered, public_query, consulted, registry if registry is not None else load_registry())
-        address = discovered.physical_address if action == "match" else None
-        if address and verbatim_evidence and public_query["country"] == "US":
-            # The policy already checked country and source binding. Remove only
-            # an explicit US suffix after a ZIP code from the value passed to CedarMatch.
-            address = re.sub(r"(\b[0-9]{5}(?:-[0-9]{4})?)[, ]+(?:U\.?S\.?A?\.?|United States(?: of America)?)\s*$",
-                             r"\1", address, flags=re.I)
+        sources = registry if registry is not None else load_registry()
+        if verbatim_evidence:
+            action, evidence, candidates = assess_workflow(discovered, public_query, consulted, sources)
+            if public_query["country"] == "US":
+                # Strip an explicit country suffix after a ZIP code before reconciliation.
+                candidates = [re.sub(r"(\b[0-9]{5}(?:-[0-9]{4})?)[, ]+(?:U\.?S\.?A?\.?|United States(?: of America)?)\s*$",
+                                     r"\1", value, flags=re.I) for value in candidates]
+            address = candidates[0] if candidates else None
+        else:
+            action, evidence = assess(discovered, public_query, consulted, sources)
+            address = discovered.physical_address if action == "match" else None
         status = {"match": "found", "fail": "not_found", "review": "unavailable"}[action]
         reasons = {"match": "Verified high-quality sources support this operating address.",
                    "fail": "No address supported by high-quality evidence. Provide address evidence.",
@@ -250,6 +321,8 @@ def run_lookup(client, model, query, *, effort, cap, registry=None, exchange_run
         result.tool_result = {"source": "CedarLocate web search", "routing": action, "status": status,
                               "trusted": action == "match", "address": address, **public_query,
                               "discovery": discovered.model_dump(), "retrieved_urls": consulted, "evidence": evidence}
+        if verbatim_evidence:
+            result.tool_result["corroborated_addresses"] = candidates
     except OpenAIError as error:
         status = record_provider_error(error, result)
         result.error = f"OpenAI request failed ({status or type(error).__name__})."

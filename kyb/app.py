@@ -1375,6 +1375,18 @@ def lab(*, allow_live=True):
                 {"CedarGuard assessment": "Inconclusive or unavailable", "Policy action": "Refer to human review"},
             ])
             st.caption("The CedarGuard schema has no MEDIUM classification.")
+            st.table([
+                {"Business address finding": finding, "Policy action": action}
+                for finding, action in (
+                    ("Exact or equivalent address match", "Continue verification"),
+                    ("Multiple credible sources with an acceptable match", "Continue verification"),
+                    ("Confirmed different address with no acceptable match", "Request additional documentation"),
+                    ("No address found", "Request additional documentation"),
+                    ("Only poor-quality evidence found", "Request additional documentation"),
+                    ("Unclear source credibility", "Refer to human review"),
+                    ("Ambiguous address type or interpretation", "Refer to human review"),
+                )
+            ])
             try:
                 replay = replay_workflow_receipts()
             except (ValueError, KeyError, OSError):

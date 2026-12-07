@@ -20,7 +20,7 @@ from kyb.submission_smoke import BudgetedResponses, SpendLimit
 from kyb.submission_validation import PUBLIC_REFERENCE_CASE
 
 
-ADDRESS_DESCRIPTION = "Please submit a current document showing your registered business address to complete your business verification."
+ADDRESS_DESCRIPTION = "Please submit a current document showing a business address that matches the address you provided to CedarPay."
 DOCUMENT_DESCRIPTION = "Please submit a valid, current business document to complete your business verification."
 
 

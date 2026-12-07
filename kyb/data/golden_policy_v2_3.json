@@ -1,0 +1,9 @@
+{
+  "policy_version": "US-KYB-2.3",
+  "changes": {
+    "CP-K115": {
+      "outcome": "more_evidence",
+      "label_basis": "The eligible specimen confirms a materially different street number for the same business. Request current address evidence."
+    }
+  }
+}

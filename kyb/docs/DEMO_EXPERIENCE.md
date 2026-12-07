@@ -2,7 +2,7 @@
 
 Faster verification for legitimate merchants. More focused investigations for risk reviewers.
 
-The scope is fictional US business-document verification under `US-KYB-2.2`. The policy covers business registration and business address evidence. Each case compares legal business name, registration number, business address and labeled document expiry. CedarPay is a fictional prototype. Payments are simulated. The **24–48 hour manual queue**, **one-minute target** and **few minutes** in the live merchant message are illustrative assumptions. The original illustrative 24-hour baseline is now shown as a 24–48-hour range.
+The scope is fictional US business-document verification under `US-KYB-2.3`. The policy covers business registration and business address evidence. Each case compares legal business name, registration number, business address and labeled document expiry. CedarPay is a fictional prototype. Payments are simulated. The **24–48 hour manual queue**, **one-minute target** and **few minutes** in the live merchant message are illustrative assumptions. The original illustrative 24-hour baseline is now shown as a 24–48-hour range.
 
 ## Start the demo
 
@@ -88,7 +88,23 @@ A [Porter Square Books demo specimen](../data/demo-specimens/porter-square-books
 
 A deterministic check using Columbia's saved CedarLens, CedarGuard and eligibility findings confirmed that the demo's `US-KYB-2.2` policy blocks lookup on the actual Oregon ID. Both supported requirements require the Cedar demo identifier format and an allowed demo issuer with documented expiry. The other candidates' address references establish storefront locations without supplying the registration and document evidence needed to clear these gates. A fresh run could not validate a candidate against the current demo policy, so CP-V205 remains the primary missing-address scenario and no billable request was made.
 
-The existing discovery policy requests evidence when no supported address is found or when the returned evidence meets its low-quality failure rule. Unknown or ambiguous source evidence and an unresolved mismatch against a corroborated address go to specialist review. The latter differs from the requested replacement disposition for a confirmed mismatch. Source rules and decision routing remain at their existing settings.
+### Address verification decision matrix
+
+| Finding | Verification outcome |
+| --- | --- |
+| Exact or semantically equivalent address match | Continue verification |
+| Multiple credible sources with an acceptable matching address | Continue verification |
+| Credible evidence confirms a different address and supplies no acceptable match | Request additional documentation |
+| No address found | Request additional documentation |
+| Only poor-quality evidence found | Request additional documentation |
+| Source credibility is unclear | Human review |
+| Address type or equivalence remains ambiguous | Human review |
+
+The decision engine checks the submitted address only after discovery. CedarLocate still searches using the document identity. Candidate addresses must clear the existing retrieved-source, same-entity and citation checks. A pending specialist review remains available for source ambiguity, conflicting branch and headquarters evidence, and comparisons without a conclusive result. An acceptable match still has to clear CedarGuard, document eligibility, registration and expiry checks.
+
+Manual reviewers select the address-related reason when requesting another document. The automated policy supplies the equivalent reason after a confirmed discrepancy or unsuccessful lookup. Either workflow displays **Additional verification required** and asks the merchant to submit a current document showing a business address that matches the address they provided. **Verify business** reopens the existing intake with their submitted details.
+
+The [v2.3 expectation overlay](../data/golden_policy_v2_3.json) records the policy change for CP-K115, the material street-number mismatch fixture. Existing evaluation scoring, frozen answer keys and receipts remain the basis for historical results.
 
 ## Verification
 

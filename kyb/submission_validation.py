@@ -10,7 +10,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen.canvas import Canvas
 
-from kyb.core import ROOT, apply_policy_golden, read_json
+from kyb.core import GOLDEN_POLICY_OVERLAYS, ROOT, apply_policy_golden, read_json
 
 PANEL = ROOT / "data" / "evaluations" / "submission-validation-v2"
 PUBLIC_REFERENCE_CASE = "CP-V204"
@@ -121,7 +121,7 @@ def load_panel(*, historical=False):
     if not historical:
         labels = apply_policy_golden(labels)
         version = f"{version} / {read_json('policies')['version']}"
-        locked_bytes += (ROOT / "data" / "golden_policy_v2_2.json").read_bytes()
+        locked_bytes += b"".join((ROOT / "data" / f"{overlay}.json").read_bytes() for overlay in GOLDEN_POLICY_OVERLAYS)
     return {
         "version": version, "reference_date": manifest["reference_date"],
         "sha256": hashlib.sha256(locked_bytes).hexdigest(),

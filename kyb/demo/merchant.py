@@ -31,8 +31,7 @@ def status_message(case):
         description = "Please submit a valid, current business document to complete your business verification."
         if case.replacement_reason == ADDRESS_EVIDENCE:
             description = (
-                "Please submit a current document showing your registered business address "
-                "to complete your business verification."
+                "Please submit a current document showing a business address that matches the address you provided to CedarPay."
             )
         return "Additional verification required", description, "Action required", "amber"
     if current == "error":

@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from kyb.core import ROOT, Document, ingest, new_case, read_json, record_event
+from kyb.core import ADDRESS_REPLACEMENT_REASONS, ROOT, Document, ingest, new_case, read_json, record_event
 from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, panel_manifest
 
 BEFORE = "Before agent implementation"
@@ -36,12 +36,6 @@ REPLACEMENT_REASONS = {
     DOCUMENT_EVIDENCE: "Another document issue",
     ADDRESS_EVIDENCE: "Business address could not be established",
 }
-# Both retained historical receipts and current decisions use these policy rationales.
-ADDRESS_EVIDENCE_RATIONALES = {
-    "Address verification could not be completed. Provide reliable address evidence.",
-    "The registry lookup did not identify a business address. Provide address evidence.",
-}
-
 
 @dataclass(frozen=True)
 class Scenario:
@@ -185,7 +179,7 @@ class Case:
         if self.reviews and self.reviews[-1]["outcome"] == self.outcome == "resubmit":
             return self.reviews[-1].get("replacement_reason") or DOCUMENT_EVIDENCE
         decision = self.record.get("decision") or {}
-        if decision.get("outcome") == self.outcome and decision.get("reason") in ADDRESS_EVIDENCE_RATIONALES:
+        if decision.get("outcome") == self.outcome and decision.get("reason") in ADDRESS_REPLACEMENT_REASONS:
             return ADDRESS_EVIDENCE
         return DOCUMENT_EVIDENCE
 

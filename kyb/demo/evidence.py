@@ -313,8 +313,11 @@ def locate(out, stage):
     finding("Address lookup result", out.get("rationale"), badge=chip(title_case(out.get("status")),
             "green" if out.get("status") == "found" else "amber"))
     st.caption("Hosted web search" if calls else receipt.get("source") or "No hosted search receipt")
+    candidates = receipt.get("corroborated_addresses", [])
+    accepted = (("Corroborated addresses", " · ".join(candidates)) if len(candidates) > 1
+                else ("Accepted address", out.get("address")))
     pairs((("Identity used", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
-           ("Jurisdiction", receipt.get("country")), ("Accepted address", out.get("address"))))
+           ("Jurisdiction", receipt.get("country")), accepted))
     discovery = as_mapping(receipt.get("discovery"))
     if discovery:
         finding("Address discovered", discovery.get("explanation"), body=quote(discovery.get("physical_address")))

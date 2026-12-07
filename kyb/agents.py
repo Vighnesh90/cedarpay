@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from kyb.cedarmatch import run_hybrid
+from kyb.cedarmatch import address_for_comparison, run_hybrid
 from kyb.core import (DECISION_ENGINE, FIELDS, INTEGRITY_SKIP_REASON, ROOT, address_lookup_eligible, compare, decision,
                       field_evidence_supported, identify_document as policy_identification,
                       policy_reference_date, read_json, visual_tampering_risk)
@@ -914,8 +914,10 @@ def validation_input(policy, profile, extraction, doc, addr_result):
     if (isinstance(output, AddressVerification) and output.status == "found"
             and tool.get("status") == "found" and tool.get("trusted") is True
             and tool.get("address") and output.address == tool["address"]):
-        external = {"address": tool["address"]}
-        observed = [item for item in observed if item["name"] != "address"]
+        candidate = address_for_comparison(tool, profile.get("address"))
+        if candidate:
+            external = {"address": candidate}
+            observed = [item for item in observed if item["name"] != "address"]
     return {"required_fields": fields, "submitted": {name: profile.get(name) for name in fields},
             "extracted": observed, "external_address": external}
 
