@@ -1,6 +1,13 @@
 """Streamlit entry point for the CedarPay product demonstration."""
 
 from pathlib import Path
+import sys
+
+# Streamlit Cloud adds the entrypoint directory, not necessarily its parent.
+# Resolve package imports independently of the server working directory.
+_PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
 
 import streamlit as st
 
