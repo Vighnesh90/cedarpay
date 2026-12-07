@@ -347,6 +347,11 @@ def manual_review(case, demo):
     with tabs[0]:
         manual_match_checklist(case)
     with tabs[1]:
+        spanish_heading = "Constancia de domicilio comercial"
+        if case.scenario_id == "CP-V202" and spanish_heading in case.intake.document.source_text(1):
+            with st.expander("Manual translation example · page 1"):
+                pairs((("Original Spanish", spanish_heading), ("English reading", "Business address certificate")))
+                st.caption("Compare the translation with the original page and check the submitted fields separately.")
         inspection_form(case)
     if show_research:
         with tabs[2]:

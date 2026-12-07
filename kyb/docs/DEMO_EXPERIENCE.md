@@ -29,10 +29,10 @@ Configure `OPENAI_API_KEY` with access to the configured model routes in `kyb/.e
 CEDARPAY_DEMO_LIVE=1 PYTHONPATH=. python -m streamlit run kyb/demo_app.py --server.address 127.0.0.1 --server.port 8512
 ```
 
-1. Open Merchant, select **After agent implementation**, then choose **Demo Settings → Execution → Live execution**. Use the **Complete submission** sample or disclosure-safe evidence.
+1. Open Merchant, select **After agent implementation**, then choose **Demo Settings → Execution mode → Live Execution**. Use the **Complete submission** sample or disclosure-safe evidence.
 2. Click **Verify business → Continue to document → Add sample document**. Inspect the preview and click **Submit for verification**. The submission starts the paid request immediately. The existing internal US$0.65 reservation limit and configuration checks apply.
 3. Verify that **Business verification in progress** appears while the case is pending. Click **Return to dashboard**. Payments stay disabled until the decision permits them.
-4. Open **Demo Settings → Show Demo Execution Monitor**. Select the case if there are multiple runs. Check the statuses, elapsed time and stage timing. A fast run may already show its actual final decision. Toggle the monitor off and verify that navigation and verification continue.
+4. To present progress, enable **Show Demo Execution Monitor** under **Demo Settings** while **Live Execution** is selected. The checkbox starts unchecked. With it enabled, the panel opens to the right after submission and continues showing that case as you navigate. **Collapse monitor** reduces it to the **Execution monitor** button at the bottom right. Reopen it to see the same stage data, including the final decision if the run has already finished. The monitor can also be enabled and opened after submission.
 5. On completion, inspect the merchant outcome, activity and payment status. Open **Risk Operations → Case workbench** for the stage summary and supporting evidence. Open **Execution trace** and check **Live execution** provenance, response IDs and observed timings, API attempt count and usage, including any withheld requests. Configuration or API errors lead to an explicit unavailable or review outcome.
 
 The server starts one background worker per explicit live submission and puts progress and results on that case’s queue. A Streamlit fragment polls active queues across both perspectives. Closing the monitor only hides the display. The session owns state and the worker is server-local. Reset is disabled while any worker is active. Demo runs do not update evaluation records. The integrated validation recorded estimated charges of **US$0.023–0.035 per case**. Actual charges depend on usage.
@@ -40,10 +40,10 @@ The server starts one background worker per explicit live submission and puts pr
 ## Recording walkthrough
 
 1. Start with **Complete submission → Merchant → Before agent implementation**. Show zero Gross Payment Volume, select **Verify business**, review the details and add the sample. Show the Spanish document and submit it.
-2. Show the pending banner, disabled payments and Account Activity. Open Risk Operations and assign the case. Compare the three business fields and expiry with the source. Explain how you read *Razón social* and *Domicilio comercial*. Save the comparisons and any document checks you want to demonstrate.
+2. Show the pending banner, disabled payments and Account Activity. Open Risk Operations and assign the case. Compare the three business fields and expiry with the source. Open **Document → Manual translation example** to compare the Spanish heading with its English reading. Save the comparisons and any document checks you want to demonstrate.
 3. In **Decision**, select **Verified** and record it. Show the updated case history, then return to Merchant and show the verified banner, Account Activity and enabled payments. The fictional manual demonstration allows reviewer discretion with incomplete checks. After-workflow human review still requires the existing policy checks.
 4. Switch to **After agent implementation**, choose Recorded execution for a repeatable version or follow the live smoke test above. Add and submit the same sample. In Risk Operations, show the stage summary first, CedarLens’s Spanish heading and translation row, CedarMatch’s methods and CedarLocate’s skipped stage.
-5. Use **Missing street address**, **Reordered street address**, and **Altered registration** to show evidence requests, semantic matching and escalation through their recorded results. Use the optional **Illustrative walkthrough** in Demo Settings when comparing the three scripted business outcomes.
+5. Use **Missing street address**, **Reordered street address**, and **Altered registration** to show evidence requests, semantic matching and escalation through their recorded results. The altered-document receipt demonstrates the human-review rule for high visual risk. [Altered document investigation](ALTERED_DOCUMENT_INVESTIGATION.md)
 
 ### Before recording
 
@@ -91,4 +91,4 @@ The final refinement passed **137 KYB tests** with the public-source snapshots a
 | Presenter | Sidebar execution controls, optional in-page execution monitor, live jobs associated with individual submissions and reset deferred while work is in progress. |
 | Integration | The demo presentation, session adapter and manual-demo UI changed. Agent prompts, model routes, automated policy, evaluation inputs and outputs, stored receipts and document bytes remain at the baseline. |
 
-The monitor is a presenter panel within the Streamlit session. It does not require a separate window and leaves the navigation available. Session history and in-flight monitoring require the current browser session and server process. The official live smoke test remains a presenter step.
+The presenter panel is docked to the right on desktop and stacks beneath the product at narrow widths. It leaves navigation available. Session history and in-flight monitoring require the current browser session and server process. The official live smoke test remains a presenter step.

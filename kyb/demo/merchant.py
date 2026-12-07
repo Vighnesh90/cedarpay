@@ -142,7 +142,7 @@ def intake_details(demo, scenario, intake, set_page):
                 st.rerun()
 
 
-def intake_document(demo, scenario, workflow, execution, intake, set_page):
+def intake_document(demo, scenario, workflow, execution, intake, set_page, on_live_submit):
     key = (scenario, workflow)
     selected = demo.documents.get(key)
     with st.container(border=True):
@@ -181,6 +181,7 @@ def intake_document(demo, scenario, workflow, execution, intake, set_page):
                     apply_recording(case, archive)
                 else:
                     start_live(case)
+                    on_live_submit(case)
             demo.documents.pop(key, None)
             set_page("Status")
             st.rerun()
@@ -224,7 +225,7 @@ def other_merchant_page(name, profile, case, set_page):
             st.button("Open business verification", on_click=set_page, args=(("Status" if case else STEPS[0]),))
 
 
-def merchant(demo, scenario, workflow, execution, navigation, go_home, open_review):
+def merchant(demo, scenario, workflow, execution, navigation, go_home, open_review, on_live_submit):
     key = (scenario, workflow)
     case = demo.latest(*key)
     page = demo.pages.get(key, "Home")
@@ -250,7 +251,7 @@ def merchant(demo, scenario, workflow, execution, navigation, go_home, open_revi
             if page == STEPS[0]:
                 intake_details(demo, scenario, intake, set_page)
             else:
-                intake_document(demo, scenario, workflow, execution, intake, set_page)
+                intake_document(demo, scenario, workflow, execution, intake, set_page, on_live_submit)
             if page != STEPS[0]:
                 st.button("Back a step", on_click=set_page, args=(STEPS[STEPS.index(page) - 1],), type="tertiary")
         with context:

@@ -155,3 +155,31 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 }
 .st-key-demo-paper [data-testid="stImage"] {width:max-content!important;max-width:none!important}
 .st-key-demo-paper [data-testid="stImage"] img {max-width:none!important}
+
+/* Presenter tools remain outside the product column. */
+.st-key-demo-execution-mode [role="radiogroup"] label p {white-space: normal}
+.st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {align-items:start}
+.st-key-demo-monitor-panel {background:#f7faf8}
+.st-key-demo-monitor-panel h2 {font-size:1.08rem}
+.st-key-demo-monitor-panel p {overflow-wrap:break-word}
+.monitor-timeline {list-style:none;margin:.25rem 0 0;padding:0 0 0 .65rem;border-left:1px solid #cad9d0}
+.monitor-stage {position:relative;padding:0 0 .8rem .5rem}
+.monitor-stage:last-child {padding-bottom:0}
+.monitor-stage::before {content:"";position:absolute;left:-.9rem;top:.4rem;width:.45rem;height:.45rem;border-radius:50%;background:#aebdb4}
+.monitor-stage.blue::before {background:#2873b3;animation:monitor-pulse 1.6s ease-in-out infinite}
+.monitor-stage.green::before {background:#248253}
+.monitor-stage.red::before {background:#b54040}
+.monitor-stage.amber::before {background:#9c6913}
+.monitor-stage > div {display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem}
+.monitor-stage strong {font-size:.88rem}
+.monitor-stage small,.monitor-stage p {color:#51695c;font-size:.78rem}
+.monitor-stage p {margin:.23rem 0 0}
+.monitor-decision {border-top:1px solid #d9e5dd;padding-top:.65rem;display:flex;flex-wrap:wrap;gap:.3rem .65rem;align-items:center}
+.st-key-monitor-reopen {position:fixed;bottom:1.25rem;right:1.25rem;z-index:20;width:auto!important}
+.st-key-monitor-reopen button {background:#e9f4ec;color:#193b29;border-color:#a8c6b4;box-shadow:0 4px 15px #21433124}
+@keyframes monitor-pulse {50% {box-shadow:0 0 0 4px #2873b329}}
+@media (prefers-reduced-motion: reduce) {.monitor-stage.blue::before {animation:none}}
+@media (max-width: 1050px) {
+  .st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:has(.st-key-demo-monitor-panel) {flex-wrap:wrap}
+  .st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:has(.st-key-demo-monitor-panel) > [data-testid="stColumn"] {flex-basis:100%!important}
+}

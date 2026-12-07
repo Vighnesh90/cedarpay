@@ -5,13 +5,14 @@ from pathlib import Path
 import streamlit as st
 
 from kyb.app import lab
-from kyb.demo.evidence import hosted_example, stage_status, timeline
-from kyb.demo.execution import poll_live, recorded_run, smoke_report, stages_for, validation_report
+from kyb.demo.evidence import hosted_example, stage_status
+from kyb.demo.execution import poll_live, smoke_report, stages_for, validation_report
 from kyb.demo.merchant import merchant
+from kyb.demo.monitor import execution_monitor
 from kyb.demo.review import review_progress
 from kyb.demo.state import (AFTER, BEFORE, LIVE, PROFILES, RECORDED, REPLACEABLE, SCENARIOS, WORKFLOWS,
-                            DemoSession, duration, fixture_intake)
-from kyb.demo.ui import chip, e, heading, notice, section, status, table
+                            DemoSession, duration)
+from kyb.demo.ui import chip, e, heading, section, status, table
 from kyb.demo.workbench import case_workbench, queue
 
 STYLE = Path(__file__).with_name("demo") / "styles.css"
@@ -25,47 +26,12 @@ LAB = "Evaluation Lab"
 COMPARE = "Compare workflows"
 
 
-ILLUSTRATIVE = "Illustrative walkthrough"
-WALKTHROUGH = {
-    "CP-V202": ("Complete submission", "Approved in 24–48 hours", "A specialist verifies the complete submission.",
-                 "Approved in 1 minute", "The agents verify the submission and activate payments."),
-    "CP-V206": ("Altered document", "Incorrectly approved", "A specialist misses the alteration and lets the submission through.",
-                 "Automatically held", "The agents flag the alteration and automatically request a replacement document."),
-    "CP-V205": ("Missing street address", "Approval can take longer than 48 hours",
-                 "A specialist must obtain and verify the missing address before approving.",
-                 "Automatically requests the address",
-                 "The agents look for a verified address and ask the merchant for evidence when they cannot confirm it."),
+DEMO_SCENARIOS = {
+    "CP-V202": "Complete submission",
+    "CP-V206": "Altered document",
+    "CP-V205": "Missing street address",
+    "CP-V203": "Reordered street address",
 }
-
-
-def walkthrough(scenario, workflow, perspective):
-    name, manual, manual_detail, automated, automated_detail = WALKTHROUGH[scenario]
-    heading(name, perspective, chip("Illustrative walkthrough"))
-    if workflow == BEFORE:
-        notice(manual, manual_detail, label="Manual review", color="amber")
-    else:
-        notice(automated, automated_detail, label="No manual review in this scenario",
-               color="green" if scenario == "CP-V202" else "amber")
-    table(("Before agent implementation", "After agent implementation"), [(manual, automated)])
-    if scenario == "CP-V202":
-        translation_example(scenario, workflow)
-    st.caption("These are scripted outcomes and illustrative timings. Recorded execution shows what the agents actually did.")
-
-
-def translation_example(scenario, workflow):
-    section("Translation check", "Spanish address document · page 1")
-    original = "Constancia de domicilio comercial"
-    if workflow == BEFORE:
-        label, english = "Manual translation example", "Business address certificate"
-        check = "The reviewer compares the English wording with the Spanish original before using it."
-    else:
-        run = recorded_run(scenario, fixture_intake(scenario))
-        extraction = (run or {}).get("stages", {}).get("extraction", {}).get("output") or {}
-        label = "CedarLens · recorded translation"
-        english = extraction.get("document_heading_translation") or "Recorded translation unavailable"
-        check = "CedarLens keeps the source wording and its page reference with the translation."
-    table(("Original Spanish", label), [(original, english)])
-    st.caption(check + " The heading helps identify the document. Name, address and registration still need to match.")
 
 
 def set_risk_view(view, scenario=None):
@@ -85,9 +51,7 @@ def controls():
         perspective, workflow, scenario = st.columns([1, 1.6, 1.6], gap="medium")
         perspective = perspective.selectbox("Perspective", [MERCHANT, RISK], key="demo-perspective")
         workflow = workflow.selectbox("Workflow", WORKFLOWS, key="demo-workflow")
-        options = [*WALKTHROUGH, "CP-V203"]
-        scenario = scenario.selectbox("Scenario", options,
-                                      format_func=lambda rid: WALKTHROUGH[rid][0] if rid in WALKTHROUGH else SCENARIOS[rid].name,
+        scenario = scenario.selectbox("Scenario", list(DEMO_SCENARIOS), format_func=DEMO_SCENARIOS.get,
                                       key="demo-scenario")
     return perspective, workflow, scenario
 
@@ -101,40 +65,33 @@ def remember_execution_mode():
     st.session_state["demo-preferred-execution"] = st.session_state["demo-execution-mode"]
 
 
-def demo_settings(demo, workflow, scenario):
+def remember_monitor_preference():
+    st.session_state["demo-monitor-preference"] = st.session_state["demo-monitor"]
+
+
+def demo_settings(demo, workflow):
+    mode, monitor = RECORDED, False
     with st.sidebar.expander("Demo Settings"):
-        illustrative = st.checkbox("Illustrative walkthrough", disabled=scenario not in WALKTHROUGH)
-        illustrative = illustrative and scenario in WALKTHROUGH
-        mode = RECORDED
-        if workflow == AFTER and not illustrative:
+        if workflow == AFTER:
             preference = st.session_state.get("demo-preferred-execution", RECORDED)
-            mode = st.selectbox("Execution", [RECORDED, LIVE], index=[RECORDED, LIVE].index(preference),
-                                key="demo-execution-mode", on_change=remember_execution_mode)
-        monitor = st.checkbox("Show Demo Execution Monitor", key="demo-monitor")
-        busy = bool(demo.running_cases())
-        st.button("Reset demo", on_click=reset_demo, args=(demo,), disabled=busy,
+            mode = st.radio("Execution mode", [RECORDED, LIVE], index=[RECORDED, LIVE].index(preference),
+                            format_func=str.title, key="demo-execution-mode", on_change=remember_execution_mode)
+        if mode == LIVE:
+            monitor = st.checkbox("Show Demo Execution Monitor", key="demo-monitor",
+                                  value=st.session_state.get("demo-monitor-preference", False),
+                                  on_change=remember_monitor_preference)
+        st.button("Reset demo", on_click=reset_demo, args=(demo,), disabled=bool(demo.running_cases()),
                   help="Reset is available after active verifications finish.")
-    return (ILLUSTRATIVE if illustrative and scenario in WALKTHROUGH else mode), monitor
+    return mode, monitor
 
 
-def execution_monitor(demo, scenario):
-    cases = [case for history in demo.cases.values() for case in history if case.execution == LIVE]
-    with st.container(border=True, key="execution-monitor"):
-        section("Demo Execution Monitor", "Presenter view · live API executions")
-        if not cases:
-            st.info("Submit a verification in Live execution to start monitoring.")
-            return
-        ids = {case.id: case for case in sorted(cases, key=lambda case: (case.scenario_id != scenario, -case.submitted.timestamp()))}
-        case = ids[st.selectbox("Execution case", list(ids))]
-        if case.job:
-            @st.fragment(run_every=1)
-            def elapsed():
-                if case.job:
-                    st.caption(f"Elapsed · {duration(case.job.elapsed())}")
-            elapsed()
-        elif case.run:
-            st.caption(f'Elapsed · {duration(case.run["latency_ms"] / 1000)} · Decision · {status(case)[0]}')
-        timeline(case)
+def set_panel_open(open_panel):
+    st.session_state["demo-panel-open"] = open_panel
+
+
+def select_monitor_case(case, enabled):
+    st.session_state["demo-monitor-case"] = case.id
+    set_panel_open(enabled)
 
 
 def sidebar(perspective, profile, demo):
@@ -241,7 +198,7 @@ def next_action(case):
     return "Inspect the document and complete the checklist"
 
 
-def watch_executions(demo, scenario, workflow, show_progress):
+def watch_executions(demo, scenario, workflow, *, risk_view, monitor_case):
     if not demo.running_cases():
         return
 
@@ -252,8 +209,7 @@ def watch_executions(demo, scenario, workflow, show_progress):
         for case in demo.running_cases():
             event_count = len(case.events)
             any_finished |= poll_live(case)
-            if show_progress and (case.scenario_id == scenario and case.workflow == workflow
-                                  or st.session_state.get("demo-monitor")):
+            if case is monitor_case or (risk_view and case.scenario_id == scenario and case.workflow == workflow):
                 update_view |= len(case.events) != event_count
         if any_finished or update_view:
             st.rerun()
@@ -266,28 +222,38 @@ def main():
     st.html(STYLE)
     demo = st.session_state.setdefault("demo-session", DemoSession())
     perspective, workflow, scenario = controls()
-    execution, monitor = demo_settings(demo, workflow, scenario)
-    watch_executions(demo, scenario, workflow, monitor or perspective == RISK)
-    if monitor:
-        execution_monitor(demo, scenario)
+    execution, monitor = demo_settings(demo, workflow)
+    monitored_id = st.session_state.get("demo-monitor-case")
+    monitored = next((case for cases in demo.cases.values() for case in cases
+                      if case.id == monitored_id and case.execution == LIVE), None)
+    panel_open = monitor and monitored is not None and st.session_state.get("demo-panel-open", False)
+    watch_executions(demo, scenario, workflow, risk_view=perspective == RISK,
+                     monitor_case=monitored if panel_open else None)
     case = demo.latest(scenario, workflow)
     profile = case.intake.profile if case else demo.draft(scenario).profile
-    if execution == ILLUSTRATIVE:
-        walkthrough(scenario, workflow, perspective)
-        return
     page = sidebar(perspective, profile, demo)
-    if perspective == MERCHANT:
-        merchant(demo, scenario, workflow, execution, page, go_home, lambda: set_risk_view(CASE))
-    elif page == QUEUE:
-        queue(demo, scenario, workflow, lambda rid: set_risk_view(CASE, rid))
-    elif page == CASE:
-        case_workbench(demo, case, lambda: set_risk_view(QUEUE), lambda: set_risk_view(HOSTED))
-    elif page == HOSTED:
-        hosted_example(lambda: set_risk_view(CASE))
-    elif page == LAB:
-        lab(allow_live=False)
-    else:
-        compare_case(demo, scenario)
+
+    with st.container(key="demo-execution-layout"):
+        product, panel = st.columns([3, 1.15], gap="medium") if panel_open else (st.container(), None)
+        with product:
+            if perspective == MERCHANT:
+                merchant(demo, scenario, workflow, execution, page, go_home, lambda: set_risk_view(CASE),
+                         lambda submitted: select_monitor_case(submitted, monitor))
+            elif page == QUEUE:
+                queue(demo, scenario, workflow, lambda rid: set_risk_view(CASE, rid))
+            elif page == CASE:
+                case_workbench(demo, case, lambda: set_risk_view(QUEUE), lambda: set_risk_view(HOSTED))
+            elif page == HOSTED:
+                hosted_example(lambda: set_risk_view(CASE))
+            elif page == LAB:
+                lab(allow_live=False)
+            else:
+                compare_case(demo, scenario)
+        if panel is not None:
+            with panel:
+                execution_monitor(monitored, lambda: set_panel_open(False))
+        elif monitor and monitored is not None:
+            st.button("Execution monitor", key="monitor-reopen", on_click=set_panel_open, args=(True,))
 
 
 if __name__ == "__main__":

@@ -5,9 +5,11 @@ from unittest.mock import Mock, patch
 
 from streamlit.testing.v1 import AppTest
 
-from kyb.demo.execution import LiveJob, recorded_run
+from kyb.agents import StageResult
+from kyb.core import decision
+from kyb.demo.execution import STAGE_TYPES, LiveJob, recorded_run
 from kyb.demo.review import lookup_registry, save_review, supported_registry
-from kyb.demo.state import AFTER, BEFORE, LIVE, DemoSession, fixture_intake
+from kyb.demo.state import AFTER, BEFORE, LIVE, POLICY, RECORDED, DemoSession, fixture_intake
 from kyb.tests.test_demo import enter_source_check
 from kyb.submission_smoke import BudgetedResponses, SpendLimit
 
@@ -76,20 +78,30 @@ class DemoUXTests(unittest.TestCase):
             "kyb.demo.merchant.start_live", side_effect=fake_start
         ) as start:
             self.app.selectbox(key="demo-workflow").select(AFTER).run()
-            self.app.selectbox(key="demo-execution-mode").select(LIVE).run()
+            modes = self.app.radio(key="demo-execution-mode")
+            self.assertEqual(modes.options, ["Recorded Execution", "Live Execution"])
+            self.assertFalse(any(box.key == "demo-monitor" for box in self.app.checkbox))
+            modes.set_value(LIVE).run()
+            self.assertFalse(self.app.checkbox(key="demo-monitor").value)
+            self.app.checkbox(key="demo-monitor").check().run()
             self.add_document()
             self.assertFalse(any("authorize" in box.label.lower() for box in self.app.checkbox))
             self.click("Submit for verification")
             demo = self.app.session_state["demo-session"]
             case = demo.latest("CP-V202", AFTER)
             self.assertTrue(self.has("Business verification in progress"))
-            self.assertFalse(self.has("CedarLens"))
+            self.assertTrue(self.has("Demo Execution Monitor — Presenter Only"))
+            self.assertTrue(self.has("CedarLens"))
             self.assertTrue(next(b for b in self.app.button if b.label == "Reset demo").disabled)
             self.click("Return to dashboard")
-            self.app.checkbox(key="demo-monitor").check().run()
-            self.assertTrue(self.has("CedarLens"))
             self.assertTrue(self.has("Running"))
-            self.app.checkbox(key="demo-monitor").uncheck().run()
+            self.click("Collapse monitor")
+            self.assertFalse(self.has("CedarLens"))
+            self.click("Execution monitor")
+            self.assertTrue(self.has("CedarLens"))
+            self.app.radio(key="demo-execution-mode").set_value(RECORDED).run()
+            self.assertFalse(any(box.key == "demo-monitor" for box in self.app.checkbox))
+            self.assertFalse(self.has("CedarLens"))
             self.app.selectbox(key="demo-workflow").select(BEFORE).run()
             self.assertIsNone(demo.latest("CP-V202", BEFORE))
             self.app.selectbox(key="demo-workflow").select(AFTER).run()
@@ -99,10 +111,32 @@ class DemoUXTests(unittest.TestCase):
             self.assertFalse(case.active)
             self.assertIsNone(case.job)
             start.assert_called_once_with(case)
-            self.app.checkbox(key="demo-monitor").check().run()
+            self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
             self.assertTrue(self.has("Failed"))
+            self.assertTrue(self.has("Not reached"))
+            self.assertTrue(self.has("Final verification decision"))
             self.click("Reset demo")
             self.assertFalse(self.app.session_state["demo-session"].cases)
+
+    def test_live_submission_does_not_require_monitor(self):
+        def fake_start(case):
+            case.execution = LIVE
+            case.job = LiveJob()
+
+        with patch("kyb.demo.merchant.live_blocker", return_value=None), patch(
+            "kyb.demo.merchant.start_live", side_effect=fake_start
+        ) as start:
+            self.app.selectbox(key="demo-workflow").select(AFTER).run()
+            self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
+            self.add_document()
+            self.click("Submit for verification")
+            self.assertTrue(self.has("Business verification in progress"))
+            self.assertFalse(self.has("Demo Execution Monitor — Presenter Only"))
+            start.assert_called_once()
+            self.app.checkbox(key="demo-monitor").check().run()
+            self.click("Execution monitor")
+            self.assertTrue(self.has("Demo Execution Monitor — Presenter Only"))
+            start.assert_called_once()
 
     def test_manual_lookup_grounds_identity_without_transcription(self):
         case = DemoSession().submit("CP-K121", BEFORE)
@@ -155,6 +189,22 @@ class DemoUXTests(unittest.TestCase):
             "CP-V202": "verified", "CP-V203": "verified", "CP-V205": "more_evidence", "CP-V206": "review",
         }.items():
             self.assertEqual(recorded_run(scenario, fixture_intake(scenario))["actual"], expected)
+
+    def test_altered_document_receipt_matches_current_policy_and_merchant_status(self):
+        intake = fixture_intake("CP-V206")
+        run = recorded_run("CP-V206", intake)
+        stages = {key: StageResult(output=STAGE_TYPES[key].model_validate(stage["output"], strict=True))
+                  for key, stage in run["stages"].items() if stage.get("output")}
+        self.assertEqual(stages["cedar_guard"].output.visual_tampering.risk_level, "HIGH")
+        self.assertNotIn("validation", stages)
+        self.assertEqual(decision(POLICY, intake.profile, intake.document, stages, run["address"]),
+                         ("review", run["reason"]))
+        self.app.selectbox(key="demo-workflow").select(AFTER).run()
+        self.app.selectbox(key="demo-scenario").select("CP-V206").run()
+        for label in ("Verify business", "Continue to document", "Add sample document", "Submit for verification"):
+            self.click(label)
+        self.assertTrue(self.has("Your evidence is with a specialist"))
+        self.assertFalse(self.app.session_state["demo-session"].latest("CP-V206", AFTER).active)
 
 
 if __name__ == "__main__":
