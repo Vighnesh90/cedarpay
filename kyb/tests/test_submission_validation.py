@@ -76,13 +76,15 @@ class ValidationPreflight(unittest.TestCase):
                 self.assertNotIn(profile["address"], request["input"])
                 self.assertEqual(json.loads(request["input"])["registration_number"], profile["registration_number"])
                 found = case["id"] == PUBLIC_REFERENCE_CASE
-                self.assertIn("short, verbatim quote", request["instructions"])
+                self.assertIn("short quotation", request["instructions"])
                 url = "https://records.sos.state.or.us/ORSOSWebDrawer/Record/5018952/File/document#page=1"
                 address = "14375 NW Science Park Drive, Portland, OR 97229, USA" if found else None
-                sources = [{"url": url, "address": address, "evidence": "14375 NW SCIENCE PARK DR PORTLAND OR 97229 USA"}
+                sources = [{"url": url, "address": address, "evidence": "14375 NW SCIENCE PARK DR PORTLAND OR 97229 USA",
+                            "source_type": "government_registry", "address_type": "business_location"}
                            ] if found else []
-                payload = {"merchant_name": profile["legal_name"], "status": "FOUND" if found else "NOT_FOUND",
-                           "physical_address": address, "sources": sources, "explanation": "Mocked search response."}
+                payload = {"merchant_name": profile["legal_name"], "registration_number": profile["registration_number"],
+                           "status": "FOUND" if found else "NOT_FOUND",
+                           "sources": sources, "explanation": "Mocked search response."}
                 output.append({"type": "web_search_call", "id": "ws_test", "status": "completed",
                                "action": {"type": "search", "query": profile["legal_name"],
                                           "sources": [{"type": "url", "url": url}] if found else []}})
@@ -112,8 +114,8 @@ class ValidationPreflight(unittest.TestCase):
         self.assertEqual(semantic["checks"]["Validation · field agreement"], [4, 4])
         hosted = next(row for row in report["rows"] if row["id"] == PUBLIC_REFERENCE_CASE)
         self.assertEqual(hosted["address"]["routing"], "match")
-        self.assertTrue(hosted["address"]["discovery"]["physical_address"].endswith(", USA"))
-        self.assertEqual(hosted["address"]["address"], "14375 NW Science Park Drive, Portland, OR 97229")
+        self.assertTrue(hosted["address"]["discovery"]["sources"][0]["address"].endswith(", USA"))
+        self.assertEqual(hosted["address"]["addresses"], ["14375 NW Science Park Drive, Portland, OR 97229, USA"])
         self.assertTrue(hosted["route_invocations"]["hosted_search"])
         self.assertEqual(report["dataset"]["sha256"], panel["sha256"])
 

@@ -25,3 +25,9 @@ python -m kyb.cedarmatch_audit --holdout --snapshot-dir path/to/frozen-source-sn
 ```
 
 The first command works on a fresh checkout and reports any missing source. The second verifies each provided snapshot hash before testing the same grounding gate. [Archived machine-readable evidence audit](../data/evaluations/cedarmatch-v04/holdout-evidence-audit.json) · [Development results](CEDARMATCH_V04_RESULTS.md)
+
+### Evidence preparation follow-up
+
+Repository and saved-checkout searches found the five fictional values only as benchmark strings or prose. No source PDFs or page-bound handoffs were recovered. Those cases need original materials or separately reviewed, versioned replacement cases.
+
+For CM3-N11, a candidate text layer was prepared from a visual transcription of the hash-verified certificate. Companies House independently lists the same name and company number. The candidate left the rendered page pixels unchanged and supplied the exact cited legal name to the application grounding function. The candidate reached the ambiguous comparison route offline. The original snapshot and frozen panel were left in place. The repository contains the preparation receipt and hashes. The filing image and derivative stay local under the source manifest’s redistribution policy. Independent human review of the candidate evidence is pending. [Candidate receipt](../data/evaluations/cedarmatch-v04/holdout-transcription-candidate.json) · [Companies House register](https://find-and-update.company-information.service.gov.uk/company/13489193)

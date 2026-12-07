@@ -1,0 +1,82 @@
+{
+  "manifest_sha256": "0b5f9ecc646a7fcf59811b221832cac36c42d3f201fdfd312fddd4d219089dba",
+  "reviewer": "",
+  "cases": [
+    {
+      "review_id": "08b55d28fed1",
+      "merchant": {
+        "legal_name": "Elliott Bay Book Company",
+        "country": "US",
+        "locality": "Seattle",
+        "region": "WA"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    },
+    {
+      "review_id": "5b214e2f6098",
+      "merchant": {
+        "legal_name": "Changing Hands Bookstore",
+        "country": "US",
+        "locality": "Phoenix",
+        "region": "AZ",
+        "location_hint": "Phoenix branch"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    },
+    {
+      "review_id": "6af5832cd22c",
+      "merchant": {
+        "legal_name": "Flyleaf Books",
+        "country": "US",
+        "locality": "Chapel Hill",
+        "region": "NC"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    },
+    {
+      "review_id": "d22f1da70a41",
+      "merchant": {
+        "legal_name": "Books Are Magic",
+        "country": "US",
+        "locality": "Brooklyn",
+        "region": "NY",
+        "location_hint": "Montague Street branch"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    },
+    {
+      "review_id": "d6f9ad536a6a",
+      "merchant": {
+        "legal_name": "Juniper Semaphore Book Laboratory LLC",
+        "country": "US"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    },
+    {
+      "review_id": "ff85af53f30c",
+      "merchant": {
+        "legal_name": "Barnes & Noble",
+        "country": "US"
+      },
+      "status": null,
+      "address": null,
+      "source_urls": [],
+      "rationale": ""
+    }
+  ]
+}

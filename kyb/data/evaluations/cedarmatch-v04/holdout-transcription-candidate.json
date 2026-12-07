@@ -1,0 +1,26 @@
+{
+  "case_id": "CM3-N11",
+  "status": "candidate_prepared_independent_review_pending",
+  "source_id": "ch-tekenable-inc",
+  "original_snapshot_sha256": "fd8ccc298eaa63dee9d200044cd319f1a64fe046439c866812e6ef3103e7edcf",
+  "source_page": 1,
+  "method": "Visual page transcription by Codex from the hash-verified scan, independently corroborated by the Companies House register.",
+  "register_url": "https://find-and-update.company-information.service.gov.uk/company/13489193",
+  "observed_legal_name": "TEKENABLE UK LIMITED",
+  "observed_registration_number": "13489193",
+  "derivative_preparation": {
+    "baseline_point_pdf_points": [
+      99.5,
+      452
+    ],
+    "font_size_points": 13,
+    "render_mode": 3,
+    "page_render_scale": 1.5
+  },
+  "local_candidate_sha256": "7a3548523f8df7d511ae2fd757a05a820fd9eefcd80ad527f641e33f9f9dfdf1",
+  "page_pixels_unchanged": true,
+  "candidate_passed_grounded_excerpt": true,
+  "candidate_route": "ambiguous",
+  "independent_human_review_completed": false,
+  "api_requests": 0
+}

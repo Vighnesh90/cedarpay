@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from kyb.agents import routing_settings, run_stage
-from kyb.cedarlocate import SEARCH_CALLS, Discovery, Source, assess, load_registry, quality_for, run_lookup
+from kyb.cedarlocate import SEARCH_CALLS, AddressDiscovery, CandidateSource, Discovery, Source, assess, assess_addresses, load_registry, quality_for, run_lookup
 from kyb.cedarlocate_eval import CANDIDATES, DEFAULT_DATASET, execute, grade, load_dataset, score_report
 
 
@@ -52,6 +52,30 @@ class CedarLocateTests(unittest.TestCase):
         self.assertEqual(assess(answer(address=None, status="AMBIGUOUS"), QUERY, [], REGISTRY)[0], "review")
         self.assertEqual(assess(answer(address=None, status="NOT_FOUND"), QUERY, [], REGISTRY)[0], "fail")
 
+    def test_long_quote_requires_independent_grounding(self):
+        registry = deepcopy(REGISTRY)
+        registry["verified_locations"][0]["source_passage"] = f"Our operating address is {ADDRESS}. Visits by appointment."
+        for quote, expected in (
+            (f"Our operating address is {ADDRESS}.", "match"),
+            ("Our OPERATING address is:\n25 Main Street — Salem OR 97301!", "match"),
+            (f"Our former address is {ADDRESS}.", "review"),
+            (f"Our operating address is {ADDRESS}. Open every Sunday.", "review"),
+            (f"Our operating address is {ADDRESS.replace('25', '26')}.", "review"),
+            ("...", "review"),
+        ):
+            with self.subTest(quote=quote):
+                discovery = answer(HIGH)
+                discovery.sources[0].evidence = quote
+                self.assertEqual(assess(discovery, QUERY, [HIGH], registry)[0], expected)
+
+        discovery = answer(HIGH)
+        discovery.sources[0].evidence = f"Our operating address is {ADDRESS}."
+        self.assertEqual(assess(discovery, QUERY, [HIGH], REGISTRY)[0], "review")
+        self.assertEqual(assess(discovery, QUERY, [], registry)[0], "review")
+        self.assertEqual(assess(discovery, {**QUERY, "registration_number": "456"}, [HIGH], registry)[0], "review")
+        discovery.merchant_name = "Another Shop LLC"
+        self.assertEqual(assess(discovery, QUERY, [HIGH], registry)[0], "review")
+
     def test_two_equal_accuracy_components(self):
         case = {"merchant": QUERY, "expected_status": "FOUND", "reference_address": ADDRESS}
         self.assertEqual(grade(case, answer(HIGH, address=ADDRESS.replace("Street", "St.")), [HIGH], REGISTRY)[:2],
@@ -95,15 +119,15 @@ class CedarLocateTests(unittest.TestCase):
 
         registry = load_registry()
         self.assertEqual(registry["judgments"], [])
-        alternate = next(record for record in registry["verified_locations"]
-                         if record["url"] == "https://ssir.org/newsstand")
-        query = {"legal_name": alternate["legal_name"], "country": alternate["country"]}
-        for url, expected in ((alternate["url"], "match"), (UNKNOWN, "review")):
+        authority = "https://records.sos.state.or.us/ORSOSWebDrawer/Record/123/File/document"
+        query, address = QUERY, ADDRESS
+        for url, expected in ((authority, "match"), (UNKNOWN, "review")):
             with self.subTest(url=url):
-                address = alternate["address"]
-                output = Discovery(merchant_name=query["legal_name"], status="FOUND", physical_address=address,
-                                   sources=[Source(url=url, address=address, evidence=alternate["excerpt"])],
-                                   explanation="Test.")
+                output = AddressDiscovery(merchant_name=query["legal_name"], status="FOUND",
+                                          registration_number=query["registration_number"],
+                                          sources=[CandidateSource(url=url, address=address, evidence=address,
+                                                                   source_type="government_registry", address_type="registered_office")],
+                                          explanation="Test.")
                 search = SimpleNamespace(type="web_search_call",
                                          action=SimpleNamespace(sources=[SimpleNamespace(url=url)], url=None))
                 message = SimpleNamespace(type="message", status="completed", content=[
@@ -122,6 +146,40 @@ class CedarLocateTests(unittest.TestCase):
                 self.assertEqual(result.tool_result["routing"], expected)
                 self.assertEqual(result.tool_result["trusted"], expected == "match")
                 self.assertEqual(result.output.address, address if expected == "match" else None)
+
+    def test_saved_hosted_receipt_accepts_an_unseen_authority_url(self):
+        from kyb.submission_results import load_report
+
+        saved = load_report("submission-validation-v2/live-2026-12-07-hosted-followup.json")["rows"][0]["address"]
+        raw = saved["discovery"]
+        source = CandidateSource(**raw["sources"][0], source_type="government_registry", address_type="business_location")
+        # The archived response predates the source-type and registration-number fields.
+        output = AddressDiscovery(merchant_name=raw["merchant_name"], registration_number=None, status=raw["status"],
+                                  sources=[source], explanation=raw["explanation"])
+        registry = {**load_registry(), "verified_locations": []}
+        action, addresses, _ = assess_addresses(output, saved, saved["retrieved_urls"], registry)
+        self.assertEqual((action, addresses), ("match", ["14375 NW Science Park Dr, Portland, OR 97229"]))
+        wrong = output.model_copy(update={"registration_number": "999"})
+        self.assertEqual(assess_addresses(wrong, saved, saved["retrieved_urls"], registry)[0], "review")
+        spoof = source.model_copy(update={"url": "https://records.sos.state.or.us.example/filing"})
+        self.assertEqual(assess_addresses(output.model_copy(update={"sources": [spoof]}), saved, [spoof.url], registry)[0],
+                         "review")
+        self.assertEqual(assess_addresses(output, saved, [], registry)[0], "fail")
+
+    def test_multiple_applicable_and_ambiguous_addresses(self):
+        second = "29 Queen Street, Salem, OR 97301"
+        first = CandidateSource(url=HIGH, address=ADDRESS, evidence=ADDRESS,
+                                source_type="company_website", address_type="headquarters")
+        other = first.model_copy(update={"address": second, "evidence": ""})
+        discovery = AddressDiscovery(merchant_name=QUERY["legal_name"], registration_number="123", status="FOUND",
+                                     sources=[first, other], explanation="")
+        self.assertEqual(assess_addresses(discovery, QUERY, [HIGH], REGISTRY)[:2], ("match", [ADDRESS, second]))
+        branch = discovery.model_copy(update={"sources": [first.model_copy(update={"address_type": "branch"})]})
+        self.assertEqual(assess_addresses(branch, QUERY, [HIGH], REGISTRY)[0], "review")
+        self.assertEqual(assess_addresses(branch, {**QUERY, "locality": "Salem", "region": "OR"}, [HIGH], REGISTRY)[0],
+                         "match")
+        self.assertEqual(assess_addresses(discovery.model_copy(update={"status": "AMBIGUOUS"}), QUERY, [HIGH], REGISTRY)[0],
+                         "review")
 
     def test_blind_review_deduplicates_and_regrades_without_calls(self):
         case = {"id": "case", "split": "development", "merchant": QUERY, "expected_status": "FOUND", "reference_address": ADDRESS, "sources": []}

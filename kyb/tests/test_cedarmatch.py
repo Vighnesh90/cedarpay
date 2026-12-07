@@ -47,6 +47,18 @@ class HybridCedarMatchTests(unittest.TestCase):
                          "12 Willow Street")
         invoke.assert_not_called()
 
+    def test_second_verified_address_can_match_without_model_inference(self):
+        first = "29 Queen Street, Salem, OR 97301"
+        second = "25 Main Street, Salem, OR 97301"
+        self.context["external_address"] = {"address": first, "addresses": [first, second]}
+        self.context["submitted"]["address"] = "25 Main St, Salem, OR 97301, USA"
+        invoke = Mock()
+        row = next(field for field in self.run_case(invoke).output.fields if field.name == "address")
+        self.assertEqual((row.observed, row.state), (second, "Normalized match"))
+        self.context["submitted"]["address"] = "26 Main St, Salem, OR 97301"
+        self.assertEqual(self.run_case(invoke).tool_result["outcome"], "mismatch")
+        invoke.assert_not_called()
+
     def test_both_ambiguous_fields_are_grouped_and_number_cannot_be_overridden(self):
         self.context["submitted"].update(legal_name="North Star Goods Limited Liability Co.",
                                          address="Willow Street 12")

@@ -915,6 +915,8 @@ def validation_input(policy, profile, extraction, doc, addr_result):
             and tool.get("status") == "found" and tool.get("trusted") is True
             and tool.get("address") and output.address == tool["address"]):
         external = {"address": tool["address"]}
+        if "addresses" in tool:
+            external["addresses"] = tool["addresses"]
         observed = [item for item in observed if item["name"] != "address"]
     return {"required_fields": fields, "submitted": {name: profile.get(name) for name in fields},
             "extracted": observed, "external_address": external}

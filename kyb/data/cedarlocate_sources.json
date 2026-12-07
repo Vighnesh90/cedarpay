@@ -26,7 +26,7 @@
     },
     {
       "domain": "records.sos.state.or.us",
-      "path_pattern": "/ORSOSWebDrawer/Record/5018952/File/document",
+      "path_pattern": "/ORSOSWebDrawer/Record/[0-9]+/[Ff]ile/(?:document|browserviewable)",
       "quality": "HIGH_QUALITY"
     },
     {

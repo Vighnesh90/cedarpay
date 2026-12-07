@@ -489,11 +489,12 @@ def stage_display(name, item):
             st.text(redact(out.translation_uncertainty))
     elif name == "address_verification":
         st.text(redact(f"Lookup result: {out.status.replace('_', ' ').title()}"))
-        if out.address:
-            st.text(redact(out.address))
+        for address in item.tool_result.get("addresses", [out.address] if out.address else []):
+            st.text(redact(address))
         st.text(redact(out.rationale))
         if evidence := item.tool_result.get("evidence"):
-            st.dataframe([{"Source URL": row.get("url"), "Quality": row.get("quality"),
+            st.dataframe([{"Source URL": row.get("url"), "Source type": row.get("source_category"),
+                           "Quality": row.get("quality"),
                            "Support": row.get("support"), "Quoted evidence": redact(row.get("evidence")),
                            "Consulted": row.get("consulted")}
                           for row in evidence], hide_index=True)
@@ -1340,7 +1341,7 @@ def lab():
         validation = [report for report in all_reports if (report.get("dataset") or {}).get("version")
                       == "submission-validation-v2"]
         full_panel = next((report for report in validation if len(report["rows"]) == len(VALIDATION_CASES)), None)
-        follow_up = next((report for report in current if report.get("validation_scope") == "hosted_follow_up"), None)
+        follow_up = next((report for report in validation if report.get("validation_scope") == "hosted_follow_up"), None)
         earlier = [report for report in all_reports if report not in current]
         smoke = {report["submission_smoke"]["panel"]: report for report in earlier if report.get("submission_smoke")}
         latest = full_panel or next(iter(current), smoke.get("scored"))
@@ -1371,7 +1372,8 @@ def lab():
                 st.caption("Sample documents contains the revised evidence and predeclared outcomes.")
             if follow_up:
                 row = follow_up["rows"][0]
-                st.info(f'Current hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
+                revision = "Current" if follow_up in current else "Historical"
+                st.info(f'{revision} hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
                         f'{seconds(row["latency_ms"])} s · {money(row["estimated_cost"])}')
             ordered = ([full_panel] if full_panel else [])
             ordered.extend(report for report in current if report is not full_panel)

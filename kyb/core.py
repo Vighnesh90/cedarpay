@@ -482,7 +482,7 @@ def decision(policy, profile, doc, stages, address):
 
 
 def _policy_decision(policy, profile, doc, stages, address, config):
-    from kyb.cedarmatch import HYBRID_CONTRACT, SEMANTIC_FIELDS
+    from kyb.cedarmatch import HYBRID_CONTRACT, SEMANTIC_FIELDS, matching_external_address
 
     e, c, guard, m = (stages[name].output for name in ("extraction", "identification", "cedar_guard", "validation"))
     match_receipt = stages["validation"].tool_result
@@ -515,6 +515,7 @@ def _policy_decision(policy, profile, doc, stages, address, config):
         return expiry_issue
     for field in FIELDS:
         item = fields.get(field)
+        external_match = False
         if field == "address" and (not item or not item.value):
             if not address_lookup_eligible(policy, profile, doc, e, c, guard):
                 return "review", "The document address could not be established, and independent lookup is ineligible."
@@ -542,6 +543,15 @@ def _policy_decision(policy, profile, doc, stages, address, config):
                         not in {"Exact match", "Normalized match"} for part in ("locality", "region")
                     )):
                 return "review", "The lookup did not corroborate the address of the same registered business."
+            if "addresses" in address:
+                candidates = address["addresses"]
+                if (not isinstance(candidates, list) or not candidates or observed != candidates[0]
+                        or not all(isinstance(value, str) and value.strip() for value in candidates)):
+                    return "review", "The verified address list is inconsistent with the provider receipt."
+                observed = matching_external_address(candidates, profile.get(field))
+                if not observed:
+                    return "more_evidence", "The submitted address does not match any verified business address."
+                external_match = True
         elif not item or not item.value:
             return "more_evidence", f"Provide a document with the required {field.replace('_', ' ')}."
         else:
@@ -555,7 +565,7 @@ def _policy_decision(policy, profile, doc, stages, address, config):
         ):
             return "resubmit", "The registration number does not match the allowed registry format."
         status = compare(field, observed, profile.get(field))
-        if status not in {"Exact match", "Normalized match"} and (field not in SEMANTIC_FIELDS or field not in semantic_passes):
+        if not external_match and status not in {"Exact match", "Normalized match"} and (field not in SEMANTIC_FIELDS or field not in semantic_passes):
             return "review", f"The submitted and corroborated {field.replace('_', ' ')} do not match."
         observations = [row for row in m.fields if row.name == field]
         # Verify the verdict against both independently checked strings.

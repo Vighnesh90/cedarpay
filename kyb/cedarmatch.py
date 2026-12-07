@@ -60,6 +60,15 @@ def match_state(row):
     return "Unable to verify" if state in PASS_STATES else state
 
 
+def matching_external_address(candidates, submitted):
+    """Choose a verified candidate by local address comparison."""
+    from kyb.cedarlocate import address_key
+
+    if not submitted:
+        return None
+    return next((value for value in candidates if address_key(value) == address_key(submitted)), None)
+
+
 def run_hybrid(context, doc, reference_date, invoke):
     """Resolve four fields locally, then issue at most one logical semantic request."""
     from kyb.agents import Agent1Field, Matching, SemanticMatching, StageResult
@@ -71,9 +80,14 @@ def run_hybrid(context, doc, reference_date, invoke):
         item = Agent1Field.model_validate({"alternatives": [], **items[0]}) if len(items) == 1 else None
         external = context["external_address"] if field == "address" else None
         value = external["address"] if external else item.value if item else None
-        excerpt = value if external else grounded_excerpt(item, doc)
         submitted = context["submitted"].get(field)
-        route, reason = route_field(field, value, submitted, excerpt, allow_semantic=external is None)
+        matched = matching_external_address(external["addresses"], submitted) if external and "addresses" in external else None
+        value = matched or value
+        excerpt = value if external else grounded_excerpt(item, doc)
+        if matched:
+            route, reason = "match", "Exact match" if value == submitted else "Normalized match"
+        else:
+            route, reason = route_field(field, value, submitted, excerpt, allow_semantic=external is None)
         if field == "expiry_date" and route == "match" and parse_source_date(value) < reference_date:
             route, reason = "mismatch", "Document is expired."
         rows.append({"field": field, "observed": value, "submitted": submitted, "excerpt": excerpt,

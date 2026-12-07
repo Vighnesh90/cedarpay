@@ -106,7 +106,13 @@ def address_checks(metrics, label, receipt, output):
     measure(metrics, "Address verification · reported status", output is not None and output.status == model_status)
     expected = label.get("lookup_address")
     supported = output is not None and not output.address and not receipt.get("address")
-    if expected:
+    if expected and "addresses" in receipt:
+        from kyb.cedarmatch import matching_external_address
+
+        supported = bool(output and output.address == receipt.get("address") and receipt.get("trusted") is True
+                         and matching_external_address(receipt["addresses"], expected))
+        measure(metrics, "Address verification · normalized recovered address", supported)
+    elif expected:
         supported = bool(output and output.address and receipt.get("address") and receipt.get("trusted") is True
                          and normalized("address", output.address) == normalized("address", expected)
                          and normalized("address", receipt["address"]) == normalized("address", expected))

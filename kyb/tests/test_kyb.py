@@ -163,6 +163,15 @@ class GateTests(unittest.TestCase):
         changed_onboarding = {**profile, "address": "100 Example Avenue"}
         stages["address_verification"].tool_result = receipt
         self.assertEqual(decision(POLICY, changed_onboarding, doc, stages, receipt)[0], "review")
+        alternate = "100 Example Avenue, Portland, OR 97205"
+        multi = {**receipt, "address": alternate, "addresses": [alternate, observed], "routing": "match"}
+        lookup.address = alternate
+        stages["address_verification"].tool_result = multi
+        self.assertEqual(decision(POLICY, profile, doc, stages, multi)[0], "verified")
+        no_match = {**profile, "address": "999 Other Avenue, Portland, OR 97205"}
+        self.assertEqual(decision(POLICY, no_match, doc, stages, multi)[0], "more_evidence")
+        address_match.observed = alternate
+        self.assertEqual(decision(POLICY, profile, doc, stages, multi)[0], "review")
         lookup.status, lookup.address = "not_found", None
         no_result = {"source": "Simulated business registry", "status": "not_found", "trusted": False}
         stages["address_verification"].tool_result = no_result

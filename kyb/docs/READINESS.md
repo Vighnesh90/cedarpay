@@ -109,3 +109,10 @@ The clean export launched without an API key. It passed 116 KYB tests and 16 rep
 Chrome screenshots of the actual Streamlit app are included. [Evaluation Lab](screenshots/evaluation-lab.jpg) · [CedarLens, 16](screenshots/cedarlens.jpg) · [CedarGuard, 16](screenshots/cedarguard.jpg) · [CedarMatch, 11](screenshots/cedarmatch.jpg) · [CedarLocate, 16](screenshots/cedarlocate.jpg) · [CedarResolve](screenshots/cedarresolve.jpg) · [Historical workflow](screenshots/workflow.jpg) · [Live seven-case panel](screenshots/validation-v2.jpg)
 
 [Manual evidence review](screenshots/manual-review.jpg) · [Same application and document](screenshots/same-submission.jpg) · [Recorded review](screenshots/recorded-replay.jpg) · [Recorded AI approval](screenshots/recorded-approval.jpg) · [Replay leaves payments disabled](screenshots/replay-payments-disabled.jpg) · [Simulated payments enabled after manual verification](screenshots/payments-enabled.jpg)
+
+
+## Current CedarLocate verification and holdout preparation
+
+The hosted response supplies candidate addresses, source types and consulted URLs. Python classifies each cited URL from the source-quality rules and CedarMatch compares eligible addresses. The current approval rule does not require a separate page download. The saved CP-V204 discovery passes this routing policy in offline replay. Its original live disposition remains manual review. The current schema and routing have no new live result. [Runtime decision matrix](CEDARLOCATE.md#integrated-missing-address-decision-matrix)
+
+The CedarLocate standalone holdout now has a blinded reference-review packet and an offline verifier. The six frozen queries omit registration numbers, so the holdout measures address discovery. It does not measure the application's new legal-entity evidence check. Reviewer sign-off and paid inference remain pending. [Independent holdout procedure](CEDARLOCATE_HOLDOUT.md)
