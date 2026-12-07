@@ -93,6 +93,9 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 .cedar-chart-grid span {position:absolute;left:-2.05rem;transform:translateY(-45%)}
 .cedar-chart-grid::after {content:"";position:absolute;bottom:0;left:0;right:0;border-bottom:2px solid #3d8164}
 .cedar-chart-ticks {display:flex;justify-content:space-between;margin:.4rem 0 0 2.05rem}
+.st-key-demo-review-navigation {margin-top:.55rem;padding-top:.65rem;border-top:1px dashed #ccd9d1}
+.st-key-demo-review-navigation [data-testid="stVerticalBlock"],
+.st-key-demo-review-navigation[data-testid="stVerticalBlock"] {gap:.15rem}
 .cedar-term {font-size:.72rem;color:#53695c;margin:0;font-weight:650}
 .cedar-value {font-size:.89rem;color:#1b3327;font-weight:630;overflow-wrap:anywhere;margin:.12rem 0 .55rem;white-space:pre-line}
 .cedar-kv {display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.4rem 1.25rem;margin:0}

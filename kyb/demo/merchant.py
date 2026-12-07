@@ -54,11 +54,11 @@ def status_message(case):
             "Payments disabled", "amber")
 
 
-def status_banner(case, *, action_label=None, on_action=None, button_type="primary"):
+def status_banner(case, *, action_label=None, on_action=None):
     title, description, label, color = status_message(case)
 
     def actions():
-        st.button(action_label, on_click=on_action, type=button_type, width="stretch")
+        st.button(action_label, on_click=on_action, type="primary", width="stretch")
 
     notice(title, description, label=label, color=color, actions=actions if on_action else None)
 
@@ -116,11 +116,13 @@ def home(name, profile, case, set_page, open_review, replace_evidence):
         status_banner(case, action_label="Verify business", on_action=lambda: set_page(STEPS[0]))
     elif current in REPLACEABLE:
         status_banner(case, action_label="Replace evidence", on_action=replace_evidence)
-    elif current in {"pending", "review"}:
-        status_banner(case, action_label="Open in Risk Operations", on_action=open_review, button_type="tertiary")
     else:
         status_banner(case)
     payment_dashboard(case)
+    if current in {"pending", "review"}:
+        with st.container(key="demo-review-navigation"):
+            st.caption("Demo navigation")
+            st.button("Open in Risk Operations", on_click=open_review, type="tertiary")
 
 
 def steps(current):

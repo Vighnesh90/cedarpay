@@ -48,6 +48,8 @@ class DemoUXTests(unittest.TestCase):
         self.assertTrue(self.has("Business verification in progress"))
         self.assertTrue(self.has("24–48 hours"))
         self.assertTrue(self.has("Gross Payment Volume"))
+        self.assertFalse(self.has('class="cedar-notice-copy'))
+        self.assertIn("Demo navigation", [caption.value for caption in self.app.caption])
         self.assertNotIn("Return to dashboard", [button.label for button in self.app.button])
         self.click("Open in Risk Operations")
         self.click("Assign to me")
@@ -86,6 +88,22 @@ class DemoUXTests(unittest.TestCase):
         self.app.radio(key="demo-risk-nav").set_value("Case workbench").run()
         self.assertTrue(self.has("Recorded decision · Verified by Risk Operations"))
 
+    def test_specialist_review_keeps_the_demo_navigation_shortcut(self):
+        self.app.selectbox(key="demo-workflow").select(AFTER).run()
+        self.click("Verify business")
+        next(field for field in self.app.text_input if field.label == "Legal business name").set_value("Mar Azul Stationery")
+        self.click("Continue to document")
+        self.click("Add sample document")
+        self.click("Submit for verification")
+        case = self.app.session_state["demo-session"].latest("CP-V202", AFTER)
+        self.assertEqual(case.outcome, "review")
+        self.assertTrue(self.has("Your evidence is with a specialist"))
+        self.assertFalse(self.has('class="cedar-notice-copy'))
+        self.assertIn("Demo navigation", [caption.value for caption in self.app.caption])
+        self.click("Open in Risk Operations")
+        self.assertEqual(self.app.selectbox(key="demo-perspective").value, "Risk Operations")
+        self.assertTrue(self.has("Human review required"))
+
     def test_live_single_submission_survives_navigation_and_monitor(self):
         def fake_start(case):
             case.execution = LIVE
@@ -110,6 +128,7 @@ class DemoUXTests(unittest.TestCase):
             self.assertTrue(self.has("<h1>Home</h1>"))
             self.assertTrue(self.has("Business verification in progress"))
             self.assertTrue(self.has("Demo Execution Monitor — Presenter Only"))
+            self.assertNotIn("Open in Risk Operations", [button.label for button in self.app.button])
             self.assertTrue(self.has("CedarLens"))
             self.assertTrue(next(b for b in self.app.button if b.label == "Reset demo").disabled)
             self.assertTrue(self.has("Running"))
@@ -282,6 +301,7 @@ class DemoUXTests(unittest.TestCase):
         demo = self.app.session_state["demo-session"]
         case = demo.latest("CP-V205", AFTER)
         self.assertEqual(case.outcome, "more_evidence")
+        self.assertNotIn("Open in Risk Operations", [button.label for button in self.app.button])
         self.assertTrue(self.has("<h1>Home</h1>"))
         self.assertTrue(self.has("We need another document"))
         self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
