@@ -44,6 +44,8 @@ class DemoUXTests(unittest.TestCase):
         self.click("Open in Risk Operations")
         self.click("Assign to me")
         self.assertTrue(self.has("Declared details"))
+        self.assertTrue(self.has("Constancia de domicilio comercial"))
+        self.assertTrue(self.has("Business address certificate"))
         self.assertIn("Is the supporting document expired?", [widget.label for widget in self.app.selectbox])
         self.assertNotIn("Business fields", [tab.label for tab in self.app.tabs])
         self.assertNotIn("Research", [tab.label for tab in self.app.tabs])

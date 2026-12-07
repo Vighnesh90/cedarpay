@@ -17,7 +17,7 @@ Open [the demo](http://127.0.0.1:8512) at desktop width. **Perspective**, **Work
 
 ### Recorded execution
 
-For the after workflow, choose **Demo Settings → Execution → Recorded execution**. When the profile and document digest match, the after-workflow reads the preserved live receipt for that exact submission. The original findings and timing appear immediately. **Execution trace** shows the archive ID, report timestamp, workflow hash, observed stage durations, the parallel vision interval and request usage. Archive IDs derive from the panel, case ID and report digest.
+For the after workflow, choose **Demo Settings → Execution mode → Recorded Execution**. When the profile and document digest match, the after-workflow reads the preserved live receipt for that exact submission. The original findings and timing appear immediately. **Execution trace** shows the archive ID, report timestamp, workflow hash, observed stage durations, the parallel vision interval and request usage. Archive IDs derive from the panel, case ID and report digest.
 
 A recorded approval can enable **simulated payments** only after the current CedarResolve rules recheck the bound document and findings locally. The original decision, the recorded workflow revision and the current policy recheck appear separately. Updated details or replacement files without a matching receipt go to a reviewer. **Hosted search** includes the read-only public reference case from integrated validation and separately recorded development evidence. Resetting, navigating, changing scenarios or inspecting evidence has no inference cost.
 

@@ -180,6 +180,10 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 @keyframes monitor-pulse {50% {box-shadow:0 0 0 4px #2873b329}}
 @media (prefers-reduced-motion: reduce) {.monitor-stage.blue::before {animation:none}}
 @media (max-width: 1050px) {
-  .st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:has(.st-key-demo-monitor-panel) {flex-wrap:wrap}
-  .st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"]:has(.st-key-demo-monitor-panel) > [data-testid="stColumn"] {flex-basis:100%!important}
+  .st-key-demo-execution-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-demo-monitor-panel) {
+    flex-direction:column;align-items:stretch
+  }
+  .st-key-demo-execution-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-demo-monitor-panel) > [data-testid="stColumn"] {
+    width:100%!important;flex:0 0 auto!important
+  }
 }
