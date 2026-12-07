@@ -1,15 +1,20 @@
 """Presenter and product flow regressions with no paid execution."""
 
 import unittest
-from unittest.mock import Mock, patch
+from threading import Event
+from time import monotonic
+from unittest.mock import MagicMock, Mock, patch
 
+import httpx
+from openai import APITimeoutError
 from streamlit.testing.v1 import AppTest
 
-from kyb.agents import StageResult
+from kyb.agents import AddressVerification, StageResult, run_stage
 from kyb.core import decision
 from kyb.demo.execution import STAGE_TYPES, LiveJob, recorded_run
 from kyb.demo.review import lookup_registry, save_review, supported_registry
 from kyb.demo.state import AFTER, BEFORE, LIVE, POLICY, RECORDED, DemoSession, fixture_intake
+from kyb.demo_app import watch_executions
 from kyb.tests.test_demo import enter_source_check
 from kyb.submission_smoke import BudgetedResponses, SpendLimit
 
@@ -139,6 +144,104 @@ class DemoUXTests(unittest.TestCase):
             self.click("Execution monitor")
             self.assertTrue(self.has("Demo Execution Monitor — Presenter Only"))
             start.assert_called_once()
+
+    def test_live_address_search_remains_visible_across_reruns_and_applies_outcome(self):
+        intake = fixture_intake("CP-V205")
+        archive = recorded_run("CP-V205", intake)
+        outcomes = {
+            "found": ("verified", "Your business is verified."),
+            "not_found": ("more_evidence", "We need another document"),
+            "timeout": ("review", "Your evidence is with a specialist"),
+            "failed": ("error", "Verification is temporarily unavailable"),
+        }
+        for response, (outcome, banner) in outcomes.items():
+            with self.subTest(response=response):
+                search_started, release_search = Event(), Event()
+                sdk = MagicMock()
+                sdk.__enter__.return_value = sdk
+
+                def handle_stage(name, *args, **kwargs):
+                    if name == "address_verification":
+                        search_started.set()
+                        if not release_search.wait(10):
+                            raise RuntimeError("The test did not release the search")
+                        if response == "failed":
+                            raise RuntimeError("Mocked background failure")
+                        if response == "timeout":
+                            request = httpx.Request("POST", "https://example.invalid")
+                            exchange = Mock(side_effect=APITimeoutError(request=request))
+                            return run_stage(name, *args, exchange_runner=exchange, **kwargs)
+                        if response == "found":
+                            address = intake.profile["address"]
+                            return StageResult(output=AddressVerification(status="found", address=address,
+                                                                            rationale="Mocked trusted receipt."),
+                                               tool_result={**kwargs["authorized_address"], "address": address,
+                                                            "source": "Test fixture", "routing": "match",
+                                                            "status": "found", "trusted": True})
+                    stage = archive["stages"][name]
+                    return StageResult(output=STAGE_TYPES[name].model_validate(stage["output"], strict=True),
+                                       tool_result=stage["tool_result"], latency_ms=stage["latency_ms"])
+
+                with (patch("kyb.demo.merchant.live_blocker", return_value=None),
+                      patch("kyb.demo.execution.live_ready", return_value=True),
+                      patch("kyb.demo.execution.OpenAI", return_value=sdk),
+                      patch("kyb.demo.execution.run_stage", side_effect=handle_stage) as stages):
+                    try:
+                        self.app = AppTest.from_file("kyb/demo_app.py", default_timeout=15).run()
+                        self.app.selectbox(key="demo-workflow").select(AFTER).run()
+                        self.app.selectbox(key="demo-scenario").select("CP-V205").run()
+                        self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
+                        self.app.checkbox(key="demo-monitor").check().run()
+                        for label in ("Verify business", "Continue to document", "Add sample document",
+                                      "Submit for verification"):
+                            self.click(label)
+                        self.assertTrue(search_started.wait(5))
+                        self.app.run()
+                        case = self.app.session_state["demo-session"].latest("CP-V205", AFTER)
+                        self.assertTrue(self.has("CedarLocate</strong><span class=\"cedar-badge blue\">Running"))
+                        self.click("Return to dashboard")
+                        self.click("Collapse monitor")
+                        for page in ("Payments", "Transactions", "Home"):
+                            self.app.radio(key="demo-merchant-nav").set_value(page).run()
+                            self.assertFalse(self.app.exception)
+                        self.assertTrue(self.has("Business verification in progress"))
+                        self.click("Execution monitor")
+                        self.assertTrue(self.has("CedarLocate</strong><span class=\"cedar-badge blue\">Running"))
+                        self.assertIsNotNone(case.job)
+                        release_search.set()
+                        deadline = monotonic() + 5
+                        while case.job and monotonic() < deadline:
+                            self.app.run()
+                        self.assertIsNone(case.job)
+                        self.assertFalse(self.app.exception)
+                        self.assertTrue(self.has(banner))
+                        self.assertTrue(self.has("Final verification decision"))
+                        self.assertEqual(case.run["actual"], outcome)
+                        self.assertEqual(case.active, outcome == "verified")
+                        if response == "timeout":
+                            self.assertIn("APITimeoutError", case.run["stages"]["address_verification"]["error"])
+                        locate_calls = [call for call in stages.call_args_list if call.args[0] == "address_verification"]
+                        self.assertEqual(len(locate_calls), 1)
+                        sdk.responses.create.assert_not_called()
+                    finally:
+                        release_search.set()
+
+    def test_cedarlocate_progress_refreshes_the_panel_without_rerunning_the_page(self):
+        demo = DemoSession()
+        case = demo.submit("CP-V205", AFTER)
+        case.job = LiveJob()
+        with (patch("kyb.demo_app.st.fragment", side_effect=lambda **_: lambda render: render) as fragment,
+              patch("kyb.demo_app.execution_monitor") as render,
+              patch("kyb.demo_app.st.rerun") as rerun):
+            case.job.send("address_verification", "started")
+            watch_executions(demo, monitor_case=case)
+            fragment.assert_called_once_with(run_every=.5)
+            render.assert_called_once_with(case)
+            rerun.assert_not_called()
+            self.assertEqual(case.events[-1]["stage"], "address_verification")
+            case.job.send(None, "failed")
+            watch_executions(demo, monitor_case=case)
+            rerun.assert_called_once_with()
 
     def test_manual_lookup_grounds_identity_without_transcription(self):
         case = DemoSession().submit("CP-K121", BEFORE)

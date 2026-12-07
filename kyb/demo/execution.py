@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import os
 import time
 from datetime import datetime
@@ -24,6 +25,8 @@ from kyb.submission_smoke import BudgetedResponses
 from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, load_panel
 from kyb.demo.state import (LIVE, POLICY, PROFILES, RECORDED, SCENARIOS, VALIDATION, fixture_intake, now,
                             scenario_profile)
+
+logger = logging.getLogger(__name__)
 
 STAGE_ORDER = ("extraction", "cedar_guard", "identification", "address_verification", "validation", "decision")
 STAGE_TITLES = {
@@ -237,8 +240,9 @@ def start_live(case):
                     client=client, stage_runner=observed_stage, on_finding=finding,
                 )
             job.send(None, "finished", (result, client.totals()))
-        except Exception:
+        except Exception as error:
             # Avoid putting provider payloads or credentials into merchant-facing state.
+            logger.warning("Live demo execution %s stopped (%s)", job.id, type(error).__name__)
             job.send(None, "failed")
 
     try:

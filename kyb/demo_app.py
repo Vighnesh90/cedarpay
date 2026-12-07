@@ -198,43 +198,53 @@ def next_action(case):
     return "Inspect the document and complete the checklist"
 
 
-def watch_executions(demo, scenario, workflow, *, risk_view, monitor_case):
-    if not demo.running_cases():
+def poll_executions(demo):
+    updated = set()
+    finished = False
+    for case in demo.running_cases():
+        event_count = len(case.events)
+        finished |= poll_live(case)
+        if len(case.events) != event_count:
+            updated.add(case.id)
+    return finished, updated
+
+
+def watch_executions(demo, *, monitor_case=None, risk_case=None):
+    running = bool(demo.running_cases())
+    if not (running or monitor_case):
         return
 
-    @st.fragment(run_every=.45)
-    def watch():
-        update_view = False
-        any_finished = False
-        for case in demo.running_cases():
-            event_count = len(case.events)
-            any_finished |= poll_live(case)
-            if case is monitor_case or (risk_view and case.scenario_id == scenario and case.workflow == workflow):
-                update_view |= len(case.events) != event_count
-        if any_finished or update_view:
+    @st.fragment(run_every=.5 if running else None)
+    def refresh():
+        finished, updated = poll_executions(demo)
+        if finished or (risk_case and risk_case.id in updated):
             st.rerun()
+        if monitor_case:
+            execution_monitor(monitor_case)
 
-    watch()
+    refresh()
 
 
 def main():
     st.set_page_config(page_title="CedarPay · Verification demo", layout="wide", initial_sidebar_state="expanded")
     st.html(STYLE)
     demo = st.session_state.setdefault("demo-session", DemoSession())
+    # Settle queued updates before the dashboard reads case state on a full run.
+    poll_executions(demo)
     perspective, workflow, scenario = controls()
     execution, monitor = demo_settings(demo, workflow)
     monitored_id = st.session_state.get("demo-monitor-case")
     monitored = next((case for cases in demo.cases.values() for case in cases
                       if case.id == monitored_id and case.execution == LIVE), None)
     panel_open = monitor and monitored is not None and st.session_state.get("demo-panel-open", False)
-    watch_executions(demo, scenario, workflow, risk_view=perspective == RISK,
-                     monitor_case=monitored if panel_open else None)
     case = demo.latest(scenario, workflow)
     profile = case.intake.profile if case else demo.draft(scenario).profile
     page = sidebar(perspective, profile, demo)
+    risk_case = case if perspective == RISK and page == CASE else None
 
     with st.container(key="demo-execution-layout"):
-        product, panel = st.columns([3, 1.15], gap="medium") if panel_open else (st.container(), None)
+        columns = st.columns([3, 1.15] if panel_open else [1], gap="medium")
+        product = columns[0]
         with product:
             if perspective == MERCHANT:
                 merchant(demo, scenario, workflow, execution, page, go_home, lambda: set_risk_view(CASE),
@@ -249,11 +259,15 @@ def main():
                 lab(allow_live=False)
             else:
                 compare_case(demo, scenario)
-        if panel is not None:
-            with panel:
-                execution_monitor(monitored, lambda: set_panel_open(False))
-        elif monitor and monitored is not None:
-            st.button("Execution monitor", key="monitor-reopen", on_click=set_panel_open, args=(True,))
+        if panel_open:
+            with columns[1], st.container(border=True, key="demo-monitor-panel"):
+                section("Demo Execution Monitor — Presenter Only", f"{monitored.id} · Live Execution")
+                st.button("Collapse monitor", key="monitor-collapse", on_click=set_panel_open, args=(False,))
+                watch_executions(demo, monitor_case=monitored, risk_case=risk_case)
+        else:
+            if monitor and monitored is not None:
+                st.button("Execution monitor", key="monitor-reopen", on_click=set_panel_open, args=(True,))
+            watch_executions(demo, risk_case=risk_case)
 
 
 if __name__ == "__main__":
