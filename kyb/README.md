@@ -80,7 +80,7 @@ The original 29-file corpus and failed live smoke receipts remain available as h
 |---|---|
 | CedarLens | Equally weighted exact extraction, classification, and translation accuracy. |
 | Document eligibility | Compare the local policy result with the expected eligible, ineligible, or uncertain outcome. Score document type and issuing authority separately. The model matrix excludes this stage. |
-| CedarGuard | Balanced visual tampering detection accuracy across manipulated and unmanipulated documents. |
+| CedarGuard | 80% manipulation detection and 20% correctly clearing unmanipulated documents; original balanced results remain historical. |
 | CedarLocate | Equal weight for correct address discovery and verified high-quality evidence. Both credit appropriate abstention. |
 | CedarMatch | v0.4 weights match and mismatch recall equally. The completed development comparison covers 11 configurations. The holdout is blocked by evidence. [Development results](docs/CEDARMATCH_V04_RESULTS.md) |
 | Verification Decision Engine | Compare the enforced deterministic disposition with the golden outcome. Track FAR and FRR on the end-to-end result. |
@@ -97,7 +97,7 @@ CedarLens, CedarGuard, CedarMatch, CedarLocate, and end-to-end evaluations use t
 
 Report service failures, incorrect answers, invalid or incomplete output, refusals, and unable-to-assess answers separately where receipts support the distinction. Grade a valid unable-to-assess answer against the expected label. Retain all applicable checks in the primary denominator. Report counts with their rate denominators. Split terminal timings by usable response and failure for diagnostics.
 
-The overall score uses **80% accuracy, 10% latency, and 10% cost**. Normalize P50 and P90 separately and weight them 75% and 25%. Full credit applies when all observed values tie. Estimate cost per attempted document from measured tokens and applicable rates. Reasoning is already billed within output tokens. Include known charges from retries and report judge expenditure separately. An incomplete usage receipt leaves full cost unknown. Invoices determine actual charges.
+CedarGuard uses **90% accuracy, 5% latency and 5% cost**, with accuracy weighted 80/20 toward manipulation detection. Other agent comparisons retain **80% accuracy, 10% latency and 10% cost**. [Current Guard regrade](docs/CEDARGUARD_BUSINESS_RISK_REGRADING.md). Normalize P50 and P90 separately and weight them 75% and 25%. Full credit applies when all observed values tie. Estimate cost per attempted document from measured tokens and applicable rates. Reasoning is already billed within output tokens. Include known charges from retries and report judge expenditure separately. An incomplete usage receipt leaves full cost unknown. Invoices determine actual charges.
 
 | Underlying measurement | Calculation |
 |---|---|

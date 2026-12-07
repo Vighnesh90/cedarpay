@@ -252,7 +252,7 @@ def performance(rows, total_cases):
             "retries": sum(row.get("retries", max(0, len(row.get("exchanges", [])) - 1)) for row in rows)}
 
 
-def rank_comparable(configurations):
+def rank_comparable(configurations, *, weights=(.8, .1, .1)):
     """Use balanced or weighted accuracy supplied by the specific agent grader."""
     fields = ("p50_seconds", "p90_seconds", "average_cost_usd")
     for config in configurations:
@@ -268,7 +268,9 @@ def rank_comparable(configurations):
         p50, p90, cost = (100 * lower_is_better(values[field], populations[field]) for field in fields)
         latency = .75 * p50 + .25 * p90
         scores = config["scores"]
-        scores.update(latency=latency, cost=cost, overall=.8 * scores["accuracy"] + .1 * latency + .1 * cost)
+        accuracy_weight, latency_weight, cost_weight = weights
+        scores.update(latency=latency, cost=cost,
+                      overall=accuracy_weight * scores["accuracy"] + latency_weight * latency + cost_weight * cost)
     ranked = sorted(comparable, key=lambda config: (-config["scores"]["overall"], -config["scores"]["accuracy"],
                                                    config["measurements"]["average_cost_usd"],
                                                    config["measurements"]["p90_seconds"], config["model"], config["reasoning"]))

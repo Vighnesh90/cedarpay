@@ -33,6 +33,50 @@ def query_strings(calls):
             if isinstance(query, str)]
 
 
+def readable_payload(value, label="Fields"):
+    """Render nested captured data without exposing transport JSON by default."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            st.text(value)
+            return
+    if isinstance(value, dict):
+        scalars = [(key.replace("_", " ").capitalize(), "Not supplied" if val is None else str(val))
+                   for key, val in value.items() if not isinstance(val, (dict, list))]
+        if scalars:
+            table(("Field", "Value"), scalars)
+        for key, val in value.items():
+            if isinstance(val, (dict, list)):
+                with st.expander(key.replace("_", " ").capitalize()):
+                    readable_payload(val, key)
+    elif isinstance(value, list):
+        if not value:
+            st.caption("No entries supplied.")
+        for index, item in enumerate(value, 1):
+            st.markdown(f"**{label.replace('_', ' ').capitalize()} · {index}**")
+            readable_payload(item, label)
+    else:
+        st.text("Not supplied" if value is None else str(value))
+
+
+def processing_kind(case, key, stages):
+    stage = as_mapping(stages.get(key))
+    if stage.get("exchanges"):
+        return "Model request captured"
+    if stage.get("output") and key in {"validation", "decision"}:
+        receipt = as_mapping(stage.get("tool_result"))
+        if key == "decision" or (receipt.get("contract") and receipt.get("fields")
+                                 and all(row.get("route") != "ambiguous" for row in receipt["fields"])):
+            return "Deterministic Python processing"
+    skipped = any(event.get("stage") == key and event.get("state") == "skipped" for event in case.events)
+    # These optional stages are omitted by the completed orchestrator when prerequisites fail.
+    if skipped or (key not in stages and key in {"address_verification", "validation"}
+                   and as_mapping(stages.get("decision")).get("output")):
+        return "Skipped by workflow"
+    return "Telemetry unavailable"
+
+
 def request_response_tracing(case, stages):
     st.subheader("Request & Response Tracing")
     st.caption("Agent duration covers the stage. API duration covers each provider request. Parallel stages overlap.")
@@ -51,9 +95,9 @@ def request_response_tracing(case, stages):
             if stage.get("error"):
                 st.warning(stage["error"])
             if not exchanges:
-                st.write("Deterministic Python processing" if key in {"validation", "decision"} else "No model request captured.")
+                st.write(processing_kind(case, key, stages))
                 if stage.get("output"):
-                    st.json(stage["output"], expanded=True)
+                    readable_payload(stage["output"])
                 continue
             for index, exchange in enumerate(exchanges, 1):
                 request, response = as_mapping(exchange.get("request")), as_mapping(exchange.get("response"))
@@ -70,7 +114,7 @@ def request_response_tracing(case, stages):
                 with st.expander(f"Model instructions · request {index}"):
                     st.text(request.get("instructions") or "Instructions were not captured.")
                 with st.expander(f"Input data · request {index}"):
-                    st.text(payload_text(request.get("input", "Input was not captured.")))
+                    readable_payload(request.get("input", "Input was not captured."), "Input")
                 pairs((("Tools enabled", ", ".join(tool.get("type", "Unknown") for tool in request.get("tools", [])) or "None captured"),
                        ("Tool choice", payload_text(request.get("tool_choice", "Not captured"))),
                        ("Maximum tool calls", request.get("max_tool_calls", "Not captured")),
@@ -82,7 +126,7 @@ def request_response_tracing(case, stages):
                     if texts:
                         for text in texts:
                             try:
-                                st.json(json.loads(text), expanded=True)
+                                readable_payload(json.loads(text), "Response")
                             except ValueError:
                                 st.text(text)
                     else:
@@ -93,12 +137,12 @@ def request_response_tracing(case, stages):
                     for query in query_strings(calls):
                         st.text(query)
                     with st.expander(f"Tool actions and citations · request {index}"):
-                        st.json(calls, expanded=False)
+                        readable_payload(calls, "Tool action")
                         citations = [item for item in payload_items(response.get("output")) if item.get("type") == "url_citation"]
-                        st.json(citations, expanded=False)
+                        readable_payload(citations, "Citation")
                 errors = {name: response[name] for name in ("incomplete_reason", "error_code") if response.get(name)}
                 if exchange.get("provider_error") or errors:
-                    st.json({"provider_error": exchange.get("provider_error"), **errors}, expanded=True)
+                    readable_payload({"provider_error": exchange.get("provider_error"), **errors})
 
 
 def customer_data_boundaries(case, stages):
@@ -111,8 +155,13 @@ def customer_data_boundaries(case, stages):
     for key in STAGES:
         exchanges = as_mapping(stages.get(key)).get("exchanges") or []
         if not exchanges:
-            rows.append({"Stage": STAGE_TITLES[key], "Observed sharing": "No model request captured",
-                         "Document images": "No captured upload", "Submitted street address": "No captured input"})
+            rows.append({"Stage": STAGE_TITLES[key], "Observed sharing": processing_kind(case, key, stages),
+                         "Document images": "Not applicable" if processing_kind(case, key, stages) != "Telemetry unavailable" else "Unknown",
+                         "Submitted street address": "Processed locally" if processing_kind(case, key, stages) == "Deterministic Python processing" else "Not applicable" if processing_kind(case, key, stages) == "Skipped by workflow" else "Unknown"})
+            continue
+        if not all("input" in as_mapping(exchange.get("request")) for exchange in exchanges):
+            rows.append({"Stage": STAGE_TITLES[key], "Observed sharing": "Model request captured; input telemetry incomplete",
+                         "Document images": "Unknown", "Submitted street address": "Unknown"})
             continue
         inputs = [exchange.get("request", {}).get("input") for exchange in exchanges]
         serialized = payload_text(inputs)
@@ -141,7 +190,8 @@ def customer_data_boundaries(case, stages):
     queries = query_strings(calls)
     st.markdown("**External web search**")
     if not calls:
-        st.write("No external web search call was captured.")
+        st.write("Web search skipped by workflow." if processing_kind(case, "address_verification", stages) == "Skipped by workflow"
+                 else "No web search call captured; absence of telemetry does not establish that no search occurred.")
     elif not queries:
         st.write("A web tool call was captured. Search query text is unavailable.")
     else:
@@ -153,4 +203,4 @@ def customer_data_boundaries(case, stages):
         pairs((("Submitted business name", "Present" if normalized("legal_name", name) in normalized("legal_name", text) else "Exact name not found"),
                ("Merchant-submitted street address", "Present" if normalized("address", supplied) in normalized("address", text) else "Not present in captured queries"),
                ("Document image attachment", "No image attachment captured in web search actions")))
-    st.caption("These observations describe captured inputs and tool actions. They provide no evidence about downstream retention or training.")
+    st.caption("Missing telemetry does not establish that data was withheld. These observations describe captured inputs and tool actions. They provide no evidence about downstream retention or training.")

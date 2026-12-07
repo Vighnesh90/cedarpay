@@ -798,43 +798,47 @@ class StreamlitFlow(unittest.TestCase):
             self.assertEqual(len(ranking), 16)
             astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
             self.assertEqual(set(astra["Reasoning effort"]), {"low", "medium", "high", "xhigh", "max"})
-            measurements = next(table.value for table in card.dataframe if "Cost basis" in table.value)
-            astra_max = measurements[(measurements["Model"] == "gpt-6.2-astra")
-                                    & (measurements["Reasoning effort"] == "max")].iloc[0]
-            self.assertGreater(astra_max["Service failures"], 0)
-        locate = cards[3]
-        for card, score, route in zip(cards[:4], ("85.56", "73.23", "97.22", "78.00"),
+        lens, guard, match, locate, decision_card, workflow = cards
+        lens_measurements = next(table.value for table in lens.dataframe if "Cost basis" in table.value
+                                 and "Estimated API cost per document (US$)" in table.value)
+        lens_max = lens_measurements[(lens_measurements["Model"] == "gpt-6.2-astra")
+                                     & (lens_measurements["Reasoning effort"] == "max")].iloc[0]
+        self.assertGreater(lens_max["Service failures"], 0)
+        guard_measurements = next(table.value for table in guard.dataframe if "Manipulations missed (LOW)" in table.value)
+        self.assertEqual(guard_measurements.iloc[0]["Manipulations detected"], "30/50 (60%)")
+        self.assertEqual(guard_measurements.iloc[0]["Unmanipulated receipts cleared"], "37/50 (74%)")
+        self.assertEqual(guard_measurements.iloc[0]["Inconclusive or unavailable"], "0/100")
+        self.assertTrue(any("5/10 (50%)" in table.value.to_string() for table in guard.table))
+        expected_sections = [
+            "Scoring Methodology and Rationale", "Underlying Measurements", "Dataset, Holdout and Limitations",
+            "Agent Details", "Request and Response Traces",
+        ]
+        for card, score, route in zip(cards[:4], ("85.56", "65.21", "97.22", "78.00"),
                                      ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (Medium)",
                                       "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
             self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
-            self.assertFalse(any(child.type == "caption" for child in card.children.values()))
-        self.assertTrue(any("6 reserved merchants" in item.value for item in locate.caption))
-        ranking = next(table.value for table in locate.dataframe if "Overall score" in table.value)
-        measurements = next(table.value for table in locate.dataframe if "Address discovery (50%)" in table.value)
-        match_ranking = next(table.value for table in cards[2].dataframe if "Overall score" in table.value)
+            ranking = next(table.value for table in card.dataframe if "Overall score" in table.value)
+            self.assertEqual(sum(ranking["Model"].str.endswith(" · Selected")), 1)
+            self.assertEqual([box.label for box in card.children.values() if box.type == "expander"][:5],
+                             expected_sections)
+        measurements = next(table.value for table in locate.dataframe if "Address discovery" in table.value)
+        match_ranking = next(table.value for table in match.dataframe if "Overall score" in table.value)
         self.assertEqual(len(match_ranking), 11)
-        self.assertEqual(len(ranking), 16)
-        self.assertEqual(list(ranking["Rank"]), list(range(1, 17)))
-        astra = ranking[ranking["Model"] == "gpt-6.2-astra"]
-        self.assertEqual(set(astra["Reasoning effort"]), {"low", "medium", "high", "xhigh", "max"})
         self.assertEqual(len(measurements), 16)
-        self.assertEqual(measurements.iloc[0]["Address discovery (50%)"], "80% (16/20)")
-        self.assertEqual(measurements.iloc[0]["High-quality evidence (50%)"], "65% (13/20)")
-        self.assertTrue(any("237 blinded" in item.value and "118 claims" in item.value
-                            and "4 groups" in item.value for item in locate.markdown))
-        self.assertEqual([box.label for box in locate.children.values() if box.type == "expander"], [
-            "Dataset, holdout and limitations", "Underlying Measurements", "Scoring Methodology and Rationale",
-            "Agent Details", "Request and Response Traces",
-        ])
-        self.assertIn("Validation v2", cards[5].label)
-        metrics = {metric.label: metric.value for metric in cards[5].metric}
-        self.assertEqual(metrics["Exact disposition"], "85.7% (6/7)")
-        self.assertEqual(metrics["Eligible approval rate"], "75.0% (3/4)")
-        self.assertEqual(metrics["Automation coverage"], "57.1% (4/7)")
-        self.assertEqual(metrics["Manual-review rate"], "28.6% (2/7)")
-        self.assertTrue(app.checkbox(key="previous-workflows"))
-        self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in cards[2].markdown))
-        guard_removal = next(box for box in cards[1].children.values() if box.type == "expander" and box.label == "Text-removal retrospective")
+        self.assertEqual(measurements.iloc[0]["Address discovery"], "16/20 (80%)")
+        self.assertEqual(measurements.iloc[0]["High-quality evidence"], "13/20 (65%)")
+        self.assertTrue(any("118/597" in item.value and "4/237" in item.value for item in locate.markdown))
+        self.assertTrue(any("6/7 final outcomes" in item.value and "4/7 automated" in item.value
+                            for item in workflow.markdown))
+        self.assertTrue(any("no complete live end-to-end evaluation" in item.value for item in workflow.markdown))
+        previous = next(box for box in workflow.children.values() if box.type == "expander"
+                        and box.label == "Previous workflow evaluations")
+        self.assertFalse(previous.proto.expanded)
+        self.assertFalse(any("Columbia Sportswear address lookup" in item.value for item in previous.markdown))
+        self.assertTrue(any("20/20 deterministic decision checks passed" in item.value for item in decision_card.markdown))
+        self.assertTrue(any("8/19 recorded executions" in item.value for item in decision_card.markdown))
+        self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in match.markdown))
+        guard_removal = next(box for box in guard.children.values() if box.type == "expander" and box.label == "Additional Experiments")
         self.assertEqual(len(guard_removal.dataframe[0].value), 16)
         traces = next(child for child in cards[2].children.values()
                       if child.type == "expander" and child.label == "Request and Response Traces")

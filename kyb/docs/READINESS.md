@@ -1,5 +1,6 @@
 # CedarPay submission readiness
 
+> Historical milestone report. For current startup, scoring, policy and integration status, use [the final integration audit](FINAL_INTEGRATION_AUDIT.md) and [primary README](../../README.md). Values below describe the dated runs, not the current policy replay.
 Remediation starts at `85fe08e` on `codex/kyb-submission`. The submission entry point is `kyb/app.py`.
 
 ## Priorities

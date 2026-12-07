@@ -66,6 +66,7 @@ def locate_report():
         **report,
         "evidence_review": {
             "groups": len(groups),
+            "claims": len(claims),
             "inconclusive_claims": sum(claim["support"] == "inconclusive" for claim in claims),
             "unknown_groups": sum(any(claim["quality"] == "UNKNOWN" for claim in group["claims"]) for group in groups),
         },

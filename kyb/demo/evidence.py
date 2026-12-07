@@ -310,10 +310,12 @@ def source_review(rows, *, diagnoses=()):
         safe_url = url if isinstance(url, str) and canonical_url(url) else None
         display = link_title(url) if safe_url else "Source link unavailable"
         support = row.get("support")
-        tag = {"supports": ("Address verified", "green"), "unsupported": ("Source could not be verified", "amber"),
+        tag = {"supports": ("Address verified", "green"), "unsupported": ("Address support not established", "amber"),
                "inconclusive": ("Address not verified", "amber")}.get(support, ("Evidence ungraded", "dark"))
         diagnosis = {**historical.get((url, row.get("evidence")), {}), **row}
         claimed = row.get("claimed_address")
+        consulted = "Consulted in search receipt" if row.get("consulted") is True else "Not shown as consulted" if row.get("consulted") is False else "Consultation telemetry unavailable"
+        relevance = "Business identity corroborated" if diagnosis.get("identity_bound") is True else "Business identity not corroborated" if diagnosis.get("identity_bound") is False else "Identity relevance not recorded"
         quality = {"HIGH_QUALITY": "Reliable source", "LOW_QUALITY": "Low-quality source",
                    "UNKNOWN": "Source credibility unclear"}.get(row.get("quality"), "Source quality unavailable")
         reason = diagnosis.get("support_reason")
@@ -323,8 +325,9 @@ def source_review(rows, *, diagnoses=()):
             reason = "The saved assessment could not verify the business and address from this page."
         anchor = (f'<p><a href="{e(safe_url)}" target="_blank" rel="noopener noreferrer">{e(display)} ↗</a></p>'
                   if safe_url else "")
-        note = f"<p>{e(reason)}</p>" if reason else ""
-        finding(claimed or "No address found", quality, badge=chip(*tag),
+        note = f"<p>{e(consulted)} · {e(relevance)}</p>"
+        note += f"<p>{e(reason)}</p>" if reason else ""
+        finding(claimed or "No address supplied by this citation", quality, badge=chip(*tag),
                 body=anchor + note + quote(row.get("verified_excerpt") or row.get("evidence")))
 
 

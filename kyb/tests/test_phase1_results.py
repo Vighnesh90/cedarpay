@@ -84,7 +84,7 @@ phase1_measurements(report, [row])
         self.assertIn("Spanish · Provisional AI-generated reference · 1 check", tooltip)
         self.assertNotIn("human-validated", tooltip)
         breakdown = translation_language_rows(report, [config])
-        self.assertEqual([(row["Source language"], row["Checks passed"]) for row in breakdown],
+        self.assertEqual([(row["Source language"], row["Correct translations / evaluated"]) for row in breakdown],
                          [("French", "1/1"), ("Spanish", "0/1")])
 
     def test_actual_case_trace_keeps_prompt_schema_input_and_output(self):
@@ -98,7 +98,10 @@ recorded_traces([{"model": "test-model", "reasoning": "low",
 """
         app = AppTest.from_string(script).run()
         self.assertFalse(app.exception)
-        self.assertEqual([box.label for box in app.expander], ["Request and Response Traces"])
+        self.assertEqual([box.label for box in app.expander], [
+            "Request and Response Traces", "Instructions and input · 1", "Response fields · 1",
+            "Advanced technical details · original exchanges",
+        ])
         request_and_response = json.loads(app.json[0].value)[0]
         self.assertEqual(request_and_response["request"]["instructions"], "Recorded prompt")
         self.assertEqual(request_and_response["request"]["structured_output"], {"type": "object"})

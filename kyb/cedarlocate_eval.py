@@ -225,6 +225,54 @@ def execute(client, dataset, digest, registry, split, checkpoint, final_developm
     return raw
 
 
+def holdout_review_cases(dataset, digest):
+    """Use stable opaque IDs and order so the case names cannot reveal outcomes."""
+    return dict(sorted(
+        (hashlib.sha256(f"{digest}:{case['id']}".encode()).hexdigest()[:12], case)
+        for case in dataset["cases"] if case["split"] == "holdout"
+    ))
+
+
+def holdout_reference_packet(dataset, digest):
+    """Give a reviewer the frozen queries without exposing answers or prior citations."""
+    return {
+        "manifest_sha256": digest,
+        "reviewer": "",
+        "cases": [{"review_id": review_id, "merchant": case["merchant"],
+                   "status": None, "address": None, "source_urls": [], "rationale": ""}
+                  for review_id, case in holdout_review_cases(dataset, digest).items()],
+    }
+
+
+def check_holdout_reference_review(dataset, digest, review):
+    """Compare a completed reference review with gold without changing either."""
+    reviewer = review.get("reviewer")
+    if review.get("manifest_sha256") != digest or not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("Use the frozen manifest hash and identify the independent reviewer.")
+    frozen = holdout_review_cases(dataset, digest)
+    rows = review["cases"]
+    reviewed = {row["review_id"]: row for row in rows}
+    if len(reviewed) != len(rows) or reviewed.keys() != frozen.keys():
+        raise ValueError("Submit exactly one review for each reserved case.")
+    disagreements = []
+    for review_id, row in reviewed.items():
+        case = frozen[review_id]
+        case_id = case["id"]
+        status, address = row["status"], row["address"]
+        if row["merchant"] != case["merchant"]:
+            raise ValueError(f"Reviewed query differs from the frozen input for {case_id}.")
+        if (status not in {"FOUND", "AMBIGUOUS", "NOT_FOUND", "UNCONFIRMED"}
+                or (status == "FOUND") != bool(address and address.strip())
+                or not row["rationale"].strip()
+                or (status in {"FOUND", "AMBIGUOUS"} and not row["source_urls"])):
+            raise ValueError(f"Complete the status, applicable address, sources and rationale for {case_id}.")
+        if (status != case["expected_status"]
+                or status == "FOUND" and address_key(address) != address_key(case["reference_address"])):
+            disagreements.append(case_id)
+    return {"reviewer": reviewer, "cases_reviewed": len(reviewed),
+            "reference_agreement": not disagreements, "disagreements": disagreements}
+
+
 def prepare_holdout(dataset, digest, registry, registry_digest, final, compatibility):
     """Verify the reserved inputs and the saved capability check without model calls."""
     candidate = final.get("recommendation") or {}
@@ -274,6 +322,7 @@ def main():
     parser.add_argument("--judgments", type=Path)
     parser.add_argument("--registry-out", type=Path)
     parser.add_argument("--review-out", type=Path)
+    parser.add_argument("--reference-review", type=Path, help="Completed independent pre-inference holdout review.")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     dataset, digest = load_dataset(args.dataset)
@@ -284,6 +333,16 @@ def main():
         compatibility = args.compatibility_report or SAVED_DEVELOPMENT / "2026-12-07-approved-compatibility-v1.json"
         prepared = prepare_holdout(dataset, digest, registry, registry_digest,
                                    json.loads(final.read_bytes()), json.loads(compatibility.read_bytes()))
+        if args.reference_review:
+            result = check_holdout_reference_review(dataset, digest, json.loads(args.reference_review.read_bytes()))
+            prepared["reference_review"] = result
+            prepared["status"] = ("reference_review_agrees" if result["reference_agreement"]
+                                  else "reference_disagreement_requires_review")
+        if args.review_out:
+            if args.review_out.exists():
+                parser.error("Specify a new packet path to preserve prior review artifacts.")
+            args.review_out.parent.mkdir(parents=True, exist_ok=True)
+            write_json(args.review_out, holdout_reference_packet(dataset, digest))
         print(json.dumps(prepared, indent=2))
         return
     if args.mode == "plan":
