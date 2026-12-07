@@ -112,6 +112,23 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 .cedar-table tbody tr:nth-child(even) {background:#fafcfb}
 .cedar-table td:first-child {font-weight:650}
 .cedar-table code {font-size:.77rem}
+.cedar-table-wrap:has(.cedar-table--extracted) {container-type:inline-size}
+.cedar-table--extracted {table-layout:fixed}
+.cedar-table--extracted th {overflow-wrap:anywhere}
+.cedar-table--extracted th:first-child {width:22%}
+.cedar-table--extracted th:nth-child(4) {box-sizing:border-box;width:6.85rem}
+.cedar-table--extracted th:last-child {box-sizing:border-box;width:3.05rem}
+.cedar-table--extracted :is(th,td):nth-last-child(-n+2) {white-space:nowrap;overflow-wrap:normal}
+.cedar-table--extracted :is(th,td):last-child {padding-inline:.35rem;text-align:center}
+.cedar-inline-translation {display:none;color:var(--cedar-muted);font-size:.76rem;margin-top:.25rem}
+@container (max-width: 28rem) {
+  .cedar-table--extracted :is(th,td):nth-child(3) {display:none}
+  .cedar-table--extracted th:first-child {width:26%}
+  .cedar-table--extracted th:nth-child(4) {width:6.25rem}
+  .cedar-table--extracted th:last-child {width:2.75rem}
+  .cedar-table--extracted :is(th,td) {padding-inline:.35rem}
+  .cedar-inline-translation {display:block}
+}
 .cedar-finding {padding:.78rem .92rem;background:white;border:1px solid var(--cedar-line);border-radius:9px;overflow-wrap:anywhere}
 .cedar-finding strong {color:var(--cedar-ink)}
 .cedar-finding p {margin:.28rem 0 0;font-size:.86rem;color:#456052;white-space:pre-line}

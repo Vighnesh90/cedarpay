@@ -104,7 +104,7 @@ def merchant_dashboard(profile, case, mode, enabled, show_setup):
         st.html(
             '<header class="cedar-merchant-header"><div><p>Merchant dashboard</p>'
             f'<h2>{escape(profile["legal_name"])}</h2></div>'
-            '<p class="cedar-merchant-region">United States &nbsp; / &nbsp; USD</p></header>'
+            '<p class="cedar-merchant-region">Sandbox &nbsp; / &nbsp; United States &nbsp; / &nbsp; USD</p></header>'
         )
 
         with st.container(border=True, key="cedar-dash-approved" if enabled else "cedar-dash-actions"):
@@ -112,7 +112,7 @@ def merchant_dashboard(profile, case, mode, enabled, show_setup):
             with state_column:
                 if enabled:
                     st.markdown("**Business verification complete**")
-                    st.caption("This demo account can accept simulated payments.")
+                    st.caption("Your account is ready to accept payments.")
                 else:
                     st.markdown("**Business verification**")
                     st.warning("Payments are disabled until business verification is complete.")

@@ -14,6 +14,7 @@ from kyb.demo.state import (AFTER, BEFORE, LIVE, PROFILES, RECORDED, REPLACEABLE
                             DemoSession, duration)
 from kyb.demo.ui import chip, e, heading, section, status, table
 from kyb.demo.workbench import case_workbench, queue
+from kyb.display_text import decision_text
 
 STYLE = Path(__file__).with_name("demo") / "styles.css"
 MERCHANT = "Merchant"
@@ -72,6 +73,7 @@ def remember_monitor_preference():
 def demo_settings(demo, workflow):
     mode, monitor = RECORDED, False
     with st.sidebar.expander("Demo Settings"):
+        st.caption("Included sample documents are synthetic. Payment activity is simulated.")
         if workflow == AFTER:
             preference = st.session_state.get("demo-preferred-execution", RECORDED)
             mode = st.radio("Execution mode", [RECORDED, LIVE], index=[RECORDED, LIVE].index(preference),
@@ -108,7 +110,6 @@ def sidebar(perspective, profile, demo):
             page = st.radio("Risk navigation", [QUEUE, CASE, HOSTED, LAB, COMPARE],
                             label_visibility="collapsed", key="demo-risk-nav")
         st.divider()
-        st.caption("Fictional merchant data")
     return page
 
 
@@ -194,7 +195,7 @@ def next_action(case):
     if case.outcome in {"more_evidence", "resubmit"}:
         return "Wait for replacement evidence"
     if case.run:
-        return case.run["reason"]
+        return decision_text(case.run["reason"])
     return "Inspect the document and complete the checklist"
 
 

@@ -13,6 +13,7 @@ from kyb.demo.review import document_config
 from kyb.demo.state import RECORDED, duration, local_time
 from kyb.demo.ui import (chip, e, finding, heading, label_for, money, pairs, quote, receipt_path, section, set_page,
                          table, title_case)
+from kyb.display_text import decision_text, integrity_text
 
 SUBTITLES = {
     "extraction": "Document classification, transcription and translation",
@@ -127,13 +128,20 @@ def lens(case, out, stages):
         finding("Translation uncertainty", uncertainty, badge=chip("Requires review", "amber"))
     if uncertainty := out.get("classification_uncertainty"):
         finding("Classification uncertainty", uncertainty, badge=chip("Uncertain", "amber"))
+
+    def source_cell(value, translation):
+        detail = f'<small class="cedar-inline-translation">English · {e(translation)}</small>' if translation else ""
+        return e(value) + detail
+
     heading_ref = as_mapping(out.get("heading_evidence"))
-    rows = [("Document heading", out.get("document_heading"), out.get("document_heading_translation"),
+    heading_translation = out.get("document_heading_translation")
+    rows = [("Document heading", source_cell(out.get("document_heading"), heading_translation), heading_translation,
              "—", heading_ref.get("page"))]
-    rows.extend((label_for(row["name"]), row.get("value"), row.get("translation"),
+    rows.extend((label_for(row["name"]), source_cell(row.get("value"), row.get("translation")), row.get("translation"),
                  title_case(row.get("certainty")), as_mapping(row.get("evidence")).get("page"))
                 for row in fields if isinstance(row.get("name"), str))
-    table(("Extracted field", "Source value", "English translation", "Reading", "Page"), rows)
+    table(("Extracted field", "Source value", "English translation", "Reading", "Page"), rows,
+          markup=(1,), modifier="extracted")
     with st.expander("Original excerpts and field translations"):
         citation(case, heading_ref, "heading")
         for index, row in enumerate(fields):
@@ -144,7 +152,7 @@ def lens(case, out, stages):
             if row.get("translation"):
                 st.text(f'English · {row["translation"]}')
             elif language != "English":
-                st.caption("No English wording returned for this field.")
+                st.caption("No English translation is available for this field.")
             citation(case, row.get("evidence"), f"field-{index}")
             for alt_index, reading in enumerate(maps(row.get("alternatives"))):
                 st.text(f'Alternative reading · {reading.get("value", "—")}')
@@ -161,20 +169,21 @@ def guard(case, out, stages):
     risk = assessment.get("risk_level")
     label, color = {"HIGH": ("Visual concern", "amber"), "LOW": ("No flagged anomaly", "green"),
                     "UNABLE_TO_ASSESS": ("Unable to assess", "amber")}.get(risk, ("Unknown assessment", "dark"))
-    finding("Visual assessment", assessment.get("rationale"), badge=chip(label, color))
+    finding("Visual assessment", integrity_text(assessment.get("rationale")), badge=chip(label, color))
     for index, signal in enumerate(maps(assessment.get("signals"))):
         page = signal.get("page_number")
         location = f"Page {page}" if page else "Page not supplied"
         if field := signal.get("affected_field"):
             location += f" · {title_case(field)}"
-        finding(location, signal.get("signal"), body=quote(signal.get("supporting_evidence")))
+        evidence = integrity_text(signal.get("supporting_evidence"))
+        finding(location, integrity_text(signal.get("signal")), body=quote(evidence) if evidence else "")
         citation(case, {"page": page}, f"visual-{index}", excerpt=False)
     extracted = next((field for field in maps(output(stages, "extraction").get("fields"))
                       if field.get("name") == "registration_number"), {})
     source = extracted.get("value")
     submitted = case.intake.profile["registration_number"]
     if source and compare("registration_number", source, submitted) == "Material mismatch":
-        finding("Registration needs review", badge=chip("Reviewer comparison", "amber"))
+        finding("Registration number mismatch", badge=chip("Evidence comparison", "amber"))
         pairs((("Merchant declared", submitted), ("CedarLens transcription", source)))
         citation(case, extracted.get("evidence"), "guard-registration", excerpt=False)
     pages = ", ".join(str(page) for page in case.intake.document.selected)
@@ -196,7 +205,8 @@ def match(case, out, stage):
         pairs((("Python comparison", compare(name, field.get("observed"), field.get("submitted"))),
                ("Hybrid comparison", "Semantic AI match")))
     elif not maps(stage.get("exchanges")):
-        finding("Local comparison", "This execution used the deterministic route.", badge=chip("Zero API requests"))
+        finding("Local comparison", "The submitted fields were checked against the document using local rules.",
+                badge=chip("Zero API requests"))
     rows = []
     for row in fields:
         name = row.get("name")
@@ -232,7 +242,7 @@ def resolve(case, out, stages):
     config = document_config(case)
     replay = as_mapping((case.run or {}).get("replay_policy"))
     disposition = out.get("disposition")
-    finding("Historical decision" if replay else "Verification decision", out.get("rationale"),
+    finding("Historical decision" if replay else "Verification decision", decision_text(out.get("rationale")),
             badge=chip(OUTCOMES.get(disposition, title_case(disposition)), "green" if disposition == "verified" else "amber"))
     if replay:
         replay_finding(replay)
@@ -254,7 +264,7 @@ def replay_finding(policy):
     outcome = policy["outcome"]
     version = policy.get("policy_version")
     title = f"Current policy outcome · {version}" if version else "Current policy outcome"
-    finding(title, policy["reason"],
+    finding(title, decision_text(policy["reason"]),
             badge=chip(OUTCOMES[outcome], "green" if outcome == "verified" else "amber"))
 
 
@@ -300,7 +310,7 @@ def locate(out, stage):
     receipt = as_mapping(stage.get("tool_result"))
     exchanges = maps(stage.get("exchanges"))
     calls = web_calls(exchanges)
-    finding("Lookup decision", out.get("rationale"), badge=chip(title_case(out.get("status")),
+    finding("Address lookup result", out.get("rationale"), badge=chip(title_case(out.get("status")),
             "green" if out.get("status") == "found" else "amber"))
     st.caption("Hosted web search" if calls else receipt.get("source") or "No hosted search receipt")
     pairs((("Identity used", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
@@ -412,7 +422,8 @@ def trace(case):
     if run.get("mode") == RECORDED:
         st.caption("The archive ID identifies the receipt and case. The source records a workflow hash and report timestamp.")
         if policy := as_mapping(run.get("replay_policy")):
-            finding(f'Historical decision · {run["policy_version"]}', run["reason"], badge=chip(OUTCOMES[run["actual"]]))
+            finding(f'Historical decision · {run["policy_version"]}', decision_text(run["reason"]),
+                    badge=chip(OUTCOMES[run["actual"]]))
             replay_finding(policy)
     elif budget := run.get("budget"):
         st.caption(f'Approved request reservation limit · US${budget["limit_usd"]:.2f} · '

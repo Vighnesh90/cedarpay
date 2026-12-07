@@ -10,6 +10,7 @@ from kyb.demo.review import (approval_issues, confirmed_field, document_config, 
 from kyb.demo.state import AFTER, BEFORE, FIELDS, POLICY, REVIEWER, duration, local_time, now
 from kyb.demo.ui import (activity, business_fields, chip, e, file_info, finding, heading, label_for, notice, pairs,
                          section, source_view, state, status_html, table, title_case)
+from kyb.display_text import decision_text
 
 QUEUE_FILTERS = {
     "All cases": None,
@@ -294,13 +295,13 @@ def exception_summary(case):
     stages = stages_for(case)
     result = case.run
     completed = sum(stage_status(case, key, stages)[0] == "Completed" for key in stages)
-    detail = result["reason"]
+    detail = decision_text(result["reason"])
     if case.outcome != result["actual"]:
         detail = f'{OUTCOMES[result["actual"]]} in the original execution. {detail}'
         if recheck := as_mapping(result.get("replay_policy")):
-            detail += f' Current policy outcome · {OUTCOMES[recheck["outcome"]]}. {recheck["reason"]}'
+            detail += f' Current policy outcome · {OUTCOMES[recheck["outcome"]]}. {decision_text(recheck["reason"])}'
     elif result.get("replay_policy") and case.active:
-        detail = f"{detail} The current sandbox policy confirmed the recorded approval."
+        detail = f"{detail} The current verification policy confirms the recorded approval."
     next_step = "Review the policy exception"
     if case.active:
         next_step = "Verification decision recorded"
@@ -411,7 +412,7 @@ def case_workbench(demo, case, show_queue, show_hosted):
             st.caption(case.record["audit"])
         correction_actions(case)
         with st.expander("Case activity"):
-            activity([(row["action"], f'{row["actor"]} · {local_time(row["time"])}')
+            activity([(decision_text(row["action"]), f'{row["actor"]} · {local_time(row["time"])}')
                       for row in reversed(case.record["history"])])
         prior = demo.cases[(case.scenario_id, case.workflow)][:-1]
         if prior:

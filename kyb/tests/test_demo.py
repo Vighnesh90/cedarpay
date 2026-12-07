@@ -8,6 +8,7 @@ from kyb.demo.execution import (LiveJob, apply_recording, poll_live, public_refe
                                 start_live, validate_recorded_stage, web_calls)
 from kyb.demo.review import approval_issues, lookup_registry, save_review
 from kyb.demo.state import AFTER, BEFORE, LIVE, PROFILES, DemoSession, fixture_intake
+from kyb.display_text import decision_text, integrity_text
 from kyb.tests.test_kyb import address_stages
 
 
@@ -20,6 +21,29 @@ def enter_source_check(case, *, kind, issuer, language="English"):
 
 
 class DemoReplay(unittest.TestCase):
+    def test_recorded_assessments_use_professional_display_text(self):
+        intake = fixture_intake("CP-V202")
+        run = recorded_run("CP-V202", intake)
+        decision = run["stages"]["decision"]["output"]["rationale"]
+        visual = run["stages"]["cedar_guard"]["output"]["visual_tampering"]
+        self.assertIn("fictional US policy", decision)
+        self.assertEqual(decision_text(decision),
+                         "All required document, evidence and matching checks passed under the applicable verification policy.")
+        self.assertIn("synthetic-sample label", visual["rationale"])
+        self.assertIn("no visible overlays", integrity_text(visual["rationale"]))
+        self.assertNotIn("synthetic-sample label", integrity_text(visual["rationale"]))
+        self.assertEqual(visual["risk_level"], "LOW")
+
+    def test_integrity_display_preserves_findings_around_label_commentary(self):
+        rationale = (
+            "The registration field shows an overlay. The synthetic-example label is not evidence of tampering. "
+            "The underlying value is unreadable."
+        )
+        self.assertEqual(integrity_text(rationale),
+                         "The registration field shows an overlay. The underlying value is unreadable.")
+        self.assertEqual(integrity_text("The label covers the registration value."),
+                         "The label covers the registration value.")
+
     def test_scenario_uses_same_document_and_receipt_keeps_observed_outcome(self):
         demo = DemoSession()
         before = demo.submit("CP-K102", BEFORE)

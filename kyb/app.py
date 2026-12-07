@@ -15,6 +15,7 @@ from kyb.cedarmatch import HYBRID_CONTRACT
 from kyb.core import (DECISION_ENGINE, OUTCOMES, ROOT, apply_result, ingest, integrity_replacement_required, mask, new_case, read_json,
                       record_event, review_case, reverse_corrections, valid_evidence)
 from kyb.demo_replay import recorded_result, validation_replay_cases
+from kyb.display_text import decision_text, integrity_text
 from kyb.evaluate import RUNS, current_golden, route_invocations, run, save, workflow_counts, workflow_fingerprint
 from kyb.eval_shared import RETRY_POLICY, percentile
 from kyb.impact import impact
@@ -168,7 +169,7 @@ def merchant_status(case, mode):
     elif outcome in {"resubmit", "more_evidence"}:
         message = (result["reason"] if result and outcome == result["outcome"]
                    else "Risk Operations requested a replacement document.")
-        st.warning(message)
+        st.warning(decision_text(message))
     elif outcome == "rejected":
         st.error("This verification could not be completed under the current policy. Contact Risk Operations for next steps.")
     else:
@@ -237,7 +238,7 @@ def submit_evidence(profile, case, rid, mode, pages, *, replay):
         return
     st.write("Use a current document that shows your legal business name, registration number, "
              "registered address, and expiry date.")
-    st.caption("Fictional documents only. PDF, PNG or JPEG, up to 12 MB.")
+    st.caption("PDF, PNG or JPEG, up to 12 MB.")
     uploaded = st.file_uploader("Document", type=["pdf", "png", "jpg", "jpeg"], key=f"upload-{rid}-{mode}")
     other_mode = WORKFLOW_MODES[0] if mode == WORKFLOW_MODES[1] else WORKFLOW_MODES[1]
     other_case = st.session_state.cases.get((rid, other_mode))
@@ -348,6 +349,7 @@ def merchant():
     pages = st.session_state.setdefault("onboarding_pages", {})
     was_dashboard = pages.get(st.session_state.get("merchant_account")) == DASHBOARD_HOME
     with st.expander("Demo settings", expanded=not was_dashboard):
+        st.caption("Use sample evidence in this workspace. Included documents are synthetic and payment activity is simulated.")
         toggle, selection = st.columns([1, 1.25])
         preferred = st.session_state.get("merchant_workflow", "After AI")
         mode = toggle.radio("Verification workflow", WORKFLOW_MODES, horizontal=True,
@@ -448,12 +450,15 @@ def stage_display(name, item):
     elif name == "cedar_guard":
         assessment = out.visual_tampering
         st.markdown(f'**Visual assessment** · {assessment.risk_level.replace("_", " ").title()}')
-        st.text(redact(assessment.rationale))
+        if rationale := integrity_text(assessment.rationale):
+            st.text(redact(rationale))
         for finding in assessment.signals:
             field = f" · {finding.affected_field}" if finding.affected_field else ""
             st.caption(redact(f"Page {finding.page_number}{field}"))
-            st.text(redact(finding.signal))
-            st.text(redact(finding.supporting_evidence))
+            if signal := integrity_text(finding.signal):
+                st.text(redact(signal))
+            if evidence := integrity_text(finding.supporting_evidence):
+                st.text(redact(evidence))
     elif name in {"fraud_quality", "quality", "integrity"}:
         quality = out.quality if name == "fraud_quality" else out if name == "quality" else None
         integrity = out.integrity if name == "fraud_quality" else out if name == "integrity" else None
@@ -505,7 +510,7 @@ def stage_display(name, item):
                           for row in evidence], hide_index=True)
     elif name == "decision":
         st.text(f"Verification outcome · {outcome_label(out.disposition)}")
-        st.text(redact(out.rationale))
+        st.text(redact(decision_text(out.rationale)))
         if fraud_check := item.tool_result.get("fraud_check"):
             st.caption(f'Document integrity policy action · {fraud_check.replace("_", " ").title()}')
     elif name in {"validation", "matching"}:
@@ -579,7 +584,7 @@ def investigation_timeline(result, *, count=None):
     ordered = [*visual, *STAGES[2:]]
     st.caption(f"End-to-end time {seconds(result['latency_ms'])} s · Estimated provider cost {money(result['estimated_cost'])}")
     if not stages:
-        st.write(result["reason"])
+        st.write(decision_text(result["reason"]))
         return
     for name in ordered[:count]:
         item = stages.get(name)
@@ -604,7 +609,7 @@ def record_manual_submission(case, review, outcome):
 def show_current_policy(result):
     if policy := result.get("replay_policy"):
         st.write(f'Current policy outcome · {policy["policy_version"]} · {outcome_label(policy["outcome"])}')
-        st.caption(policy["reason"])
+        st.caption(decision_text(policy["reason"]))
 
 
 def workbench():
@@ -640,7 +645,7 @@ def workbench():
         if result:
             if result["outcome"] != case["outcome"]:
                 st.caption(f'Original automated disposition · {outcome_label(result["outcome"])}')
-            st.write(result["reason"])
+            st.write(decision_text(result["reason"]))
             st.caption(f'{result["latency_ms"] / 1000:.1f} s end to end · {money(result["estimated_cost"])}')
             if case.get("replay"):
                 st.info(f"Recorded replay · {result['replay_source']}. This case is read-only.")
@@ -675,7 +680,8 @@ def workbench():
                     record_event(case, "Risk Operations", "Returned to review after record restoration.")
                     st.rerun()
         st.subheader("Action history")
-        st.dataframe(case["history"], hide_index=True, width="stretch")
+        st.dataframe([{**row, "action": decision_text(row["action"])} for row in case["history"]],
+                     hide_index=True, width="stretch")
     with right:
         st.subheader("Source document")
         st.text(doc.name)
@@ -1446,7 +1452,7 @@ def main():
                         label_visibility="collapsed", key="workspace")
         st.divider()
         st.caption(f'US POLICY · {POLICY["version"]}')
-        st.caption("Fictional demo workspace")
+        st.caption("Sandbox workspace")
     if view == "Merchant onboarding":
         merchant()
     elif view == "Risk Operations":

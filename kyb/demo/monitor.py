@@ -6,6 +6,7 @@ from kyb.demo.evidence import output, skip_reason, stage_status
 from kyb.demo.execution import STAGE_TITLES, stages_for
 from kyb.demo.state import duration
 from kyb.demo.ui import STATUSES, chip, e, title_case
+from kyb.display_text import decision_text
 
 MONITORED_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 TERMINAL = {"Completed", "Skipped", "Failed", "Unavailable", "Partial result", "Not reached"}
@@ -41,7 +42,7 @@ def stage_outcome(case, stage, stages, state):
     if stage == "validation":
         result_code = (result.get("tool_result") or {}).get("outcome")
         return f"Field comparison · {title_case(result_code)}" if result_code else "Field comparison returned."
-    return finding.get("rationale") or "Verification decision recorded."
+    return decision_text(finding.get("rationale")) or "Verification decision recorded."
 
 
 def execution_monitor(case):
