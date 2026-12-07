@@ -97,10 +97,11 @@ def latest_report(directory=PHASE1_RUNS):
     return unmeasured
 
 
-def comparison_table(rows, accuracy_help=None, *, route=None):
+def comparison_table(rows, accuracy_help=None, *, route=None, overall_help=None):
     row_height = 30
+    tooltips = {"Accuracy score": accuracy_help, "Overall score": overall_help}
     columns = {
-        label: st.column_config.NumberColumn(format="%.2f", help=accuracy_help if label == "Accuracy score" else None)
+        label: st.column_config.NumberColumn(format="%.2f", help=tooltips.get(label))
         for label in COMPARISON_COLUMNS[2:-1]
     }
     columns["Rank"] = st.column_config.NumberColumn(format="%d")
@@ -384,8 +385,12 @@ def phase1_results(report, historical=None, *, route=None):
     with selected_model_section("CedarLens — Document understanding", configurations, route):
         phase1_comparison(configurations, route=route)
         if configurations:
-            st.write("GPT-6.2 Sol Medium led the model comparison at 85.56/100. The combined ranking uses "
-                     "runs with different worker counts, so latency comparisons are directional.")
+            leader = configurations[0]
+            if leader["rank"] is not None:
+                st.write(f'{leader["model"]} · {leader["reasoning"]} led the model comparison at '
+                         f'{leader["scores"]["overall"]:.2f}/100.')
+            if report.get("ranking_detail"):
+                st.caption(report["ranking_detail"])
         lens_scoring_methodology(report)
         with st.expander("Underlying Measurements"):
             if configurations:
@@ -420,9 +425,10 @@ def lens_dataset(report, holdout):
         st.caption("The evaluation dataset is unavailable.")
         return
     st.markdown("**Evaluation dataset**")
-    st.write("We evaluated CedarLens using 26 business documents: 20 sourced from public government records and "
-             "six fictional documents created to test challenging verification scenarios. Of these, 23 were used "
-             "for model comparison and three were reserved for testing on previously unseen documents.")
+    genuine = sum(case.get("source_type") == "genuine" for case in cases)
+    reserved = sum(case.get("split") == "holdout" for case in cases)
+    st.write(f'{len(cases)} documents · {genuine} public records and {len(cases) - genuine} synthetic specimens. '
+             f'{len(cases) - reserved} were used for model comparison and {reserved} were reserved.')
     counts = Counter((case.get("dataset_name"), case.get("split")) for case in cases)
     rows = [{"Source": title, "Model comparison": counts[source, "development"],
              "Reserved": counts[source, "holdout"]} for source, title in sources.items()]
@@ -433,16 +439,14 @@ def lens_dataset(report, holdout):
     st.write("Expected field values were recorded from the source documents before model testing. Additional test "
              "documents covered missing information, altered registration numbers, obscured text and unsupported document types.")
     st.markdown("**Translation evaluation**")
-    st.write("The original evaluation tested nine non-English document headings across the comparison and holdout sets. "
-             "Three French reference translations came from official English versions published by the Canadian government. "
-             "Six Spanish reference translations were prepared before model testing and await independent bilingual review.")
-    st.caption("An expanded panel of translation passages was prepared and checked against the source pages. "
-               "The displayed ranking uses the original heading evaluation.")
+    if references := translation_reference_help(report):
+        st.markdown(references)
+    st.caption("The displayed ranking uses document heading translation. The expanded passage panel is separate.")
     st.markdown("**Holdout results**")
     if holdout.get("rows"):
         checks = ", ".join(f'{counts["correct"]}/{counts["checks"]} {metric} checks'
                            for metric, counts in holdout["accuracy"].items())
-        st.write(f'{holdout["model"]} ({holdout["reasoning"]}) returned answers for all three reserved documents '
+        st.write(f'{holdout["model"]} ({holdout["reasoning"]}) returned {sum(row.get("output") is not None for row in holdout["rows"])}/{len(holdout["rows"])} usable answers '
                  f'and passed {checks}. These results are separate from the model comparison ranking.')
     else:
         st.write("No test results were recorded for the reserved documents.")

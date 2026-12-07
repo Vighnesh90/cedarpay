@@ -805,15 +805,15 @@ class StreamlitFlow(unittest.TestCase):
                                      & (lens_measurements["Reasoning effort"] == "max")].iloc[0]
         self.assertGreater(lens_max["Service failures"], 0)
         guard_measurements = next(table.value for table in guard.dataframe if "Manipulations missed (LOW)" in table.value)
-        self.assertEqual(guard_measurements.iloc[0]["Manipulations detected"], "22/50 (44%)")
-        self.assertEqual(guard_measurements.iloc[0]["Unmanipulated receipts cleared"], "45/50 (90%)")
+        self.assertEqual(guard_measurements.iloc[0]["Manipulations detected"], "30/50 (60%)")
+        self.assertEqual(guard_measurements.iloc[0]["Unmanipulated receipts cleared"], "37/50 (74%)")
         self.assertEqual(guard_measurements.iloc[0]["Inconclusive or unavailable"], "0/100")
         self.assertTrue(any("5/10 (50%)" in table.value.to_string() for table in guard.table))
         expected_sections = [
             "Scoring Methodology and Rationale", "Underlying Measurements", "Dataset, Holdout and Limitations",
             "Agent Details", "Request and Response Traces",
         ]
-        for card, score, route in zip(cards[:4], ("85.56", "73.23", "97.22", "78.00"),
+        for card, score, route in zip(cards[:4], ("85.56", "65.21", "97.22", "78.00"),
                                      ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (Medium)",
                                       "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
             self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
@@ -828,13 +828,14 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual(measurements.iloc[0]["Address discovery"], "16/20 (80%)")
         self.assertEqual(measurements.iloc[0]["High-quality evidence"], "13/20 (65%)")
         self.assertTrue(any("118/597" in item.value and "4/237" in item.value for item in locate.markdown))
-        self.assertTrue(any("6/7 final outcomes" in item.value and "4/7 cases" in item.value
+        self.assertTrue(any("6/7 final outcomes" in item.value and "4/7 automated" in item.value
                             for item in workflow.markdown))
         self.assertTrue(any("no complete live end-to-end evaluation" in item.value for item in workflow.markdown))
         previous = next(box for box in workflow.children.values() if box.type == "expander"
                         and box.label == "Previous workflow evaluations")
         self.assertFalse(previous.proto.expanded)
-        self.assertTrue(any("17.767 seconds" in item.value for item in previous.markdown))
+        self.assertFalse(any("Columbia Sportswear address lookup" in item.value for item in previous.markdown))
+        self.assertTrue(any("20/20 deterministic decision checks passed" in item.value for item in decision_card.markdown))
         self.assertTrue(any("8/19 recorded executions" in item.value for item in decision_card.markdown))
         self.assertTrue(any("61.1%" in item.value and "100.0%" in item.value for item in match.markdown))
         guard_removal = next(box for box in guard.children.values() if box.type == "expander" and box.label == "Additional Experiments")

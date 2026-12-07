@@ -1,10 +1,16 @@
 """CedarGuard comparison, benchmark coverage, and recorded request evidence."""
 
+import hashlib
+import json
+import os
 from html import escape
+from pathlib import Path
 
 import streamlit as st
+from PIL import Image, ImageDraw
 
 from kyb.core import ROOT
+from kyb.guard_scoring import CLASS_WEIGHTS, OVERALL_WEIGHTS, SCORING_VERSION, score_guard_configurations
 from kyb.phase1_results import (benchmark_route_and_cost, compare_row, comparison_table, historical_comparison,
                                 recorded_outcome, recorded_traces, selected_model_section, sort_configurations)
 from kyb.scoring_methodology import render_scoring_methodology
@@ -20,7 +26,8 @@ def receipt_rate(correct, total):
 def guard_tradeoff(configurations, route):
     top = configurations[0]
     selected = next((config for config in configurations if (config["model"], config["reasoning"]) == route), None)
-    if selected is None or selected is top:
+    selected = next(iter(configurations[1:]), None) if selected is top else selected
+    if selected is None:
         return
     groups = []
     for group, metric in (("manipulated", "Manipulation detected"), ("unmanipulated", "Unmanipulated cleared")):
@@ -88,17 +95,14 @@ def guard_measurements(configurations):
 
 def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), retrospective=None):
     report = report or {}
-    configurations = sort_configurations(report.get("configurations", []))
+    configurations = sort_configurations(score_guard_configurations(report.get("configurations", [])))
     with selected_model_section("CedarGuard — Visual tampering detection", configurations, route):
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
-                         "Equal average of manipulation detection and correct classification of unmanipulated receipts.",
-                         route=route)
+                         "Accuracy combines manipulation detection (80%) and unmanipulated clearance (20%).",
+                         route=route, overall_help="90% weighted accuracy, 5% normalized latency, 5% normalized cost.")
         if configurations:
-            st.write("GPT-6.1 Terra with no reasoning provides a favorable balance of accuracy, speed and cost. "
-                     "It correctly classified 45/50 unmanipulated receipts (90%) but detected only 22/50 "
-                     "manipulated receipts (44%), so its assessment should supplement existing fraud controls. "
-                     "Terra leads the configured GPT-6.2 Sol Medium by 0.03 points. Earlier testing on reserved receipts is summarized below.")
+            guard_recommendation(configurations, route)
         guard_scoring_methodology(report)
         with st.expander("Underlying Measurements"):
             if configurations:
@@ -115,6 +119,7 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
             with st.expander("Additional Experiments"):
                 if retrospective:
                     text_removal_results(retrospective)
+                    text_removal_preview(report)
                 if historical:
                     with st.expander("Earlier fraud and quality comparison"):
                         historical_comparison("fraud_quality", historical)
@@ -139,14 +144,20 @@ def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), r
 
 def guard_dataset(report, earlier_holdouts):
     st.markdown("**Evaluation dataset**")
-    st.write("The model comparison used 100 publicly sourced receipt images from the Find it again! (ICDAR 2023) "
-             "benchmark, with 50 manipulated and 50 unmanipulated receipts. Volunteers created edits using "
-             "text removal, copy-paste within or across receipts, freehand pixel changes, font imitation and other techniques.")
+    dataset = report.get("dataset") or {}
+    development = dataset.get("prevalence", {}).get("development", {})
+    if development:
+        st.write(f'{sum(development.values())} receipts in development · '
+                 f'{development["manipulated"]} manipulated and {development["unmanipulated"]} unmanipulated.')
+    st.write("The Find it again! benchmark includes text removal, copy-paste, freehand pixel changes and font imitation.")
     if source := report.get("dataset", {}).get("source_url"):
         st.markdown(f"[Benchmark and annotation guide]({source})")
     st.markdown("**Holdout results**")
-    st.write("Twenty receipts were reserved, with ten in each class. The table shows the configurations tested "
-             "live on those same receipts. Terra and Sol were tested during earlier sweeps. The combined ranking has no new holdout run.")
+    reserved = dataset.get("prevalence", {}).get("holdout", {})
+    if reserved:
+        st.write(f'{sum(reserved.values())} historical reserved receipts · '
+                 f'{reserved["manipulated"]} manipulated and {reserved["unmanipulated"]} unmanipulated.')
+    st.caption("These archived sweeps were consulted during model assessment. A fresh business-document panel is pending independent review.")
     runs = [*earlier_holdouts, report.get("holdout") or {}]
     rows = []
     for index, run in enumerate(runs):
@@ -170,15 +181,15 @@ def guard_dataset(report, earlier_holdouts):
 
 def text_removal_results(retrospective):
     st.markdown("**Detecting removed document text**")
-    st.write("The original benchmark counted a HIGH verdict as a detection even when the model flagged a different edit. "
-             "This analysis tested whether saved responses could identify where printed text was erased or masked, using "
-             "all 13 annotated removals and all 50 unmanipulated receipts as controls for false alarms.")
-    st.write("The broad score uses the full 100-receipt benchmark. The subset verdict score uses the saved HIGH/LOW "
-             "decisions on 63 receipts. The evidence score uses correctly localized removals and removal-specific clearances, "
-             "with the same latency and cost weights.")
-    st.write("Sol High led the narrower evidence ranking at 68.98/100. It flagged 11/13 removal receipts as HIGH "
-             "but correctly located only 5/13 removals. That result did not change the broad benchmark recommendation or the application route.")
     rows = sorted(retrospective["configurations"], key=lambda item: item["evidence"]["rank"])
+    lead = rows[0] if rows else None
+    if lead:
+        evidence = lead["evidence"]
+        st.write(f'{lead["model"]} · {lead["reasoning"]} led this historical subset at '
+                 f'{evidence["scores"]["overall"]:.2f}/100, locating {evidence["true_positives"]}/'
+                 f'{evidence["positive_cases"]} publisher-annotated removals.')
+    st.caption("This archived analysis distinguishes a HIGH verdict from locating the removed text. "
+               "It uses the original scoring weights.")
     st.dataframe([{
         "Model": item["model"], "Reasoning effort": item["reasoning"],
         "Broad score": item["broad"]["overall_score"],
@@ -188,6 +199,38 @@ def text_removal_results(retrospective):
     } for item in rows], hide_index=True, width="stretch")
     st.caption("One analyst compared saved findings with publisher-annotated regions. "
                "This analysis used zero new model calls and measures a narrower task than the full benchmark.")
+
+
+def text_removal_preview(report):
+    path = ROOT / "data/evaluations/cedarguard-text-removal/evidence-review.json"
+    if not path.is_file():
+        return
+    reviews = json.loads(path.read_text())["positive_review"]
+    sources = {case["id"]: case for case in report.get("dataset", {}).get("cases", [])}
+    folder = Path(os.getenv("CEDARPAY_GUARD_SNAPSHOT_DIR", ROOT / "data/phase2/snapshots"))
+    with st.expander("Publisher-annotated document example"):
+        available = {row["case_id"]: row for row in reviews if row["case_id"] in sources
+                     and (folder / Path(sources[row["case_id"]]["path"]).name).is_file()}
+        if not available:
+            st.caption("Load the locally retained publisher snapshots to inspect annotated images.")
+            return
+        selected = st.selectbox("Archived removal case", available, key="guard-removal-image")
+        row = available[selected]
+        source = folder / Path(sources[selected]["path"]).name
+        if hashlib.sha256(source.read_bytes()).hexdigest() != row["source_sha256"]:
+            st.warning("The local image does not match the reviewed publisher snapshot.")
+            return
+        with Image.open(source) as original:
+            image = original.convert("RGB")
+        if tuple(row["image_size_px"]) != image.size:
+            st.warning("The annotation coordinates do not match this image.")
+            return
+        draw = ImageDraw.Draw(image)
+        for region in row["regions"]:
+            if region["is_text_removal"]:
+                x, y, width, height = region["bbox_xywh"]
+                draw.rectangle((x, y, x + width, y + height), outline="#d9224e", width=4)
+        st.image(image, caption=f"{selected} · outlines show publisher-annotated removal regions", width=450)
 
 
 def guard_evidence(report, configurations):
@@ -213,17 +256,35 @@ def guard_evidence(report, configurations):
             st.json(candidate.get("accuracy", {}), expanded=False)
 
 
-def guard_scoring_methodology(report):
-    accuracy = """
-| Metric | Weight | How it is measured |
-| --- | ---: | --- |
-| Manipulated detection | ½ | Correct high-risk assessments divided by all manipulated documents. |
-| Unmanipulated detection | ½ | Correct low-risk assessments divided by all unmanipulated documents. |
+def guard_recommendation(configurations, route):
+    leader = configurations[0]
+    if leader["rank"] is None:
+        return
+    current = next((config for config in configurations if (config["model"], config["reasoning"]) == route), None)
+    scores = leader["scores"]
+    st.write(f'{leader["model"]} · {leader["reasoning"]} leads at **{scores["overall"]:.2f}/100** under the revised weights.')
+    if current and current is not leader and current["scores"]["overall"] is not None:
+        gap = scores["overall"] - current["scores"]["overall"]
+        st.write(f'The configured {current["model"]} · {current["reasoning"]} scores '
+                 f'{current["scores"]["overall"]:.2f}/100, a gap of {gap:.2f} points on this receipt panel. '
+                 "Keep the configured route pending paired validation on independent business documents.")
 
-Missing manipulated documents creates fraud risk, while incorrectly flagging legitimate documents creates unnecessary merchant friction. Both outcomes matter when selecting a model.
+
+def guard_scoring_methodology(report):
+    manipulated, clean = (CLASS_WEIGHTS[key] for key in ("manipulated", "unmanipulated"))
+    accuracy = f"""
+| Component | Weight within accuracy | How it is measured |
+| --- | ---: | --- |
+| Manipulation detection | {manipulated:.0%} | HIGH ÷ all manipulated documents. |
+| Non-manipulation detection | {clean:.0%} | LOW ÷ all unmanipulated documents. |
+
+**Accuracy = {manipulated:.2f} × manipulation detection rate + {clean:.2f} × non-manipulation detection rate** on a 100-point scale.
+
+A missed manipulation exposes the business to fraud. False flags add friction and review effort for legitimate merchants.
 """
     concurrency = " Historical pooled results remain provisional." if report.get("retest") else ""
-    render_scoring_methodology(accuracy, concurrency=concurrency)
+    render_scoring_methodology(accuracy, concurrency=concurrency, weights=OVERALL_WEIGHTS,
+                               model_scope=f"{SCORING_VERSION} · Regraded from archived measurements.")
 
 
 def guard_selected_rows(configurations, purpose):

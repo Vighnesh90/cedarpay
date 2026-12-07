@@ -3,10 +3,11 @@
 import streamlit as st
 
 
-def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
+def render_scoring_methodology(accuracy, *, concurrency="", model_scope="", weights=(.8, .1, .1)):
+    accuracy_weight, latency_weight, cost_weight = weights
     with st.expander("Scoring Methodology and Rationale"):
         st.markdown(
-            "**Accuracy 80% · Latency 10% · Cost 10%**\n\n"
+            f"**Accuracy {accuracy_weight:.0%} · Latency {latency_weight:.0%} · Cost {cost_weight:.0%}**\n\n"
             "Accuracy carries the most weight because errors can affect verification decisions. "
             "Latency reflects merchant wait time, and cost reflects how much the workflow costs to run at scale.\n\n"
             "**Accuracy**\n\n" + accuracy
@@ -18,7 +19,8 @@ def render_scoring_methodology(accuracy, *, concurrency="", model_scope=""):
             "Cost uses estimated API charges per attempted case, including retries and excluding evaluation-only calls.\n\n"
             "For each latency and cost measure, the best value earns 100 and the worst earns 0. "
             "Identical values earn full credit. Service failures remain in applicable accuracy denominators.\n\n"
-            "**Overall score = 0.8 × Accuracy + 0.1 × Latency + 0.1 × Cost**\n\n"
+            f"**Overall score = {accuracy_weight:g} × Accuracy + {latency_weight:g} × Latency + "
+            f"{cost_weight:g} × Cost**\n\n"
             "Scores are out of 100. The ranking uses overall score, while the selection also considers material accuracy "
             "and reliability concerns."
         )
