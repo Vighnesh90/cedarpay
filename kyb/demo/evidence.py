@@ -1,0 +1,540 @@
+"""Evidence-linked agent findings, recorded hosted search and execution traces."""
+
+import json
+from urllib.parse import urlsplit
+
+import streamlit as st
+
+from kyb.cedarlocate import canonical_url
+from kyb.core import compare, contains_phrase
+from kyb.demo.execution import (MERCHANT_STAGES, STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
+                                public_reference_run, stages_for, web_calls)
+from kyb.demo.review import document_config
+from kyb.demo.state import RECORDED, duration, local_time
+from kyb.demo.ui import (chip, e, finding, heading, label_for, money, pairs, quote, receipt_path, section, set_page,
+                         table, title_case)
+
+SUBTITLES = {
+    "extraction": "Document classification, transcription and translation",
+    "cedar_guard": "Supplementary assessment of the visible document",
+    "identification": "Document eligibility and source corroboration",
+    "address_verification": "Independent research for a missing business address",
+    "validation": "Deterministic checks with a semantic route for grounded ambiguity",
+    "decision": "Final disposition enforced by local policy",
+}
+CHECK_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
+
+
+def maps(value):
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, (list, tuple)) else []
+
+
+def output(stages, key):
+    return as_mapping(as_mapping(stages.get(key)).get("output"))
+
+
+def skip_reason(case, key, stages):
+    skipped = next((event.get("data") for event in reversed(case.events)
+                    if event["stage"] == key and event["state"] == "skipped"), None)
+    if skipped:
+        return skipped
+    if case.job:
+        return "Waiting for required checks."
+    if not case.run:
+        return "No applicable recording is available for this submission."
+    guard = as_mapping(output(stages, "cedar_guard").get("visual_tampering"))
+    if key == "address_verification":
+        if guard.get("risk_level") != "LOW":
+            return "The visual assessment did not clear the requirement for independent research."
+        if output(stages, "identification").get("verdict") != "acceptable":
+            return "Document eligibility was unresolved, so policy did not authorize a search."
+        address = next((entry for entry in maps(output(stages, "extraction").get("fields"))
+                        if entry.get("name") == "address"), {})
+        if address.get("value") and address.get("certainty") == "readable":
+            return "The document already provided address evidence."
+        return "The policy conditions for independent address corroboration were not met."
+    if key == "validation":
+        return "Field reconciliation was skipped because document or visual evidence required review first."
+    return "This stage did not return a finding."
+
+
+def stage_status(case, key, stages):
+    if key in stages:
+        item = as_mapping(stages[key])
+        if item.get("output") and item.get("error"):
+            return ("Partial result", "amber")
+        if not item.get("output"):
+            return ("Failed" if item.get("error") else "Unavailable", "red")
+        return ("Completed", "green")
+    events = [event for event in case.events if event["stage"] == key]
+    if case.job:
+        if events and events[-1]["state"] == "skipped":
+            return ("Skipped", "dark")
+        if events and events[-1]["state"] in {"started", "returned"}:
+            return ("Running", "blue")
+        if events and events[-1]["state"] == "completed":
+            return ("Completed", "green")
+        return ("Waiting", "dark")
+    return ("Skipped", "dark")
+
+
+def merchant_stage_status(key, case, stages):
+    stage, color = stage_status(case, key, stages)
+    if stage in {"Failed", "Unavailable", "Partial result"}:
+        return "Needs review", "amber"
+    if stage == "Completed":
+        return "Completed", "green"
+    if stage == "Skipped":
+        return "Not run", "dark"
+    return stage, color
+
+
+def timeline(case, *, merchant=False):
+    stages = stages_for(case)
+    if not (case.run or case.job):
+        return
+    names = MERCHANT_STAGES if merchant else STAGE_TITLES
+    if merchant:
+        draft = [(names[key], chip(*merchant_stage_status(key, case, stages)))
+                 for key in STAGE_ORDER if key != "address_verification" or key in stages or
+                 any(event["stage"] == key for event in case.events)]
+        table(("Verification step", "Status"), draft, markup=(1,))
+        return
+    parallel = as_mapping(as_mapping(as_mapping(case.run).get("parallel_execution")).get("stages"))
+    rows = []
+    for key in STAGE_ORDER:
+        row = as_mapping(stages.get(key))
+        window = as_mapping(parallel.get(key))
+        events = [event for event in case.events if event["stage"] == key]
+        offset = "—"
+        if window.get("started_ms") is not None and window.get("finished_ms") is not None:
+            offset = f'{window["started_ms"] / 1000:.2f} → {window["finished_ms"] / 1000:.2f} s'
+        elif events:
+            returned = any(event["state"] == "returned" for event in events)
+            offset = " → ".join(f'{event["at_ms"] / 1000:.2f} s' for event in events
+                                if event["state"] != "completed" or not returned) or "—"
+        stage_latency = row.get("latency_ms")
+        rows.append((names[key], chip(*stage_status(case, key, stages)),
+                     duration(stage_latency / 1000) if isinstance(stage_latency, (int, float)) else "—", offset))
+    table(("Stage", "State", "Duration", "Time from start"), rows, markup=(1,))
+
+
+def citation(case, reference, key, *, excerpt=True):
+    ref = as_mapping(reference)
+    page = ref.get("page")
+    if not isinstance(page, int) or not 1 <= page <= case.intake.document.pages:
+        return
+    original = ref.get("snippet")
+    if excerpt and isinstance(original, str):
+        corroborated = contains_phrase(case.intake.document.source_text(page), original)
+        label = "Original excerpt" if corroborated else "Model-cited excerpt · text unconfirmed"
+        st.caption(f"{label} · page {page}")
+        st.html(quote(original))
+    st.button(f"View source page {page}", key=f"cite-{case.id}-{key}", type="tertiary",
+              on_click=set_page, args=(case.id, page))
+
+
+def lens(case, out, stages):
+    identification = output(stages, "identification")
+    fields = maps(out.get("fields"))
+    issuer = next((row.get("value") for row in fields if row.get("name") == "issuing_authority"), None)
+    language = {"en": "English", "es": "Spanish", "fr": "French"}.get(out.get("language"), out.get("language"))
+    pairs((("Classification", title_case(out.get("document_kind"))), ("Source language", language),
+           ("Issuing authority", issuer), ("Policy eligibility", title_case(identification.get("verdict")))))
+    with st.container(border=True):
+        section("Document heading")
+        left, right = st.columns(2)
+        with left:
+            st.caption("Original")
+            st.text(out.get("document_heading") or "Not returned")
+        with right:
+            st.caption("English translation")
+            st.text(out.get("document_heading_translation") or
+                    ("Source is English." if language == "English" else "No translation returned."))
+        citation(case, out.get("heading_evidence"), "heading", excerpt=False)
+    if uncertainty := out.get("translation_uncertainty"):
+        finding("Translation uncertainty", uncertainty, badge=chip("Requires review", "amber"))
+    if uncertainty := out.get("classification_uncertainty"):
+        finding("Classification uncertainty", uncertainty, badge=chip("Uncertain", "amber"))
+    if not fields:
+        st.info("No structured fields were available.")
+        return
+    table(("Extracted field", "Source value", "Reading", "Page"), [
+        (label_for(row["name"]), row.get("value"), title_case(row.get("certainty")),
+         as_mapping(row.get("evidence")).get("page"))
+        for row in fields if isinstance(row.get("name"), str)
+    ])
+    with st.expander("Original excerpts and field translations"):
+        for index, row in enumerate(fields):
+            name = row.get("name")
+            if not isinstance(name, str):
+                continue
+            st.markdown(f"**{e(label_for(name))}**")
+            if row.get("translation"):
+                st.text(f'English · {row["translation"]}')
+            elif language != "English":
+                st.caption("No English wording returned for this field.")
+            citation(case, row.get("evidence"), f"field-{index}")
+            for alt_index, reading in enumerate(maps(row.get("alternatives"))):
+                st.text(f'Alternative reading · {reading.get("value", "—")}')
+                citation(case, reading.get("evidence"), f"alt-{index}-{alt_index}")
+    with st.expander("Classification evidence"):
+        for index, ref in enumerate(maps(out.get("classification_evidence"))):
+            citation(case, ref, f"classification-{index}")
+        if not maps(out.get("classification_evidence")):
+            st.caption("No additional classification excerpts were captured.")
+
+
+def guard(case, out, stages):
+    assessment = as_mapping(out.get("visual_tampering"))
+    risk = assessment.get("risk_level")
+    label, color = {"HIGH": ("Visual concern", "amber"), "LOW": ("No flagged anomaly", "green"),
+                    "UNABLE_TO_ASSESS": ("Unable to assess", "amber")}.get(risk, ("Unknown assessment", "dark"))
+    finding("Visual assessment", assessment.get("rationale"), badge=chip(label, color))
+    for index, signal in enumerate(maps(assessment.get("signals"))):
+        page = signal.get("page_number")
+        location = f"Page {page}" if page else "Page not supplied"
+        if field := signal.get("affected_field"):
+            location += f" · {title_case(field)}"
+        finding(location, signal.get("signal"), body=quote(signal.get("supporting_evidence")))
+        citation(case, {"page": page}, f"visual-{index}", excerpt=False)
+    extracted = next((field for field in maps(output(stages, "extraction").get("fields"))
+                      if field.get("name") == "registration_number"), {})
+    source = extracted.get("value")
+    submitted = case.intake.profile["registration_number"]
+    if source and compare("registration_number", source, submitted) == "Material mismatch":
+        finding("Registration needs review", badge=chip("Reviewer comparison", "amber"))
+        pairs((("Merchant declared", submitted), ("CedarLens transcription", source)))
+        citation(case, extracted.get("evidence"), "guard-registration", excerpt=False)
+    pages = ", ".join(str(page) for page in case.intake.document.selected)
+    pairs((("Supplied pages", pages), ("Visual evidence", "Page-level references")))
+    st.caption("Visual observations supplement the policy checks. Document authenticity still requires independent evidence.")
+
+
+def match(case, out, stage):
+    receipt = as_mapping(stage.get("tool_result"))
+    metadata = {item.get("field"): item for item in maps(receipt.get("fields"))}
+    fields = maps(out.get("fields"))
+    semantic = next((row for row in metadata.values()
+                     if row.get("route") == "ambiguous" and row.get("verdict") == "match"), None)
+    if semantic:
+        name = semantic["field"]
+        field = next((row for row in fields if row.get("name") == name), {})
+        finding("Semantic comparison recovered a match", semantic.get("reason"),
+                badge=chip("Conditional API call", "blue"))
+        pairs((("Python comparison", compare(name, field.get("observed"), field.get("submitted"))),
+               ("Hybrid comparison", "Semantic AI match")))
+    elif not maps(stage.get("exchanges")):
+        finding("Local comparison", "This execution used the deterministic route.", badge=chip("Zero API requests"))
+    rows = []
+    for row in fields:
+        name = row.get("name")
+        if not isinstance(name, str):
+            continue
+        detail = as_mapping(metadata.get(name))
+        method = "Semantic AI" if detail.get("route") == "ambiguous" and maps(stage.get("exchanges")) else "Python"
+        state = row.get("state") or "Unable to verify"
+        if method == "Semantic AI" and detail.get("verdict") == "match":
+            state = "Semantic AI match"
+        color = "green" if state in {"Exact match", "Normalized match", "Semantic AI match"} else "amber"
+        rows.append((label_for(name), row.get("submitted"), row.get("observed"), chip(state, color), method))
+    table(("Field", "Merchant declared", "Source value", "Result", "Method"), rows, markup=(3,))
+    with st.expander("Comparison explanations and evidence"):
+        for index, row in enumerate(fields):
+            name = row.get("name")
+            if not isinstance(name, str):
+                continue
+            detail = metadata.get(name, {})
+            finding(label_for(name), detail.get("reason") or row.get("state"))
+            if row.get("evidence"):
+                citation(case, row["evidence"], f"compare-{index}")
+            elif name == "address" and as_mapping(stage.get("tool_result")).get("address_discovery") == "match":
+                st.caption("See the supporting source under CedarLocate.")
+    st.caption("CedarMatch keeps registration identifiers and expiry dates under deterministic rules. "
+               "The source wording remains part of the record.")
+
+
+def resolve(case, out, stages):
+    identification = output(stages, "identification")
+    visual = as_mapping(output(stages, "cedar_guard").get("visual_tampering"))
+    validation = output(stages, "validation")
+    config = document_config(case)
+    finding("Disposition", out.get("rationale"), badge=chip(title_case(out.get("disposition")),
+            "green" if out.get("disposition") == "verified" else "amber"))
+    pairs((("Requirement", config["id"]), ("Jurisdiction", case.intake.profile["country"]),
+           ("Document eligibility", title_case(identification.get("verdict"))),
+           ("Evidence corroboration", identification.get("uncertainty") or
+            ("Source confirmed" if identification.get("verdict") == "acceptable" else "Review required")),
+           ("Visual risk", title_case(visual.get("risk_level"))),
+           ("Field comparison", "Returned" if validation else "Skipped"),
+           ("Expiry comparison", next((field.get("state") for field in maps(validation.get("fields"))
+                                      if field.get("name") == "expiry_date"), "Not reached"))))
+    citation(case, identification.get("evidence"), "policy-eligibility")
+    with st.expander("Applicable policy"):
+        st.write(config["rule"])
+    st.caption("CedarResolve runs as Python policy logic. Its disposition controls simulated payments.")
+
+
+def link_title(url):
+    return urlsplit(url).hostname or "Source"
+
+
+def links(urls):
+    for url in dict.fromkeys(value for value in urls if isinstance(value, str) and canonical_url(value)):
+        st.link_button(link_title(url), url, help=url)
+
+
+def source_review(rows):
+    for row in maps(rows):
+        url = row.get("url")
+        safe_url = url if isinstance(url, str) and canonical_url(url) else None
+        display = link_title(safe_url) if safe_url else "Source link unavailable"
+        support = row.get("support")
+        tag = {"supports": ("Supports claim", "green"), "unsupported": ("Unsupported", "red"),
+               "inconclusive": ("Inconclusive", "amber")}.get(support, ("Evidence ungraded", "dark"))
+        anchor = (f'<p><a href="{e(safe_url)}" target="_blank" rel="noopener noreferrer">{e(display)} ↗</a></p>'
+                  if safe_url else "")
+        finding(row.get("claimed_address") or "No address asserted", title_case(row.get("quality")),
+                badge=chip(*tag), body=anchor + quote(row.get("evidence")))
+
+
+def search_calls(exchanges):
+    calls = web_calls(exchanges)
+    if not calls:
+        st.caption("No hosted web-search calls were captured.")
+        return
+    with st.expander(f"Hosted search activity · {len(calls)}"):
+        for index, call in enumerate(calls, start=1):
+            action = as_mapping(call.get("action"))
+            queries = action.get("queries") or [action.get("query") or action.get("url")]
+            query_text = "\n".join(query for query in queries if isinstance(query, str))
+            finding(f'{index}. {title_case(action.get("type"))}', query_text, badge=chip(title_case(call.get("status"))))
+            if call.get("id"):
+                st.caption(call["id"])
+
+
+def locate(out, stage):
+    receipt = as_mapping(stage.get("tool_result"))
+    exchanges = maps(stage.get("exchanges"))
+    calls = web_calls(exchanges)
+    finding("Lookup disposition", out.get("rationale"), badge=chip(title_case(out.get("status")),
+            "green" if out.get("status") == "found" else "amber"))
+    st.caption("Hosted web search" if calls else receipt.get("source") or "No hosted search receipt")
+    pairs((("Identity used", receipt.get("legal_name")), ("Registration", receipt.get("registration_number")),
+           ("Jurisdiction", receipt.get("country")), ("Accepted address", out.get("address"))))
+    discovery = as_mapping(receipt.get("discovery"))
+    if discovery:
+        finding("Address discovered", discovery.get("explanation"), body=quote(discovery.get("physical_address")))
+    source_review(receipt.get("evidence"))
+    search_calls(exchanges)
+    if receipt.get("retrieved_urls"):
+        with st.expander("Consulted source links"):
+            links(receipt["retrieved_urls"])
+
+
+def agent_findings(case, open_hosted_example):
+    stages = stages_for(case)
+    key = st.selectbox("Verification stage", CHECK_STAGES, format_func=STAGE_TITLES.get,
+                       key=f"demo-agent-{case.id}")
+    stage = as_mapping(stages.get(key))
+    out = as_mapping(stage.get("output"))
+    section(STAGE_TITLES[key], SUBTITLES[key])
+    if not out:
+        state, color = stage_status(case, key, stages)
+        finding(stage.get("error") or skip_reason(case, key, stages), badge=chip(state, color))
+        if key == "address_verification":
+            st.button("Open recorded hosted-search example", on_click=open_hosted_example)
+        return
+    if stage.get("error"):
+        st.warning(stage["error"])
+    if key == "extraction":
+        lens(case, out, stages)
+    elif key == "cedar_guard":
+        guard(case, out, stages)
+    elif key == "address_verification":
+        locate(out, stage)
+        st.button("Open recorded hosted-search example", on_click=open_hosted_example)
+    elif key == "validation":
+        match(case, out, stage)
+    else:
+        resolve(case, out, stages)
+    exchanges = maps(stage.get("exchanges"))
+    if exchanges:
+        with st.expander("Model and request details"):
+            trace_requests([(key, exchange) for exchange in exchanges])
+
+
+def trace_requests(requests):
+    rows = []
+    for name, exchange in requests:
+        request = as_mapping(exchange.get("request"))
+        response = as_mapping(exchange.get("response"))
+        provider_error = as_mapping(exchange.get("provider_error"))
+        tokens = as_mapping(response.get("tokens"))
+        contract = as_mapping(as_mapping(request.get("text")).get("format"))
+        legacy_contract = as_mapping(request.get("structured_output"))
+        schema = contract.get("name") or legacy_contract.get("title")
+        receipt_state = response.get("status") or provider_error.get("type") or "No response"
+        rows.append((STAGE_TITLES[name], response.get("model") or request.get("model"),
+                     as_mapping(request.get("reasoning")).get("effort"), schema, receipt_state,
+                     f'{tokens["input"]:,} / {tokens["output"]:,}' if "input" in tokens and "output" in tokens else None,
+                     duration(response["latency_ms"] / 1000) if response.get("latency_ms") is not None else None,
+                     money(response.get("estimated_cost_usd"))))
+    table(("Stage", "Model", "Reasoning", "Output schema", "Response", "In / out tokens", "API time", "Cost"), rows)
+    for index, (name, exchange) in enumerate(requests, start=1):
+        response = as_mapping(exchange.get("response"))
+        provider_error = as_mapping(exchange.get("provider_error"))
+        diagnostic = response.get("incomplete_reason") or response.get("error_code") or provider_error.get("code")
+        if diagnostic or exchange.get("retry_reason"):
+            st.caption(f"Request {index} · {STAGE_TITLES[name]} · {diagnostic or exchange['retry_reason']}")
+    with st.popover("Response IDs and token details"):
+        for index, (name, exchange) in enumerate(requests, start=1):
+            response = as_mapping(exchange.get("response"))
+            tokens = as_mapping(response.get("tokens"))
+            if response or as_mapping(exchange.get("provider_error")):
+                response_id = response.get("id") or as_mapping(exchange.get("provider_error")).get("request_id")
+                pairs(((f"Request {index} · {STAGE_TITLES[name]}", response_id),
+                       ("Cached input tokens", tokens.get("cached")), ("Reasoning tokens in output", tokens.get("reasoning"))))
+
+
+def trace(case):
+    section("Execution trace", "Responses API requests, observed timings and local policy checks")
+    if not (case.run or case.job):
+        st.info("There is no execution trace for this submission.")
+        return
+    stages = stages_for(case)
+    requests = [(name, exchange) for name, stage in stages.items() if name in STAGE_TITLES
+                for exchange in maps(as_mapping(stage).get("exchanges"))]
+    exchanges = [exchange for _, exchange in requests]
+    tools = web_calls(exchanges)
+    retries = sum(bool(request.get("retry_reason")) for request in exchanges)
+    run = as_mapping(case.run)
+    receipt_path(case)
+    pairs((("Provenance", run.get("mode") or "Live execution"),
+           ("API attempts in receipts", len(requests)), ("Hosted search calls", len(tools)),
+           ("Retry receipts", retries), ("Estimated run cost", money(run.get("estimated_cost")))))
+    timeline(case)
+    overlap = as_mapping(run.get("parallel_execution")).get("overlap_ms")
+    if isinstance(overlap, (int, float)):
+        st.caption(f"CedarLens and CedarGuard overlapped for {overlap / 1000:.2f} seconds. "
+                   "Recorded offsets are shown where the receipt captured them.")
+    if requests:
+        trace_requests(requests)
+    st.caption("Structured findings are present where a stage returned usable output. "
+               "Eligibility and CedarResolve execute locally. CedarMatch starts locally and invokes the API for eligible ambiguity.")
+    if version := run.get("workflow_sha256"):
+        st.text(f"Workflow SHA-256 · {version}")
+    if mode := run.get("address_mode"):
+        st.caption(mode)
+    if run.get("mode") == RECORDED:
+        st.caption("The archive ID identifies the receipt and case. The source records a workflow hash and report timestamp.")
+        if policy := as_mapping(run.get("replay_policy")):
+            outcome = policy["outcome"]
+            finding("Current sandbox policy recheck", policy["reason"],
+                    badge=chip(title_case(outcome), "green" if outcome == "verified" else "amber"))
+            st.caption("CedarResolve reevaluated the bound evidence locally. The archived model outputs and disposition are preserved.")
+    elif budget := run.get("budget"):
+        st.caption(f'Approved request reservation limit · US${budget["limit_usd"]:.2f} · '
+                   f'{budget["requests_dispatched"]} dispatched · {budget["requests_withheld"]} withheld.')
+    search_calls(exchanges)
+
+
+def hosted_example(back_to_case):
+    heading("Hosted search evidence", "CedarLocate · saved Responses API tool receipts", chip("Recorded evidence", "blue"))
+    st.button("Back to case", on_click=back_to_case, type="tertiary")
+    view = st.segmented_control("Search evidence source", ("Integrated validation", "Development benchmark"),
+                                default="Integrated validation") or "Integrated validation"
+    if view == "Integrated validation":
+        public_reference()
+    else:
+        development_benchmark()
+
+
+def public_reference():
+    latest = public_reference_run(followup=True)
+    versions = ["Hosted follow-up", "Original validation panel"] if latest else ["Original validation panel"]
+    selection = st.selectbox("Validation pass", versions)
+    run = latest if selection == "Hosted follow-up" else public_reference_run()
+    if not run:
+        st.warning("The integrated public reference receipt is unavailable.")
+        return
+    stage = as_mapping(run["stages"].get("address_verification"))
+    output = as_mapping(stage.get("output"))
+    receipt = as_mapping(stage.get("tool_result"))
+    exchanges = maps(stage.get("exchanges"))
+    discovery = as_mapping(receipt.get("discovery"))
+    section("Columbia Sportswear Company", "CP-V204 · public reference in the integrated validation")
+    finding("Human review required", run["reason"], badge=chip("Observed disposition", "amber"))
+    st.caption("This read-only validation case used a synthetic test document and a public registry identifier "
+               "under an evaluator-only identifier rule.")
+    left, right = st.columns([1, 1.12], gap="large")
+    with left:
+        with st.container(border=True):
+            section("Hosted search result")
+            pairs((("Search identity", receipt.get("legal_name")), ("Registry ID", receipt.get("registration_number")),
+                   ("Search calls", len(web_calls(exchanges))), ("Workflow duration", duration(run["latency_ms"] / 1000))))
+            finding("Discovered address", discovery.get("physical_address"), badge=chip("Candidate", "blue"))
+            finding("Evidence gate", output.get("rationale"),
+                    badge=chip("Address left unverified", "amber"))
+            search_calls(exchanges)
+        with st.expander("Address reconciliation"):
+            validation = as_mapping(as_mapping(run["stages"].get("validation")).get("output"))
+            address = next((value for value in maps(validation.get("fields")) if value.get("name") == "address"), {})
+            pairs((("Declared address", address.get("submitted")), ("Corroborated address", address.get("observed")),
+                   ("CedarMatch result", address.get("state"))))
+            st.caption("Only accepted evidence can supply the authoritative comparison value.")
+        with st.expander("Run provenance and usage"):
+            pairs((("Archive ID", run["id"]), ("Recorded at", local_time(run["timestamp"])),
+                   ("Policy applied", run["policy_version"])))
+            st.text(f'Workflow SHA-256 · {run["workflow_sha256"]}')
+            trace_requests([("address_verification", exchange) for exchange in exchanges])
+    with right:
+        section("Source evidence", "The returned excerpts did not substantiate the address under the source gate")
+        source_review(receipt.get("evidence"))
+        with st.expander(f'Consulted sources · {len(receipt.get("retrieved_urls", []))}'):
+            links(receipt.get("retrieved_urls", []))
+
+
+def development_benchmark():
+    section("Development benchmark", "Independent evaluation of address discovery and evidence support")
+    st.caption("These saved cases measure CedarLocate separately. They carry no merchant verification disposition.")
+    rows, captured, version, route = benchmark_search()
+    examples = {"bookpeople": "BookPeople · supported address", "third-place": "Third Place Books · ambiguous branch",
+                "labyrinth": "Labyrinth Books · incomplete source support",
+                "fictional-lantern": "Invented merchant · no supported address"}
+    selected = st.selectbox("Recorded search case", list(examples), format_func=examples.get)
+    row = rows[selected]
+    exchanges = maps(row.get("exchanges"))
+    query = as_mapping(exchanges[0].get("request")).get("input", "{}") if exchanges else "{}"
+    try:
+        identity = as_mapping(json.loads(query))
+    except (ValueError, TypeError):
+        identity = {}
+    discovery = as_mapping(row.get("discovery"))
+    result = discovery.get("status")
+    supported = result == "FOUND" and row.get("address_discovery_correct") and row.get("high_quality_evidence_correct")
+    label = "Supported in benchmark" if supported else "Abstained" if result in {"AMBIGUOUS", "NOT_FOUND"} else "Unconfirmed"
+    detail = discovery.get("physical_address") if supported else discovery.get("explanation")
+    left, right = st.columns([1, 1.2], gap="large")
+    with left:
+        with st.container(border=True):
+            section("Search identity", "Find an operating address for the identified business")
+            pairs((("Business", identity.get("legal_name")), ("Country", identity.get("country")),
+                   ("Locality", identity.get("locality")), ("Region", identity.get("region"))))
+            finding(label, detail, badge=chip(title_case(result), "green" if supported else "amber"))
+            pairs((("Observed model", route["model"]), ("Effort", route["reasoning"]),
+                   ("Duration", duration(row["latency_ms"] / 1000)), ("Hosted calls", len(web_calls(exchanges)))))
+            search_calls(exchanges)
+        with st.expander("Run provenance and usage"):
+            pairs((("Development run began", local_time(captured)), ("Archived case ID", selected),
+                   ("Estimated cost", money(row.get("estimated_cost_usd")))))
+            st.text(f"Manifest SHA-256 · {version}")
+            if exchanges:
+                trace_requests([("address_verification", exchange) for exchange in exchanges])
+    with right:
+        section("Source assessment", "Recorded evidence reviewed for address support")
+        if not row["graded_evidence"]:
+            st.info("The model returned no supporting source claims.")
+        source_review(row["graded_evidence"])
+        with st.expander(f'Consulted sources · {len(row["retrieved_urls"])}'):
+            links(row["retrieved_urls"])

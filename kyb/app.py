@@ -1318,11 +1318,12 @@ def cedarlocate_lab(models, efforts):
         recorded_traces(configurations, "cedarlocate")
 
 
-def lab():
+def lab(*, allow_live=True):
     st.title("Evaluation Lab")
     labels = read_json("golden")
     digests = document_digests()
-    results, samples, live = st.tabs(["Results", "Sample documents", "Run a test"])
+    tabs = st.tabs(["Results", "Sample documents", "Run a test"] if allow_live else ["Results", "Sample documents"])
+    results, samples = tabs[:2]
     with results:
         historical = historical_matrix()
         models, efforts = routing_settings()
@@ -1394,8 +1395,9 @@ def lab():
     with samples:
         revised = load_report("submission-validation-v2/golden.json")
         sample_documents({**revised, **labels})
-    with live:
-        live_lab_controls(labels)
+    if allow_live:
+        with tabs[2]:
+            live_lab_controls(labels)
 
 
 def main():

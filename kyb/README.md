@@ -2,7 +2,18 @@
 
 A US business-document verification prototype for CedarPay, a fictional payments fintech. Merchants submit synthetic KYB evidence and Risk Operations reviews exceptions and sampled decisions. The buyer is the VP of Risk Operations. Account verification, payment activation and merchant records are simulated.
 
-## Run locally
+## Product demonstration
+
+Start in the repository root and install the KYB dependencies. The product demo opens on a new merchant account and defaults to recorded execution.
+
+```sh
+python -m pip install -r kyb/requirements.txt
+PYTHONPATH=. python -m streamlit run kyb/demo_app.py --server.address 127.0.0.1 --server.port 8512
+```
+
+[Recording script, live setup and integration handoff](docs/DEMO_EXPERIENCE.md)
+
+## Submission workspace and offline checks
 
 Start in the repository root with Python 3.11 or later. You can reuse the existing virtual environment.
 
@@ -24,6 +35,7 @@ python -m kyb.submission_validation
 The manual reviewer, recorded replay and Evaluation Lab work without credentials. For an approved live run, set `OPENAI_API_KEY` in the process environment or local `kyb/.env`. The key must have Responses API access to the four selected routes. Live AI and **Run a test** use billable inference.
 
 Choose the same **Use case** in **Before AI** and **After AI**. After either mode receives a document, **Submit same application and document** copies its original form values and document bytes into the other mode. Risk Operations collects the manual reviewer’s evidence. The live AI timeline shows actual findings, citations, uncertainty, skipped stages and CedarResolve’s local decision. Recorded smoke cases also offer step-by-step replay of the original receipts. The merchant dashboard opens simulated payments only after supported verification. [Local workspace](http://127.0.0.1:8512) · [Recording plan](docs/DEMO.md) · [Submission status](docs/READINESS.md)
+
 
 ## Architecture
 
