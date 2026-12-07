@@ -15,7 +15,6 @@ from kyb.demo.state import (AFTER, BEFORE, LIVE, PROFILES, RECORDED, REPLACEABLE
 from kyb.demo.ui import chip, e, heading, section, status, table
 from kyb.demo.workbench import case_workbench, queue
 from kyb.display_text import decision_text
-from kyb.submission_validation import PUBLIC_REFERENCE_CASE
 
 STYLE = Path(__file__).with_name("demo") / "styles.css"
 MERCHANT = "Merchant"
@@ -32,7 +31,6 @@ DEMO_SCENARIOS = {
     "CP-V202": "Complete submission",
     "CP-V206": "Altered document",
     "CP-V205": "Missing street address",
-    PUBLIC_REFERENCE_CASE: "Public registry lookup · Columbia Sportswear",
     "CP-V203": "Reordered street address",
 }
 
@@ -54,6 +52,8 @@ def controls():
         perspective, workflow, scenario = st.columns([1, 1.6, 1.6], gap="medium")
         perspective = perspective.selectbox("Perspective", [MERCHANT, RISK], key="demo-perspective")
         workflow = workflow.selectbox("Workflow", WORKFLOWS, key="demo-workflow")
+        if st.session_state.get("demo-scenario", next(iter(DEMO_SCENARIOS))) not in DEMO_SCENARIOS:
+            st.session_state["demo-scenario"] = next(iter(DEMO_SCENARIOS))
         scenario = scenario.selectbox("Scenario", list(DEMO_SCENARIOS), format_func=DEMO_SCENARIOS.get,
                                       key="demo-scenario")
     return perspective, workflow, scenario
@@ -72,12 +72,10 @@ def remember_monitor_preference():
     st.session_state["demo-monitor-preference"] = st.session_state["demo-monitor"]
 
 
-def demo_settings(demo, workflow, scenario):
+def demo_settings(demo, workflow):
     mode, monitor = RECORDED, False
     with st.sidebar.expander("Demo Settings"):
         st.caption("Included sample documents are synthetic. Payment activity is simulated.")
-        if scenario == PUBLIC_REFERENCE_CASE:
-            st.caption("The Columbia Sportswear benchmark replays a public-source investigation run under an evaluation-only registry rule.")
         if workflow == AFTER:
             preference = st.session_state.get("demo-preferred-execution", RECORDED)
             mode = st.radio("Execution mode", [RECORDED, LIVE], index=[RECORDED, LIVE].index(preference),
@@ -233,7 +231,7 @@ def main():
     # Settle queued updates before the dashboard reads case state on a full run.
     poll_executions(demo)
     perspective, workflow, scenario = controls()
-    execution, monitor = demo_settings(demo, workflow, scenario)
+    execution, monitor = demo_settings(demo, workflow)
     monitored_id = st.session_state.get("demo-monitor-case")
     monitored = next((case for cases in demo.cases.values() for case in cases
                       if case.id == monitored_id and case.execution == LIVE), None)

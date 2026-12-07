@@ -2,10 +2,10 @@
 
 import streamlit as st
 
-from kyb.core import OUTCOMES, compare, integrity_replacement_required, record_event, reverse_corrections
+from kyb.core import OUTCOMES, integrity_replacement_required, record_event, reverse_corrections
 from kyb.demo.evidence import agent_findings, stage_status, trace
 from kyb.demo.execution import as_mapping, stages_for
-from kyb.demo.review import (approval_issues, confirmed_field, document_config, lookup_registry,
+from kyb.demo.review import (approval_issues, document_config, lookup_registry,
                              registry_query, save_review, supported_registry)
 from kyb.demo.state import AFTER, BEFORE, DOCUMENT_EVIDENCE, FIELDS, POLICY, REPLACEMENT_REASONS, REVIEWER, duration, local_time, now
 from kyb.demo.ui import (activity, business_fields, chip, e, file_info, finding, heading, label_for, notice, pairs,
@@ -143,7 +143,7 @@ def inspection_form(case):
                     "confirmed": confirmed}, "document checks")
 
 
-def field_form(case):
+def source_evidence_form(case):
     values = case.checks.get("fields", {})
     with st.form(f"fields-{case.id}"):
         observed = {}
@@ -169,12 +169,6 @@ def field_form(case):
             case.checks["fields"] = observed
             record_event(case.record, REVIEWER, "Saved reviewer-transcribed fields")
             st.rerun()
-    if values:
-        table(("Field", "Submitted", "Reviewer evidence", "Comparison"), [
-            (label, case.intake.profile[field], confirmed_field(case, field),
-             compare(field, confirmed_field(case, field), case.intake.profile[field]))
-            for field, label in FIELDS.items()
-        ])
     with st.expander("Translation handoff"):
         st.caption("Use a translation specialist when source wording is outside your language expertise. "
                    "Record the English reading and its document page.")
@@ -281,20 +275,6 @@ def reviewer_decision(case, demo):
                              "source_sha256": decision["source_sha256"]}, expanded=False)
 
 
-def checks(case, demo):
-    tab_document, tab_fields, tab_research, tab_decide = st.tabs(("Document", "Business fields", "Research", "Decision"))
-    with tab_document:
-        with st.expander("Document eligibility policy"):
-            st.caption(document_config(case)["rule"])
-        inspection_form(case)
-    with tab_fields:
-        field_form(case)
-    with tab_research:
-        research(case)
-    with tab_decide:
-        reviewer_decision(case, demo)
-
-
 def exception_summary(case):
     if case.job:
         finding("Verification checks in progress", "Findings appear as the workflow returns them.",
@@ -355,19 +335,25 @@ def manual_match_checklist(case):
     save_checks(case, "manual_matches", answers, "match checks")
 
 
-def manual_review(case, demo):
-    show_research = (case.checks.get("manual_matches", {}).get("address") == "Missing from document"
-                     and document_config(case).get("allow_address_lookup"))
+def review_checks(case, demo):
+    address_absent = (case.checks.get("manual_matches", {}).get("address") == "Missing from document"
+                      or case.checks.get("fields", {}).get("address_absent"))
+    show_research = address_absent and document_config(case).get("allow_address_lookup")
     tabs = st.tabs(["Match checks", "Document", *(["Research"] if show_research else []), "Decision"])
     with tabs[0]:
         manual_match_checklist(case)
     with tabs[1]:
         spanish_heading = "Constancia de domicilio comercial"
-        if case.scenario_id == "CP-V202" and spanish_heading in case.intake.document.source_text(1):
+        if case.workflow == BEFORE and spanish_heading in case.intake.document.source_text(1):
             with st.expander("Manual translation example · page 1"):
                 pairs((("Original Spanish", spanish_heading), ("English reading", "Business address certificate")))
                 st.caption("Compare the translation with the original page and check the submitted fields separately.")
+        with st.expander("Document eligibility policy"):
+            st.caption(document_config(case)["rule"])
         inspection_form(case)
+        if case.workflow == AFTER:
+            with st.expander("Record independent source evidence"):
+                source_evidence_form(case)
     if show_research:
         with tabs[2]:
             research(case)
@@ -404,7 +390,7 @@ def case_workbench(demo, case, show_queue, show_hosted):
     review, source = st.columns([1.18, 1], gap="large")
     with review:
         if case.workflow == BEFORE:
-            manual_review(case, demo)
+            review_checks(case, demo)
         else:
             views = ["Agent findings", "Execution trace"]
             if (case.outcome in {"review", "error", "more_evidence", "resubmit"} and not case.job
@@ -417,7 +403,7 @@ def case_workbench(demo, case, show_queue, show_hosted):
             if view == "Agent findings":
                 agent_findings(case, show_hosted)
             elif view == "Review checks":
-                checks(case, demo)
+                review_checks(case, demo)
             else:
                 trace(case)
         if case.record["audit"] != "Not selected":

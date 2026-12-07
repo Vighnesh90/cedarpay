@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from kyb.agents import routing_settings, run_stage
-from kyb.cedarlocate import SEARCH_CALLS, Discovery, Source, assess, load_registry, quality_for, run_lookup
+from kyb.cedarlocate import SEARCH_CALLS, Discovery, Source, assess, assess_workflow, load_registry, quality_for, run_lookup
 from kyb.cedarlocate_eval import CANDIDATES, DEFAULT_DATASET, execute, grade, load_dataset, score_report
 
 
@@ -51,6 +51,39 @@ class CedarLocateTests(unittest.TestCase):
         self.assertEqual(assess(conflict, QUERY, [HIGH, UNKNOWN], REGISTRY)[0], "review")
         self.assertEqual(assess(answer(address=None, status="AMBIGUOUS"), QUERY, [], REGISTRY)[0], "review")
         self.assertEqual(assess(answer(address=None, status="NOT_FOUND"), QUERY, [], REGISTRY)[0], "fail")
+
+    def test_workflow_accepts_a_neutral_label_around_the_exact_reviewed_address(self):
+        response = answer(HIGH)
+        for wording, expected in (
+            (f"The company's headquarters are located at {ADDRESS}", "match"),
+            (f"Business address: {ADDRESS}.", "match"),
+            (f"The company's headquarters are not located at {ADDRESS}", "review"),
+            (f"Our former headquarters are located at {ADDRESS}", "review"),
+            (f"Business address: {ADDRESS}, formerly used", "review"),
+        ):
+            with self.subTest(wording=wording):
+                response.sources[0].evidence = wording
+                action, rows, _ = assess_workflow(response, QUERY, [HIGH], REGISTRY)
+                self.assertEqual(action, expected)
+                self.assertIn("support_reason", rows[0])
+                self.assertEqual(assess(response, QUERY, [HIGH], REGISTRY)[0], "review")
+
+    def test_oregon_viewer_alias_keeps_the_government_filing_identity_scope(self):
+        root = "https://records.sos.state.or.us/ORSOSWebDrawer/Record"
+        reviewed = f"{root}/101/File/document"
+        registry = {"rules": [], "verified_locations": [
+            {**QUERY, "url": reviewed, "address": ADDRESS, "excerpt": ADDRESS},
+        ]}
+        for url, number, expected in (
+            (f"{root}/101/file/browserviewable?inline=true#page=1", QUERY["registration_number"], "match"),
+            (f"{root}/102/file/browserviewable?inline=true", QUERY["registration_number"], "review"),
+            (f"{root}/101/file/browserviewable?inline=true", "456", "review"),
+        ):
+            with self.subTest(url=url, number=number):
+                outcome, rows, _ = assess_workflow(answer(url), {**QUERY, "registration_number": number}, [url], registry)
+                self.assertEqual(outcome, expected)
+                self.assertEqual(rows[0]["quality"], "HIGH_QUALITY")
+                self.assertEqual(rows[0]["identity_bound"], expected == "match")
 
     def test_two_equal_accuracy_components(self):
         case = {"merchant": QUERY, "expected_status": "FOUND", "reference_address": ADDRESS}

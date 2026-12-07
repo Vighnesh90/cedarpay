@@ -17,7 +17,7 @@ LIVE = "Live execution"
 REVIEWER = "Alex Rivera"
 POLICY = read_json("policies")
 VALIDATION = "submission-validation-v2"
-VALIDATION_CASES = {row["id"]: row for row in panel_manifest()["cases"]}
+VALIDATION_CASES = {row["id"]: row for row in panel_manifest()["cases"] if row["id"] != PUBLIC_REFERENCE_CASE}
 PROFILES = {profile["account_id"]: profile for profile in read_json("profiles")}
 PROFILES.update({key: value["profile"] for key, value in VALIDATION_CASES.items()})
 FIELDS = {
@@ -49,7 +49,6 @@ SCENARIOS = {
     "CP-V202": Scenario("Spanish address evidence", VALIDATION, language="Spanish"),
     "CP-V203": Scenario("Reordered street address", VALIDATION),
     "CP-V205": Scenario("Missing street address", VALIDATION),
-    PUBLIC_REFERENCE_CASE: Scenario("Public registry lookup", VALIDATION),
     "CP-V206": Scenario("Altered registration", VALIDATION),
     "CP-V207": Scenario("Expired document", VALIDATION),
     "CP-V201": Scenario("Matching US registration", VALIDATION),
@@ -225,7 +224,8 @@ class DemoSession:
         return case
 
     def in_workflow(self, workflow):
-        return [history[-1] for (_, mode), history in self.cases.items() if mode == workflow and history]
+        return [history[-1] for (scenario, mode), history in self.cases.items()
+                if mode == workflow and scenario in SCENARIOS and history]
 
     def running_cases(self):
         return [case for history in self.cases.values() for case in history if case.job is not None]

@@ -14,6 +14,7 @@ from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, STAGES
 from kyb.cedarmatch import HYBRID_CONTRACT
 from kyb.core import (DECISION_ENGINE, OUTCOMES, ROOT, apply_result, ingest, integrity_replacement_required, mask, new_case, read_json,
                       record_event, review_case, reverse_corrections, valid_evidence)
+from kyb.demo.evidence import public_reference
 from kyb.demo_replay import recorded_result, validation_replay_cases
 from kyb.display_text import decision_text, integrity_text
 from kyb.evaluate import RUNS, current_golden, route_invocations, run, save, workflow_counts, workflow_fingerprint
@@ -1273,7 +1274,7 @@ def cedarlocate_lab(models, efforts):
                        'Independent sign-off and hosted confirmation are pending.')
             st.write("Public businesses, branch ambiguity and fictional negative controls. CedarLocate searches when "
                      "an eligible document lacks a required address. Python verifies source support and identity. "
-                     "Unknown, conflicting or inconclusive evidence goes to manual review.")
+                     "Unresolved source credibility or address scope goes to manual review.")
             st.write(f'Codex checked {review["groups"]} blinded evidence groups. {review["inconclusive_claims"]} claims '
                      f'remained inconclusive, and {review["unknown_groups"]} groups retained unknown sources. '
                      'Independent human adjudication is pending. Formatting and multi-branch ambiguity limit exact-match accuracy.')
@@ -1336,6 +1337,8 @@ def cedarlocate_lab(models, efforts):
                 st.json({"reference_address": definitions[rid]["reference_address"], "result": row["discovery"],
                          "retrieved_urls": row["retrieved_urls"], "adjudicated_evidence": row["graded_evidence"],
                          "error": row["error"]}, expanded=False)
+            with st.expander("Historical integrated benchmark · Columbia Sportswear"):
+                public_reference()
         recorded_traces(configurations, "cedarlocate")
 
 

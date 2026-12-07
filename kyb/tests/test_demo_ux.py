@@ -14,7 +14,7 @@ from kyb.core import decision
 from kyb.demo.execution import STAGE_TYPES, LiveJob, recorded_run
 from kyb.demo.review import lookup_registry, save_review, supported_registry
 from kyb.demo.state import ADDRESS_EVIDENCE, AFTER, BEFORE, DOCUMENT_EVIDENCE, LIVE, POLICY, RECORDED, DemoSession, fixture_intake
-from kyb.demo_app import watch_executions
+from kyb.demo_app import DEMO_SCENARIOS, watch_executions
 from kyb.tests.test_demo import enter_source_check
 from kyb.submission_smoke import BudgetedResponses, SpendLimit
 from kyb.submission_validation import PUBLIC_REFERENCE_CASE
@@ -124,10 +124,13 @@ class DemoUXTests(unittest.TestCase):
                 for button in ("Continue to document", "Add sample document", "Submit for verification",
                                "Open in Risk Operations", "Assign to me"):
                     self.click(button)
+                self.assertEqual([tab.label for tab in self.app.tabs], ["Match checks", "Document", "Decision"])
                 if workflow == BEFORE:
                     next(widget for widget in self.app.selectbox if widget.label == "Registered business address"
                          ).select("Missing from document").run()
                     self.click("Save match checks")
+                else:
+                    self.assertIn("Record independent source evidence", [box.label for box in self.app.expander])
                 next(widget for widget in self.app.selectbox if widget.label == "Verification decision"
                      ).select("resubmit").run()
                 next(widget for widget in self.app.selectbox if widget.label == "Reason for replacement"
@@ -159,34 +162,21 @@ class DemoUXTests(unittest.TestCase):
         self.assertEqual(self.app.selectbox(key="demo-perspective").value, "Risk Operations")
         self.assertTrue(self.has("Human review required"))
 
-    def test_public_registry_scenario_replays_the_original_specialist_outcome(self):
-        self.app.selectbox(key="demo-workflow").select(AFTER).run()
-        scenarios = self.app.selectbox(key="demo-scenario")
-        self.assertIn("Missing street address", scenarios.options)
-        self.assertIn("Public registry lookup · Columbia Sportswear", scenarios.options)
-        scenarios.select(PUBLIC_REFERENCE_CASE).run()
-        self.assertTrue(self.has("Columbia Sportswear Company"))
-        self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
-        for label in ("Verify business", "Continue to document", "Add sample document"):
-            self.click(label)
-        self.assertTrue(self.has("CP-V204.pdf"))
-        self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
-        self.assertIn("Use Recorded Execution for the Columbia Sportswear benchmark.",
-                      self.app.info[0].value)
-        self.app.radio(key="demo-execution-mode").set_value(RECORDED).run()
-        with patch("kyb.demo.execution.OpenAI") as sdk:
-            self.click("Submit for verification")
-        sdk.assert_not_called()
-        demo = self.app.session_state["demo-session"]
-        case = demo.latest(PUBLIC_REFERENCE_CASE, AFTER)
-        self.assertEqual(case.intake.source_hash, case.run["document_sha256"])
-        self.assertEqual(case.run["actual"], "review")
-        self.assertEqual(case.outcome, "review")
-        self.assertIn("validation-only", case.run["replay_policy"]["policy_version"])
-        self.assertTrue(self.has("Your evidence is with a specialist"))
-        self.assertIsNone(demo.latest("CP-V205", AFTER))
-        self.click("Open in Risk Operations")
-        self.assertTrue(self.has("Human review required"))
+    def test_all_merchant_samples_allow_bound_replay_and_live_submission(self):
+        self.assertNotIn(PUBLIC_REFERENCE_CASE, DEMO_SCENARIOS)
+        with patch("kyb.demo.merchant.live_blocker", return_value=None):
+            for scenario in DEMO_SCENARIOS:
+                with self.subTest(scenario=scenario):
+                    self.app = AppTest.from_file("kyb/demo_app.py", default_timeout=15).run()
+                    self.app.selectbox(key="demo-workflow").select(AFTER).run()
+                    self.app.selectbox(key="demo-scenario").select(scenario).run()
+                    for label in ("Verify business", "Continue to document", "Add sample document"):
+                        self.click(label)
+                    self.assertIsNotNone(recorded_run(scenario, fixture_intake(scenario)))
+                    self.assertFalse(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
+                    self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
+                    self.assertFalse(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
+                    self.assertFalse(self.app.exception)
 
     def test_live_single_submission_survives_navigation_and_monitor(self):
         def fake_start(case):

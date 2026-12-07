@@ -124,40 +124,99 @@ def evidence_key(query, address, source):
             address_key(address), canonical_url(source.url) or "", " ".join(source.evidence.split()).casefold())
 
 
-def assess(discovery, query, retrieved_urls, registry):
+OREGON_FILING_HOST = "records.sos.state.or.us"
+OREGON_FILING_PATH = re.compile(r"/orsoswebdrawer/record/([0-9]+)/file/(?:document|browserviewable)", re.I)
+ADDRESS_LABEL = re.compile(
+    r"(?:(?:the (?:company|business)'s|our) )?"
+    r"(?:(?:corporate )?headquarters|registered office|primary place of business|business address)"
+    r"(?:(?: is| are)(?: located)? at)?(?: *: *)? "
+)
+
+
+def workflow_source_url(url):
+    canonical = canonical_url(url)
+    if canonical:
+        parsed = urlsplit(canonical)
+        filing = OREGON_FILING_PATH.fullmatch(parsed.path)
+        if filing and parsed.hostname == OREGON_FILING_HOST and parsed.query in {"", "inline=true"}:
+            # The archive exposes the same numbered filing as a download or a viewer.
+            # A different filing number remains a different source.
+            return f"https://{OREGON_FILING_HOST}/ORSOSWebDrawer/Record/{filing[1]}/File/document"
+    return canonical
+
+
+def reviewed_quote_matches(source, record, *, workflow):
+    returned = " ".join(source.evidence.split()).casefold()
+    excerpt = " ".join(record["excerpt"].split()).casefold()
+    if returned in excerpt:
+        return True
+    if not workflow:
+        return False
+    # Permit a neutral address label around a fully reviewed address span.
+    # A negation, address history, or additional assertion requires review.
+    quote = returned.replace("’", "'").rstrip(".")
+    label = ADDRESS_LABEL.match(quote)
+    return bool(label and quote[label.end():] == excerpt.rstrip(".")
+                and address_key(excerpt) == address_key(record["address"]))
+
+
+def assess(discovery, query, retrieved_urls, registry, *, workflow=False, explain=False):
     """A retrieved URL and a recognized domain establish provenance, not address support."""
-    retrieved = {canonical_url(url) for url in retrieved_urls}
+    source_url = workflow_source_url if workflow else canonical_url
+    retrieved = {source_url(url) for url in retrieved_urls}
     reviews = []
     target = address_key(discovery.physical_address) if discovery.physical_address else None
     supported = set()
     conflict = False
     for source in discovery.sources:
-        url = canonical_url(source.url)
+        url = source_url(source.url)
         consulted = bool(url and url in retrieved)
         quality = quality_for(source.url, query, registry, retrieved=consulted)
+        if workflow and consulted and quality == "UNKNOWN" and url:
+            parsed = urlsplit(url)
+            if parsed.hostname == OREGON_FILING_HOST and not parsed.query and OREGON_FILING_PATH.fullmatch(parsed.path):
+                quality = "HIGH_QUALITY"
         claim = address_key(source.address) if source.address else None
         key = evidence_key(query, discovery.physical_address or source.address or "", source)
         reviewed = next((entry for entry in registry.get("judgments", []) if tuple(entry["key"]) == key), None)
+        identity_bound = False
         if consulted and reviewed:
-            quality = reviewed["quality"]
-            status = reviewed["support"]
-        elif consulted and target and claim == target and source.evidence.strip():
-            # The page was reviewed independently for this merchant, physical address and excerpt.
-            status = "supports" if any(
-                canonical_url(record["url"]) == url and binding_matches(record, query)
-                and address_key(record["address"]) == target
-                and " ".join(source.evidence.split()).casefold() in " ".join(record["excerpt"].split()).casefold()
-                for record in registry.get("verified_locations", [])
-            ) else "inconclusive"
+            quality, status = reviewed["quality"], reviewed["support"]
+            identity_bound = status == "supports"
+            reason = "An independent reviewer assessed this exact source claim."
+        elif not consulted:
+            status, reason = "unsupported", "The search receipt does not show this URL being consulted."
+        elif not claim:
+            status, reason = "inconclusive", "This citation did not assert a street address."
+        elif not target or claim != target:
+            status, reason = "inconclusive", "This citation asserted a different address from the selected candidate."
         else:
-            status = "inconclusive" if consulted else "unsupported"
+            # A trusted publisher alone cannot bind this filing or address to the business.
+            identity_records = [record for record in registry.get("verified_locations", [])
+                                if source_url(record["url"]) == url and binding_matches(record, query)]
+            identity_bound = bool(identity_records)
+            location_records = [record for record in identity_records if address_key(record["address"]) == target]
+            if not identity_records:
+                status = "inconclusive"
+                reason = "No reviewed record binds this exact page or filing to the searched business and registration."
+            elif not location_records:
+                status, reason = "inconclusive", "The address differs from the independently reviewed location on this page."
+            elif not source.evidence.strip():
+                status, reason = "inconclusive", "The search did not return an excerpt for the address."
+            elif any(reviewed_quote_matches(source, record, workflow=workflow) for record in location_records):
+                status, reason = "supports", "The address is corroborated by the reviewed excerpt for this business."
+            else:
+                status = "inconclusive"
+                reason = "The returned wording does not match the reviewed excerpt for this address."
         if consulted and claim and claim != target and status != "unsupported":
             conflict = True
         if status == "supports" and consulted and target and claim == target:
             supported.add(quality)
-        reviews.append({"key": list(key), "url": source.url, "evidence": source.evidence,
-                        "claimed_address": source.address, "consulted": consulted,
-                        "quality": quality, "support": status})
+        row = {"key": list(key), "url": source.url, "evidence": source.evidence,
+               "claimed_address": source.address, "consulted": consulted, "quality": quality, "support": status}
+        if explain:
+            row.update(support_reason=reason, identity_bound=identity_bound)
+        reviews.append(row)
     if discovery.status == "NOT_FOUND":
         return "fail", reviews
     if discovery.status == "AMBIGUOUS" or normalized("legal_name", discovery.merchant_name) != merchant_key(query)[0]:
@@ -173,7 +232,7 @@ def assess(discovery, query, retrieved_urls, registry):
 
 def assess_workflow(discovery, query, retrieved_urls, registry):
     """Assess each claimed address independently for verification, using the existing source checks."""
-    action, evidence = assess(discovery, query, retrieved_urls, registry)
+    action, evidence = assess(discovery, query, retrieved_urls, registry, workflow=True, explain=True)
     if normalized("legal_name", discovery.merchant_name) != merchant_key(query)[0]:
         return "review", evidence, []
     if discovery.status != "FOUND":
@@ -192,15 +251,15 @@ def assess_workflow(discovery, query, retrieved_urls, registry):
         physical_address = next((source.address for source in sources
                                  if source.address == discovery.physical_address), sources[0].address)
         group = discovery.model_copy(update={"physical_address": physical_address, "sources": sources})
-        verdict, reviews = assess(group, query, retrieved_urls, registry)
+        verdict, reviews = assess(group, query, retrieved_urls, registry, workflow=True, explain=True)
         details.extend(reviews)
         consulted = [review for review in reviews if review["consulted"]]
         if verdict == "match":
             candidates.append(physical_address)
-            supported_urls = {canonical_url(review["url"]) for review in consulted
+            supported_urls = {workflow_source_url(review["url"]) for review in consulted
                               if review["quality"] == "HIGH_QUALITY" and review["support"] == "supports"}
             roles[physical_address] = {role for record in registry.get("verified_locations", [])
-                                       if canonical_url(record["url"]) in supported_urls and binding_matches(record, query)
+                                       if workflow_source_url(record["url"]) in supported_urls and binding_matches(record, query)
                                        and address_key(record["address"]) == key
                                        and (role := reviewed_address_role(record))}
         elif any(review["quality"] != "LOW_QUALITY" for review in consulted):

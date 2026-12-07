@@ -5,8 +5,10 @@ from types import SimpleNamespace
 import httpx
 from openai import OpenAI
 
-from kyb.cedarlocate import Discovery, assess, load_registry
-from kyb.core import FIELDS, compare, ingest, normalized, read_json
+from kyb.cedarlocate import Discovery, assess, assess_workflow, load_registry
+from kyb.core import FIELDS, address_lookup_eligible, compare, ingest, normalized, read_json
+from kyb.demo.execution import public_reference_run
+from kyb.demo_replay import restore_stages
 from kyb.evaluate import reconciliation_checks, run
 from kyb.manual_review import manual_disposition
 from kyb.policy_replay import replay_workflow_receipts
@@ -142,6 +144,26 @@ class ValidationPreflight(unittest.TestCase):
         self.assertEqual(row["actual"], "review")
         self.assertEqual(action, "review")
         self.assertTrue(all(item["support"] == "inconclusive" for item in evidence))
+
+    def test_columbia_followup_citations_are_reassessed_without_changing_the_archive(self):
+        run = public_reference_run(followup=True)
+        receipt = run["stages"]["address_verification"]["tool_result"]
+        discovery = Discovery.model_validate(receipt["discovery"])
+        route, evidence, candidates = assess_workflow(discovery, receipt, receipt["retrieved_urls"], load_registry())
+        self.assertEqual(route, "match")
+        self.assertEqual(candidates, ["14375 NW Science Park Dr, Portland, OR 97229"])
+        self.assertEqual([(row["quality"], row["support"]) for row in evidence],
+                         [("HIGH_QUALITY", "inconclusive"), ("HIGH_QUALITY", "supports")])
+        self.assertEqual(run["actual"], "review")
+        self.assertEqual(receipt["routing"], "review")
+
+        fixture = load_panel()["cases"][PUBLIC_REFERENCE_CASE]
+        profile = fixture["profile"]
+        doc = ingest(profile["file"], fixture["source"])
+        stages = restore_stages(run["stages"])
+        evidence_inputs = [stages[name].output for name in ("extraction", "identification", "cedar_guard")]
+        self.assertTrue(address_lookup_eligible(fixture["policy"], profile, doc, *evidence_inputs))
+        self.assertFalse(address_lookup_eligible(read_json("policies"), profile, doc, *evidence_inputs))
 
     def test_semantic_gold_does_not_depend_on_comparator(self):
         observed, submitted = "410 Lantern Avenue, Portland, OR 97205", "Lantern Avenue 410, Portland, OR 97205"

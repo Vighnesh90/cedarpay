@@ -5,7 +5,8 @@ from urllib.parse import urlsplit
 
 import streamlit as st
 
-from kyb.cedarlocate import canonical_url
+from kyb.cedarlocate import Discovery, assess, assess_workflow, canonical_url, load_registry
+from kyb.cedarmatch import corroborated_address_match
 from kyb.core import DECISION_ENGINE, OUTCOMES, compare, contains_phrase
 from kyb.demo.execution import (STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
                                 public_reference_run, stages_for, web_calls)
@@ -277,18 +278,49 @@ def links(urls):
         st.link_button(link_title(url), url, help=url)
 
 
-def source_review(rows):
+def receipt_source_checks(receipt, *, current=False):
+    try:
+        discovery = Discovery.model_validate(receipt["discovery"])
+        args = (discovery, receipt, receipt["retrieved_urls"], load_registry())
+        if current:
+            return assess_workflow(*args)
+        route, rows = assess(*args, explain=True)
+        return route, rows, []
+    except (OSError, KeyError, TypeError, ValueError):
+        return None, [], []
+
+
+def source_review(rows, *, submitted=None, diagnoses=()):
+    historical = {(item.get("url"), item.get("evidence")): item for item in diagnoses}
     for row in maps(rows):
         url = row.get("url")
         safe_url = url if isinstance(url, str) and canonical_url(url) else None
-        display = link_title(safe_url) if safe_url else "Source link unavailable"
+        display = link_title(url) if safe_url else "Source link unavailable"
         support = row.get("support")
         tag = {"supports": ("Supports claim", "green"), "unsupported": ("Unsupported", "red"),
                "inconclusive": ("Inconclusive", "amber")}.get(support, ("Evidence ungraded", "dark"))
+        diagnosis = {"identity_bound": support == "supports", **historical.get((url, row.get("evidence")), {}), **row}
+        claimed = row.get("claimed_address")
+        detail = [f'Source quality · {title_case(row.get("quality"))}']
+        if row.get("quality") == "UNKNOWN":
+            detail.append("The source-quality rules did not classify this URL.")
+        detail.append("Search receipt includes this URL" if row.get("consulted") else "Consultation of this URL was unverified")
+        detail.append("Business identity bound" if diagnosis["identity_bound"] else
+                      "Business identity unconfirmed for this source")
+        if claimed and submitted:
+            same = corroborated_address_match(claimed, submitted)
+            detail.append("Candidate address matches the submitted value" if same
+                          else "Candidate address differs from the submitted wording")
+        reason = diagnosis.get("support_reason")
+        if support == "inconclusive" and not reason:
+            reason = "The archived assessment did not verify the quoted address for this business and source."
+        if reason:
+            detail.append(reason)
         anchor = (f'<p><a href="{e(safe_url)}" target="_blank" rel="noopener noreferrer">{e(display)} ↗</a></p>'
                   if safe_url else "")
-        finding(row.get("claimed_address") or "No address asserted", title_case(row.get("quality")),
-                badge=chip(*tag), body=anchor + quote(row.get("evidence")))
+        paragraphs = "".join(f"<p>{e(line)}</p>" for line in detail[1:])
+        finding(claimed or "No address asserted", detail[0], badge=chip(*tag),
+                body=anchor + paragraphs + quote(row.get("evidence")))
 
 
 def search_calls(exchanges):
@@ -306,7 +338,7 @@ def search_calls(exchanges):
                 st.caption(call["id"])
 
 
-def locate(out, stage):
+def locate(out, stage, stages):
     receipt = as_mapping(stage.get("tool_result"))
     exchanges = maps(stage.get("exchanges"))
     calls = web_calls(exchanges)
@@ -321,7 +353,16 @@ def locate(out, stage):
     discovery = as_mapping(receipt.get("discovery"))
     if discovery:
         finding("Address discovered", discovery.get("explanation"), body=quote(discovery.get("physical_address")))
-    source_review(receipt.get("evidence"))
+    address = next((field for field in maps(output(stages, "validation").get("fields"))
+                    if field.get("name") == "address"), {})
+    if address:
+        compared = address.get("state") if address.get("observed") else "No corroborated address to compare"
+        pairs((("Submitted address", address.get("submitted")), ("CedarMatch address result", compared)))
+    if reason := output(stages, "decision").get("rationale"):
+        finding("Verification decision", decision_text(reason))
+    rows = maps(receipt.get("evidence"))
+    diagnoses = receipt_source_checks(receipt)[1] if any(not row.get("support_reason") for row in rows) else ()
+    source_review(rows, submitted=address.get("submitted"), diagnoses=diagnoses)
     search_calls(exchanges)
     if receipt.get("retrieved_urls"):
         with st.expander("Consulted source links"):
@@ -349,7 +390,7 @@ def agent_findings(case, open_hosted_example):
     elif key == "cedar_guard":
         guard(case, out, stages)
     elif key == "address_verification":
-        locate(out, stage)
+        locate(out, stage, stages)
         st.button("Open recorded hosted-search example", on_click=open_hosted_example)
     elif key == "validation":
         match(case, out, stage)
@@ -437,12 +478,7 @@ def trace(case):
 def hosted_example(back_to_case):
     heading("Hosted search evidence", "CedarLocate · saved Responses API tool receipts", chip("Recorded evidence", "blue"))
     st.button("Back to case", on_click=back_to_case, type="tertiary")
-    view = st.segmented_control("Search evidence source", ("Integrated validation", "Development benchmark"),
-                                default="Integrated validation") or "Integrated validation"
-    if view == "Integrated validation":
-        public_reference()
-    else:
-        development_benchmark()
+    development_benchmark()
 
 
 def public_reference():
@@ -453,41 +489,34 @@ def public_reference():
     if not run:
         st.warning("The integrated public reference receipt is unavailable.")
         return
-    stage = as_mapping(run["stages"].get("address_verification"))
-    output = as_mapping(stage.get("output"))
+    stages = run["stages"]
+    stage = as_mapping(stages.get("address_verification"))
     receipt = as_mapping(stage.get("tool_result"))
-    exchanges = maps(stage.get("exchanges"))
-    discovery = as_mapping(receipt.get("discovery"))
-    section("Columbia Sportswear Company", "CP-V204 · public reference in the integrated validation")
+    section("Columbia Sportswear Company", "CP-V204 · historical integrated benchmark")
     finding("Human review required", run["reason"], badge=chip("Observed decision", "amber"))
-    st.caption("This archived run used a synthetic test document and a public registry identifier "
-               "under an evaluator-only identifier rule.")
-    left, right = st.columns([1, 1.12], gap="large")
-    with left:
-        with st.container(border=True):
-            section("Hosted search result")
-            pairs((("Search identity", receipt.get("legal_name")), ("Registry ID", receipt.get("registration_number")),
-                   ("Search calls", len(web_calls(exchanges))), ("Workflow duration", duration(run["latency_ms"] / 1000))))
-            finding("Discovered address", discovery.get("physical_address"), badge=chip("Candidate", "blue"))
-            finding("Evidence gate", output.get("rationale"),
-                    badge=chip("Address left unverified", "amber"))
-            search_calls(exchanges)
-        with st.expander("Address reconciliation"):
-            validation = as_mapping(as_mapping(run["stages"].get("validation")).get("output"))
-            address = next((value for value in maps(validation.get("fields")) if value.get("name") == "address"), {})
-            pairs((("Declared address", address.get("submitted")), ("Corroborated address", address.get("observed")),
-                   ("CedarMatch result", address.get("state"))))
-            st.caption("Only accepted evidence can supply the authoritative comparison value.")
-        with st.expander("Run provenance and usage"):
-            pairs((("Archive ID", run["id"]), ("Recorded at", local_time(run["timestamp"])),
-                   ("Policy applied", run["policy_version"])))
-            st.text(f'Workflow SHA-256 · {run["workflow_sha256"]}')
-            trace_requests([("address_verification", exchange) for exchange in exchanges])
-    with right:
-        section("Source evidence", "The returned excerpts did not substantiate the address under the source gate")
-        source_review(receipt.get("evidence"))
-        with st.expander(f'Consulted sources · {len(receipt.get("retrieved_urls", []))}'):
-            links(receipt.get("retrieved_urls", []))
+    st.caption("The evaluation admitted Oregon registry number 6599310 on a synthetic specimen. The standard "
+               "merchant policy accepts demo-format registration numbers. The archived decision and sources below "
+               "describe the original execution.")
+    locate(output(stages, "address_verification"), stage, stages)
+
+    with st.expander("Current source checks · offline comparison"):
+        route, rows, candidates = receipt_source_checks(receipt, current=True)
+        if route == "match":
+            st.write("Current source checks would pass the following candidate to CedarMatch.")
+            for address in candidates:
+                st.write(address)
+        elif route:
+            st.write("Current source checks still leave this candidate unverified.")
+        else:
+            st.info("Current source checks could not be completed from the saved run.")
+        st.caption("This checks the saved citations under current source rules. It does not rerun CedarMatch or "
+                   "replace the original decision.")
+        source_review(rows)
+    with st.expander("Run provenance and usage"):
+        pairs((("Archive ID", run["id"]), ("Recorded at", local_time(run["timestamp"])),
+               ("Policy applied", run["policy_version"])))
+        st.text(f'Workflow SHA-256 · {run["workflow_sha256"]}')
+        trace_requests([("address_verification", exchange) for exchange in maps(stage.get("exchanges"))])
 
 
 def development_benchmark():
