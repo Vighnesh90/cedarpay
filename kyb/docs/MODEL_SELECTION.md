@@ -1,6 +1,6 @@
 # CedarPay model selection
 
-These results use the original document artwork. The current registry-style specimens are tracked as a separate document revision in Evaluation Lab.
+Current CedarGuard recommendation and runtime are GPT-6.2 Sol High under the [business-risk regrade](CEDARGUARD_BUSINESS_RISK_REGRADING.md). The selections below are historical and retain their original evidence. These results use the original document artwork. The current registry-style specimens are tracked as a separate document revision in Evaluation Lab.
 
 The matrix tested 9 model and reasoning combinations per model-backed agent on 12 synthetic document files. The two workflows each processed the same 29 files with identical policy and simulated provider fixtures. The local document eligibility step runs under policy rules and has no model ranking.
 

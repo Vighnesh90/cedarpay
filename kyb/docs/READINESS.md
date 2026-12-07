@@ -1,6 +1,6 @@
 # CedarPay submission readiness
 
-> Historical milestone report. For current startup, scoring, policy and integration status, use [the final integration audit](FINAL_INTEGRATION_AUDIT.md) and [primary README](../../README.md). Values below describe the dated runs, not the current policy replay.
+> Historical milestone report. For current startup, scoring, policy and integration status, use [the final integration audit](FINAL_INTEGRATION_AUDIT.md) and [primary README](../../README.md). Values below describe the dated runs, not the current policy replay. Current CedarGuard routing is GPT-6.2 Sol High under the [business-risk selection](CEDARGUARD_BUSINESS_RISK_REGRADING.md); prior recommendations below are historical.
 Remediation starts at `85fe08e` on `codex/kyb-submission`. The submission entry point is `kyb/app.py`.
 
 ## Priorities

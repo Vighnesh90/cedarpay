@@ -1,6 +1,6 @@
 # KYB submission build
 
-> Historical milestone report. For current startup, scoring, policy and integration status, use [the final integration audit](FINAL_INTEGRATION_AUDIT.md) and [primary README](../../README.md). Values below describe the dated runs, not the current policy replay.
+> Historical milestone report. For current startup, scoring, policy and integration status, use [the final integration audit](FINAL_INTEGRATION_AUDIT.md) and [primary README](../../README.md). Values below describe the dated runs, not the current policy replay. CedarGuard now uses GPT-6.2 Sol High; see the [current selection rationale](CEDARGUARD_BUSINESS_RISK_REGRADING.md). The Medium route below records the earlier milestone.
 Run from the repository root with Python 3.11 and the dependencies in `kyb/requirements.txt`.
 
 ```sh

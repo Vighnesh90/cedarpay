@@ -15,7 +15,7 @@ from kyb.evaluate import run
 BUDGET = 0.65
 ROUTES = {
     "extraction": ("gpt-6.2-sol", "medium"),
-    "cedar_guard": ("gpt-6.2-sol", "medium"),
+    "cedar_guard": ("gpt-6.2-sol", "high"),
     "address_verification": ("gpt-6-luna", "low"),
     "validation": ("gpt-6-luna", "medium"),
 }

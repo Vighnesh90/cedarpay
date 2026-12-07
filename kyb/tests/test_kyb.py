@@ -85,7 +85,7 @@ class SubmissionRoutingTests(unittest.TestCase):
             models, efforts = routing_settings()
         self.assertEqual({stage: (models[stage], effort) for stage, effort in efforts.items()}, {
             "extraction": ("gpt-6.2-sol", "medium"),
-            "cedar_guard": ("gpt-6.2-sol", "medium"),
+            "cedar_guard": ("gpt-6.2-sol", "high"),
             "address_verification": ("gpt-6-luna", "low"),
             "validation": ("gpt-6-luna", "medium"),
         })
@@ -813,8 +813,8 @@ class StreamlitFlow(unittest.TestCase):
             "Scoring Methodology and Rationale", "Underlying Measurements", "Dataset, Holdout and Limitations",
             "Agent Details", "Request and Response Traces",
         ]
-        for card, score, route in zip(cards[:4], ("85.56", "65.21", "97.22", "78.00"),
-                                     ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (Medium)",
+        for card, score, route in zip(cards[:4], ("85.56", "65.35", "97.22", "78.00"),
+                                     ("GPT-6.2 Sol (Medium)", "GPT-6.2 Sol (High)",
                                       "GPT-6 Luna (Medium)", "GPT-6 Luna (Low)")):
             self.assertIn(f"**{score} / 100** selected score · {route}", card.label)
             ranking = next(table.value for table in card.dataframe if "Overall score" in table.value)

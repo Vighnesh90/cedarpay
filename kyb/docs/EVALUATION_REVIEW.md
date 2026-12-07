@@ -1,5 +1,7 @@
 # Reconciled evaluations and Astra extension
 
+This is the historical evaluation and extension record. Current CedarGuard selection is GPT-6.2 Sol High under the [90/5/5 business-risk regrade](CEDARGUARD_BUSINESS_RISK_REGRADING.md); the earlier rankings and recommendations below are preserved.
+
 ## Reconciled rankings
 
 | Agent | Best recorded setup | Accuracy | Latency, P50 / P90 | Model cost per case | Overall |

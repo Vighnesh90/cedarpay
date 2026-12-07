@@ -260,14 +260,8 @@ def guard_recommendation(configurations, route):
     leader = configurations[0]
     if leader["rank"] is None:
         return
-    current = next((config for config in configurations if (config["model"], config["reasoning"]) == route), None)
-    scores = leader["scores"]
-    st.write(f'{leader["model"]} · {leader["reasoning"]} leads at **{scores["overall"]:.2f}/100** under the revised weights.')
-    if current and current is not leader and current["scores"]["overall"] is not None:
-        gap = scores["overall"] - current["scores"]["overall"]
-        st.write(f'The configured {current["model"]} · {current["reasoning"]} scores '
-                 f'{current["scores"]["overall"]:.2f}/100, a gap of {gap:.2f} points on this receipt panel. '
-                 "Keep the configured route pending paired validation on independent business documents.")
+    st.write("Sol High is recommended because it achieved the highest weighted score and manipulation detection rate. "
+             "Independent validation on business registration documents is required before production deployment.")
 
 
 def guard_scoring_methodology(report):

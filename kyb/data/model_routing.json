@@ -6,7 +6,7 @@
     },
     "cedar_guard": {
       "model": "gpt-6.2-sol",
-      "reasoning_effort": "medium"
+      "reasoning_effort": "high"
     },
     "address_verification": {
       "model": "gpt-6-luna",

@@ -2,7 +2,7 @@
 
 CedarGuard evaluates document images for material visual evidence of manipulation. It reports a risk level and page-specific observations for Risk Operations. Document manipulation serves as an evaluation proxy for fraud. The benchmark measures visual detection on its document types and cannot establish merchant fraud detection accuracy.
 
-[Live results, ranking, and failure analysis](PHASE2_RESULTS.md)
+Current recommendation and runtime: **GPT-6.2 Sol High**, selected under the [90/5/5 business-risk scoring](CEDARGUARD_BUSINESS_RISK_REGRADING.md). [Historical live results, ranking, and failure analysis](PHASE2_RESULTS.md) retain their original recommendations and measurements.
 
 ## Request and decision flow
 
@@ -20,11 +20,11 @@ The Verification Decision Engine enforces the versioned Python policy. CedarGuar
 
 ## Evaluation and ranking
 
-The golden labels define manipulated and unmanipulated documents. The balanced accuracy score averages the HIGH detection rate across all manipulated documents and the LOW detection rate across all unmanipulated documents. A refusal, invalid output, or service failure contributes no correct detection. The separately reported reliability measures distinguish those outcomes from an incorrect classification.
+The golden labels define manipulated and unmanipulated documents. Current weighted accuracy gives 80% weight to the HIGH detection rate across all manipulated documents and 20% to the LOW detection rate across all unmanipulated documents. Historical balanced accuracy remains preserved in the original reports. A refusal, invalid output, or service failure contributes no correct detection. The separately reported reliability measures distinguish those outcomes from an incorrect classification.
 
 The frozen Find it again! panel contains 100 comparison receipts, balanced 50/50, and 20 holdout receipts, balanced 10/10. The holdout comes from the publisher's separate test split. Full original images are used. Independent publisher labels distinguish benchmark-created manipulations from legitimate annotations. The corpus documentation records the pinned archive, screening procedure, and available reuse information. [Benchmark provenance](../data/phase2/README.md) · [Frozen manifest](../data/phase2/manifest.json)
 
-The model selection weights are **80% accuracy, 10% latency, and 10% cost**. The latency score consists of 75% normalized P50 and 25% normalized P90. The cost score uses the measured token charges across attempted documents, including cached input and billable reasoning within output. Keep missing usage explicit and preserve the raw request receipts. Each configuration receives the same frozen cases, independent labels, and grading method. [Shared retry and reliability assumptions](../README.md#evaluation-retry-policy)
+The current model selection weights are **90% accuracy, 5% latency, and 5% cost**; historical 80/10/10 results remain unchanged. The latency score consists of 75% normalized P50 and 25% normalized P90. The cost score uses the measured token charges across attempted documents, including cached input and billable reasoning within output. Keep missing usage explicit and preserve the raw request receipts. Each configuration receives the same frozen cases, independent labels, and grading method. [Shared retry and reliability assumptions](../README.md#evaluation-retry-policy)
 
 Evaluation Lab shows matrices by default. **Underlying Measurements** contains the class rates, reliability counts, timings, and estimated token charges. **Request and Response Traces** contains request inputs, instructions, schemas, and model outputs. Estimates use recorded usage and pricing. Actual charges appear on the invoice.
 
