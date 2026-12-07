@@ -17,6 +17,7 @@ from kyb.demo.state import ADDRESS_EVIDENCE, AFTER, BEFORE, DOCUMENT_EVIDENCE, L
 from kyb.demo_app import watch_executions
 from kyb.tests.test_demo import enter_source_check
 from kyb.submission_smoke import BudgetedResponses, SpendLimit
+from kyb.submission_validation import PUBLIC_REFERENCE_CASE
 
 
 ADDRESS_DESCRIPTION = "Please submit a current document showing your registered business address to complete your business verification."
@@ -156,6 +157,35 @@ class DemoUXTests(unittest.TestCase):
         self.assertIn("Demo navigation", [caption.value for caption in self.app.caption])
         self.click("Open in Risk Operations")
         self.assertEqual(self.app.selectbox(key="demo-perspective").value, "Risk Operations")
+        self.assertTrue(self.has("Human review required"))
+
+    def test_public_registry_scenario_replays_the_original_specialist_outcome(self):
+        self.app.selectbox(key="demo-workflow").select(AFTER).run()
+        scenarios = self.app.selectbox(key="demo-scenario")
+        self.assertIn("Missing street address", scenarios.options)
+        self.assertIn("Public registry lookup · Columbia Sportswear", scenarios.options)
+        scenarios.select(PUBLIC_REFERENCE_CASE).run()
+        self.assertTrue(self.has("Columbia Sportswear Company"))
+        self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
+        for label in ("Verify business", "Continue to document", "Add sample document"):
+            self.click(label)
+        self.assertTrue(self.has("CP-V204.pdf"))
+        self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
+        self.assertIn("Use Recorded Execution for the Columbia Sportswear benchmark.",
+                      self.app.info[0].value)
+        self.app.radio(key="demo-execution-mode").set_value(RECORDED).run()
+        with patch("kyb.demo.execution.OpenAI") as sdk:
+            self.click("Submit for verification")
+        sdk.assert_not_called()
+        demo = self.app.session_state["demo-session"]
+        case = demo.latest(PUBLIC_REFERENCE_CASE, AFTER)
+        self.assertEqual(case.intake.source_hash, case.run["document_sha256"])
+        self.assertEqual(case.run["actual"], "review")
+        self.assertEqual(case.outcome, "review")
+        self.assertIn("validation-only", case.run["replay_policy"]["policy_version"])
+        self.assertTrue(self.has("Your evidence is with a specialist"))
+        self.assertIsNone(demo.latest("CP-V205", AFTER))
+        self.click("Open in Risk Operations")
         self.assertTrue(self.has("Human review required"))
 
     def test_live_single_submission_survives_navigation_and_monitor(self):

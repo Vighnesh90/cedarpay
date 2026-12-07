@@ -457,7 +457,7 @@ def public_reference():
     discovery = as_mapping(receipt.get("discovery"))
     section("Columbia Sportswear Company", "CP-V204 · public reference in the integrated validation")
     finding("Human review required", run["reason"], badge=chip("Observed decision", "amber"))
-    st.caption("This read-only validation case used a synthetic test document and a public registry identifier "
+    st.caption("This archived run used a synthetic test document and a public registry identifier "
                "under an evaluator-only identifier rule.")
     left, right = st.columns([1, 1.12], gap="large")
     with left:

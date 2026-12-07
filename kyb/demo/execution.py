@@ -17,16 +17,20 @@ from openai import OpenAI
 from pydantic import ValidationError
 
 from kyb.agents import estimate, investigate, redact, routing_settings, run_stage
-from kyb.core import DECISION_ENGINE, apply_result, decision, read_json, record_event
+from kyb.core import DECISION_ENGINE, apply_result, decision, policy_reference_date, read_json, record_event
 from kyb.demo_replay import STAGE_TYPES, VALIDATION_RECEIPT, restore_stages
 from kyb.evaluate import corpus_fingerprint, workflow_fingerprint
 from kyb.submission_results import EVALUATIONS, load_report, locate_report
 from kyb.submission_smoke import BudgetedResponses
-from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, load_panel
+from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, load_panel, panel_policy
 from kyb.demo.state import (LIVE, POLICY, PROFILES, RECORDED, SCENARIOS, VALIDATION, fixture_intake, now,
                             scenario_profile)
 
 logger = logging.getLogger(__name__)
+PUBLIC_REFERENCE_LIVE_BLOCKER = (
+    "Use Recorded Execution for the Columbia Sportswear benchmark. The archived lookup used an "
+    "evaluation-only registry rule."
+)
 
 STAGE_ORDER = ("extraction", "cedar_guard", "identification", "address_verification", "validation", "decision")
 STAGE_TITLES = {
@@ -133,14 +137,14 @@ def validate_recorded_stage(key, raw):
     return stage
 
 
-def recheck_recorded_policy(case, run):
+def recheck_recorded_policy(case, run, policy):
     """Run today's sandbox decision policy over the original bound evidence, with no inference."""
     if (run["document_sha256"] != case.intake.source_hash
             or not case.intake.same_evidence(fixture_intake(case.scenario_id))
             or as_mapping(run["stages"].get("decision", {}).get("output")).get("disposition") != run["actual"]):
         return "review", "The archived decision could not be bound to the current submission.", {}
     typed = restore_stages(run["stages"])
-    outcome, reason = decision(POLICY, case.intake.profile, case.intake.document, typed, run["address"])
+    outcome, reason = decision(policy, case.intake.profile, case.intake.document, typed, run["address"])
     return outcome, reason, typed
 
 
@@ -154,20 +158,29 @@ def apply_recording(case, run):
     outcome = run["actual"]
     case.resolved = now()
     record_event(case.record, RECORDED, f"Opened {run['id']} · {outcome}")
+    policy = POLICY
+    if case.scenario_id == PUBLIC_REFERENCE_CASE:
+        policy = panel_policy(PUBLIC_REFERENCE_CASE, policy_reference_date(POLICY).isoformat())
     try:
-        current, reason, stages = recheck_recorded_policy(case, run)
+        current, reason, stages = recheck_recorded_policy(case, run, policy)
+        if current == "verified" and policy is not POLICY:
+            # An evaluation-only rule cannot authorize merchant payments.
+            policy = POLICY
+            current, reason, stages = recheck_recorded_policy(case, run, policy)
     except (ValidationError, KeyError, TypeError, ValueError):
         current, reason, stages = "review", "The archived evidence could not be evaluated under current policy.", {}
-    case.run = {**run, "replay_policy": {"outcome": current, "reason": reason, "policy_version": POLICY["version"],
+    case.run = {**run, "replay_policy": {"outcome": current, "reason": reason, "policy_version": policy["version"],
                                        "workflow_sha256": workflow_fingerprint()}}
     if current == "verified" and outcome != "verified":
         case.record["outcome"] = outcome
         record_event(case.record, DECISION_ENGINE, "The archived submission has no original approval.")
         return
-    apply_result(case.record, {"outcome": current, "reason": reason, "stages": stages}, POLICY)
+    apply_result(case.record, {"outcome": current, "reason": reason, "stages": stages}, policy)
 
 
-def live_blocker():
+def live_blocker(scenario_id=None):
+    if scenario_id == PUBLIC_REFERENCE_CASE:
+        return PUBLIC_REFERENCE_LIVE_BLOCKER
     models, _ = routing_settings()
     if os.getenv("CEDARPAY_DEMO_LIVE") != "1":
         return "Enable live demo submissions with CEDARPAY_DEMO_LIVE=1 when starting the server."
@@ -204,6 +217,8 @@ class LiveJob:
 
 
 def start_live(case):
+    if case.scenario_id == PUBLIC_REFERENCE_CASE:
+        raise ValueError(PUBLIC_REFERENCE_LIVE_BLOCKER)
     if not live_ready():
         raise ValueError("Live execution needs an enabled demo environment, a key and priced model routes.")
     if case.job or case.execution:

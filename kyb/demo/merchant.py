@@ -178,7 +178,7 @@ def intake_document(demo, scenario, workflow, execution, intake, set_page, on_li
 
         submitted = replace(selected, profile=intake.profile) if selected else None
         archive = recorded_run(scenario, submitted) if submitted and workflow == AFTER and execution == RECORDED else None
-        blocker = live_blocker() if workflow == AFTER and execution != RECORDED else None
+        blocker = live_blocker(scenario) if workflow == AFTER and execution != RECORDED else None
         if blocker:
             st.info(blocker)
         elif submitted and workflow == AFTER and execution == RECORDED and not archive:

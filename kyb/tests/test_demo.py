@@ -7,8 +7,9 @@ from unittest.mock import patch
 from kyb.demo.execution import (LiveJob, apply_recording, poll_live, public_reference_run, recorded_run,
                                 start_live, validate_recorded_stage, web_calls)
 from kyb.demo.review import approval_issues, lookup_registry, save_review
-from kyb.demo.state import AFTER, BEFORE, LIVE, PROFILES, DemoSession, fixture_intake
+from kyb.demo.state import AFTER, BEFORE, LIVE, POLICY, PROFILES, DemoSession, fixture_intake
 from kyb.display_text import decision_text, integrity_text
+from kyb.submission_validation import PUBLIC_REFERENCE_CASE
 from kyb.tests.test_kyb import address_stages
 
 
@@ -127,6 +128,21 @@ class DemoReplay(unittest.TestCase):
         self.assertFalse(case.active)
         self.assertEqual(case.run["actual"], "verified")
         self.assertEqual(case.run["replay_policy"]["outcome"], "resubmit")
+
+    def test_public_benchmark_cannot_use_validation_policy_to_enable_payments(self):
+        case = DemoSession().submit(PUBLIC_REFERENCE_CASE, AFTER)
+        run = recorded_run(PUBLIC_REFERENCE_CASE, case.intake)
+        with patch("kyb.demo.execution.decision", side_effect=[
+            ("verified", "Matched under the evaluation rule."),
+            ("resubmit", "The registration number does not match the allowed registry format."),
+        ]) as decide:
+            apply_recording(case, run)
+        self.assertEqual(decide.call_count, 2)
+        self.assertIs(decide.call_args.args[0], POLICY)
+        self.assertFalse(case.active)
+        self.assertEqual(case.run["replay_policy"]["policy_version"], POLICY["version"])
+        with self.assertRaisesRegex(ValueError, "Use Recorded Execution"):
+            start_live(case)
 
     def test_hosted_execution_retains_the_abstention_and_public_reference(self):
         case = DemoSession().submit("CP-V205", AFTER)
