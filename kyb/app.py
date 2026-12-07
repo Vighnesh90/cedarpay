@@ -748,7 +748,7 @@ def rate_text(count, total):
 
 def workflow_source(report):
     if report.get("dataset"):
-        return f'{report["dataset"]["version"]} · {report["address_mode"]} · independent golden labels'
+        return f'{report["dataset"]["version"]} · {report["address_mode"]} · expected outcomes recorded before testing'
     panel = (report.get("submission_smoke") or {}).get("panel")
     if panel == "hosted":
         return "Smoke v1 · hosted search configured. Actual tool invocation is reported below."
@@ -786,9 +786,9 @@ def case_results(report, alternate, key):
         st.info("No cases match this filter.")
         return
     st.dataframe([{"Case": rid, "Scenario": row["case_type"],
-                   "Expected": outcome_label(row["expected"]["outcome"]), "Final outcome": outcome_label(row["actual"]),
-                   "Exact": row["actual"] == row["expected"]["outcome"],
-                   "Latency (s)": seconds(row["latency_ms"]), "Estimated cost": money(row["estimated_cost"]),
+                   "Expected outcome": outcome_label(row["expected"]["outcome"]), "Actual outcome": outcome_label(row["actual"]),
+                   "Evaluation result": "Matched" if row["actual"] == row["expected"]["outcome"] else "Different",
+                   "Processing time (s)": seconds(row["latency_ms"]), "Estimated cost": money(row["estimated_cost"]),
                    **({"Comparison outcome": outcome_label(different[rid]["actual"])} if alternate else {})}
                   for rid, row in ids.items()],
                  hide_index=True, width="stretch")
@@ -934,7 +934,7 @@ def workflow_runs(reports, digests, historical_matrix_report, *, key="current"):
         st.caption(labels[picked].removeprefix(f"{setup_name(report)} · "))
         st.caption(workflow_source(report))
         if picked not in current:
-            st.info("Historical workflow revision. These receipts describe the build that produced them.")
+            st.info("Live results from an earlier workflow version.")
         counts = workflow_counts(report["rows"])
         for offset in (0, 3):
             for col, label in zip(st.columns(3), list(counts)[offset:offset + 3]):
@@ -1149,60 +1149,67 @@ def cedarmatch_lab(models, efforts):
         holdout = None
     route = models["validation"], efforts["validation"]
     with selected_model_section(STAGE_NAMES["validation"], configurations, route):
-        if recommendation:
-            result = recommendation["workflow"]
-            st.write(f'Development accuracy · Python only {baseline["correct"]}/{baseline["total"]} '
-                     f'({baseline["accuracy"]:.1%}) → hybrid {result["correct"]}/{result["total"]} '
-                     f'({result["balanced_accuracy_percent"]:.1f}%).')
-            st.write(f'{result["legitimate_matches_recovered"]} legitimate matches recovered · '
-                     f'{result["false_accepts"]} observed false accepts.')
-        else:
-            st.info("No configuration met the criteria for holdout selection.")
         comparison_table([compare_row(config["model"], config["reasoning"], config["scores"], config["rank"])
                           for config in sort_configurations(configurations)],
-                         "Balanced match and mismatch accuracy across the complete development workflow.")
-        with st.expander("Dataset, holdout and limitations"):
-            st.write(f'{report["dataset_version"]} · {report["development_cases"]} development cases · '
-                     f'{len(configurations)} configurations')
-            st.write("English-only, single-field comparisons use public registry material and controlled fictional sources. "
-                     "CedarMatch uses reference transcriptions in this benchmark. Real CedarLens extraction errors are outside its scope.")
-            st.caption(f'Configured route · {route[0]} · {route[1]} reasoning. Confirmation requires grounded holdout evidence.')
-            if holdout:
-                st.write(f'{holdout["evidence_passes"]}/{holdout["case_count"]} reserved cases passed source '
-                         'validation. Luna Medium has no measured holdout accuracy or latency.')
-                st.caption(f'Holdout requests · {holdout["api_requests"]} · spend USD {holdout["api_cost_usd"]:.2f}')
-                st.dataframe([{"Case": row["case_id"], "Evidence blocker": row["evidence_gap"]}
-                              for row in holdout["rows"]], hide_index=True, width="stretch")
-            else:
-                st.caption("The reserved holdout has no recorded result.")
-            st.markdown(f"[Source register and snapshots]({REPOSITORY_FILES}/evaluations/cedarmatch-v04/source-register.json)")
+                         "Balanced match and mismatch accuracy across the complete development workflow.", route=route)
+        st.write("Traditional matching logic handles straightforward matches and mismatches. AI is used for ambiguous "
+                 "business names and addresses where differences in formatting or wording may otherwise cause legitimate "
+                 "businesses to fail verification.")
+        if recommendation:
+            result = recommendation["workflow"]
+            st.write(f'GPT-6 Luna Medium improved workflow accuracy from {baseline["correct"]}/{baseline["total"]} '
+                     f'({baseline["accuracy"]:.1%}) to {result["correct"]}/{result["total"]} '
+                     f'({result["correct"] / result["total"]:.1%}), recovering '
+                     f'{result["legitimate_matches_recovered"]} legitimate matches and introducing '
+                     f'{result["false_accepts_introduced"]} incorrect matches on this panel.')
+        else:
+            st.info("No configuration met the criteria for testing on reserved cases.")
+        render_scoring_methodology(
+            "The accuracy score averages the rate of correct matches and the rate of correct mismatches. "
+            "Recovering legitimate matches reduces unnecessary merchant friction. Correctly rejecting mismatches "
+            "helps prevent incorrect approvals. To qualify for holdout testing, a configuration had to recover "
+            "matches, introduce zero incorrect matches and return usable answers for all mismatches routed to AI.",
+            model_scope="This comparison tested Luna, Terra and Sol with compatible reasoning settings.",
+        )
         with st.expander("Underlying Measurements"):
-            known_cost = sum(config["known_cost_usd"] for config in configurations)
-            unpriced = sum(config["unpriced_attempts"] for config in configurations)
-            st.caption(f'Usage-based recorded spend · USD {known_cost:.5f} · {unpriced} attempts without pricing')
-            st.caption(f'Python matched {eligible["correct"]}/{eligible["total"]} AI-eligible cases, '
-                       f'with {baseline["false_rejects"]} false rejections across all development cases.')
+            st.caption(f'Python alone was correct on {eligible["correct"]}/{eligible["total"]} ambiguous comparisons '
+                       "that qualified for AI. Latency and average API cost cover these comparisons, including retries.")
             st.dataframe([{
-                "Rank": config["rank"], "Model": config["model"], "Reasoning": config["reasoning"],
+                "Model": config["model"], "Reasoning effort": config["reasoning"],
                 "Workflow correct": f'{config["workflow"]["correct"]}/{config["workflow"]["total"]}',
-                "AI-eligible correct": f'{config["ai_eligible"]["correct"]}/{config["ai_eligible"]["total"]}',
-                "Usable AI answers": config["usable_ai_answers"],
-                "Matches recovered": config["workflow"]["legitimate_matches_recovered"],
-                "False accepts introduced": config["workflow"]["false_accepts_introduced"],
-                "False rejections": config["workflow"]["false_rejects"],
+                "Ambiguous comparisons correct": f'{config["ai_eligible"]["correct"]}/{config["ai_eligible"]["total"]}',
+                "Legitimate matches recovered": config["workflow"]["legitimate_matches_recovered"],
+                "Incorrect matches introduced": config["workflow"]["false_accepts_introduced"],
                 "P50 (s)": config["measurements"]["p50_seconds"],
                 "P90 (s)": config["measurements"]["p90_seconds"],
-                "Recorded cost (USD)": config["known_cost_usd"],
-                "Unpriced attempts": config["unpriced_attempts"], "Timeouts": config["timeouts"],
-                "Retries": config["measurements"]["retries"], "Weighted score": config["scores"]["overall"],
-            } for config in configurations], hide_index=True, width="stretch")
-        render_scoring_methodology(
-            "Accuracy averages match and mismatch correctness over the whole development workflow. "
-            "Holdout selection requires match recovery, zero observed false accepts, and usable answers for "
-            "all mismatches routed to AI. Timing and cost cover AI-eligible cases including retries.",
-            model_scope="This sweep measured Luna, Terra and Sol with API-compatible reasoning settings. "
-                        "Astra was outside the CedarMatch development protocol.\n\n",
-        )
+                "US$ per AI comparison": config["measurements"]["average_cost_usd"],
+            } for config in configurations], hide_index=True, width="stretch", column_config={
+                "P50 (s)": st.column_config.NumberColumn(format="%.2f"),
+                "P90 (s)": st.column_config.NumberColumn(format="%.2f"),
+                "US$ per AI comparison": st.column_config.NumberColumn(format="%.6f"),
+            })
+        with st.expander("Dataset, Holdout and Limitations"):
+            st.markdown("**Evaluation approach**")
+            st.write("We compared Python-only matching against AI-assisted matching using English-language, single-field "
+                     "comparisons derived from public business records and controlled test cases. To isolate CedarMatch’s "
+                     "performance, we used reference text from the documents rather than live CedarLens extraction results.")
+            st.caption(f'{report["development_cases"]} unique comparisons across {len(configurations)} configurations, '
+                       f'with {sum(config["ai_eligible"]["total"] for config in configurations)} AI-assisted case executions.')
+            st.markdown("**Holdout status**")
+            if holdout:
+                st.write(f'{holdout["case_count"]} additional cases were reserved. Five lack supporting source documents. '
+                         "One genuine registration certificate could not pass source validation because its text could "
+                         "not be extracted. No model testing occurred on the reserved cases.")
+                with st.expander("Source validation by case"):
+                    st.dataframe([{"Case": row["case_id"], "Evidence blocker": row["evidence_gap"]}
+                                  for row in holdout["rows"]], hide_index=True, width="stretch")
+            else:
+                st.caption("The reserved set has no recorded result.")
+            st.markdown("**Limitations**")
+            st.write("The results demonstrate the potential benefit of combining deterministic matching with AI. "
+                     "Performance on independently validated reserved cases, multilingual comparisons and cases "
+                     "involving CedarLens extraction errors remains unvalidated.")
+            st.markdown(f"[Source register and snapshots]({REPOSITORY_FILES}/evaluations/cedarmatch-v04/source-register.json)")
         with st.expander("Agent Details"):
             config = st.selectbox("Evaluation configuration", range(len(configurations)),
                                   format_func=lambda i: f'{configurations[i]["model"]} · '
@@ -1258,64 +1265,81 @@ def cedarlocate_lab(models, efforts):
     configurations = sort_configurations(report["configurations"])
     review = report["evidence_review"]
     development_results = sum(len(config["rows"]) for config in configurations)
-    failures = sum(row["evaluation_outcome"] != "gradable" for config in configurations for row in config["rows"])
     route = models["address_verification"], efforts["address_verification"]
     with selected_model_section(STAGE_NAMES["address_verification"], configurations, route):
         comparison_table(
             [compare_row(config["model"], config["reasoning"], config["scores"], config["rank"])
              for config in configurations],
-            "Equal average of address discovery and high-quality evidence accuracy.",
+            "Equal average of address discovery and high-quality evidence accuracy.", route=route,
         )
-        with st.expander("Dataset, holdout and limitations"):
-            st.write(f'{development_results} recorded hosted-search development cases across {len(configurations)} configurations '
-                     f'({len(report["development_cases"])} distinct merchants).')
-            st.caption(f'{report["reserved_holdout_cases"]} reserved merchants. Source preflight is complete. '
-                       'Independent sign-off and hosted confirmation are pending.')
-            st.write("Public businesses, branch ambiguity and fictional negative controls. CedarLocate searches when "
-                     "an eligible document lacks a required address. Python verifies source support and identity. "
-                     "Unknown, conflicting or inconclusive evidence goes to manual review.")
-            st.write(f'Codex checked {review["groups"]} blinded evidence groups. {review["inconclusive_claims"]} claims '
-                     f'remained inconclusive, and {review["unknown_groups"]} groups retained unknown sources. '
-                     'Independent human adjudication is pending. Formatting and multi-branch ambiguity limit exact-match accuracy.')
-            st.markdown(f"[Dataset]({REPOSITORY_FILES}/cedarlocate/golden_v1.json) · "
-                        f"[Evidence audit]({REPOSITORY_FILES}/evaluations/cedarlocate-v1/final/source-audit.json)")
+        st.write("CedarLocate independently researches a business address when the submitted document does not contain "
+                 "the required address. This can reduce manual research and unnecessary requests for additional documentation.")
+        if configurations:
+            selected = configurations[0]
+            measurements = selected["measurements"]
+            address = selected["accuracy"]["address_discovery"]
+            evidence = selected["accuracy"]["high_quality_evidence"]
+            st.write(f'GPT-6 Luna Low led the comparison with {address["correct"]}/{address["checks"]} correct discovery outcomes '
+                     f'and {evidence["correct"]}/{evidence["checks"]} supported outcomes, along with the fastest median '
+                     f'processing time ({measurements["p50_seconds"]:.2f} s) and lowest estimated cost '
+                     f'(US${measurements["average_cost_usd"]:.5f} per case).')
+        render_scoring_methodology(
+            "| Metric | Weight within accuracy | How it is measured |\n"
+            "| --- | ---: | --- |\n"
+            "| Address discovery | 50% | Find the correct address or correctly determine that a reliable address cannot be established. |\n"
+            "| High-quality evidence | 50% | Support the result with credible source evidence about the same business. |\n\n"
+            "A plausible address may belong to another business or branch. Both components credit appropriate abstention "
+            "and include unusable responses in their denominators. Costs include web-search charges.",
+        )
         with st.expander("Underlying Measurements"):
-            spend = report["known_expenditure_usd"] + report["reused_preflight_known_expenditure_usd"]
-            st.caption(f"Estimated development and compatibility spend · USD {spend:.2f} · "
-                       f'{report["unpriced_attempts"]} development attempts without pricing · '
-                       f'{failures} unusable response after retry')
-            columns = {
-                "address_discovery": "Address discovery (50%)",
-                "high_quality_evidence": "High-quality evidence (50%)",
-            }
+            st.caption("Correct outcomes include cases where the agent appropriately withheld an address.")
             rows = []
             for config in configurations:
                 measured = config["measurements"]
                 row = {"Model": config["model"], "Reasoning effort": config["reasoning"]}
-                for key, label in columns.items():
+                for key, label in (("address_discovery", "Address discovery"), ("high_quality_evidence", "High-quality evidence")):
                     counts = config["accuracy"][key]
                     correct, total = counts["correct"], counts["checks"]
-                    row[label] = f"{correct / total:.0%} ({correct}/{total})"
+                    row[label] = f"{correct}/{total} ({correct / total:.0%})"
                 row.update({"P50 (s)": measured["p50_seconds"], "P90 (s)": measured["p90_seconds"],
                             "Estimated US$ per case": measured["average_cost_usd"],
-                            "Priced cases": f'{measured["priced_documents"]}/{measured["attempted_documents"]}',
-                            "Retries": measured["retries"],
-                            "Unusable responses": sum(row["evaluation_outcome"] != "gradable" for row in config["rows"])})
+                            "Priced cases": f'{measured["priced_documents"]}/{measured["attempted_documents"]}'})
                 rows.append(row)
             st.dataframe(rows, hide_index=True, width="stretch", column_config={
                 "P50 (s)": st.column_config.NumberColumn(format="%.2f"),
                 "P90 (s)": st.column_config.NumberColumn(format="%.2f"),
-                "Estimated US$ per case": st.column_config.NumberColumn(format="%.6f"),
+                "Estimated US$ per case": st.column_config.NumberColumn(format="%.5f"),
             })
-        render_scoring_methodology(
-            "| Metric | Weight within accuracy | How it is measured |\n"
-            "| --- | ---: | --- |\n"
-            "| Address discovery | 50% | Match the expected status and normalized address. |\n"
-            "| High-quality evidence | 50% | Support a correct address with verified evidence. |\n\n"
-            "Both components credit appropriate abstention and count unusable responses. Estimates include tool charges.",
-            model_scope="Luna Low led development and had the lowest P50, P90 and estimated cost per case. "
-                        "The compatibility check defined the tested Luna, Sol and Astra configurations.\n\n",
-        )
+        with st.expander("Dataset, Holdout and Limitations"):
+            st.markdown("**Evaluation dataset**")
+            st.write(f'{len(report["development_cases"])} distinct business cases were evaluated across '
+                     f'{len(configurations)} model and reasoning configurations using genuine web search, '
+                     f'producing {development_results} recorded development results.')
+            st.table([{"Case type": label, "Cases": count} for label, count in (
+                ("Readily discoverable addresses", 10), ("More challenging addresses", 4),
+                ("Ambiguous business locations", 3), ("Fictional businesses", 3), ("Total", 20),
+            )])
+            st.caption("Difficulty categories reflect expected search difficulty.")
+            st.markdown("**Expected answers and evidence validation**")
+            st.write("Expected business addresses and outcomes were established before model testing. "
+                     "The expected address was withheld during discovery. Retrieved URLs and excerpts were checked "
+                     "for source credibility and support for the expected business identity and physical address.")
+            st.write(f'The review grouped repeated source evidence into {review["groups"]} groups. '
+                     f'{review["unknown_groups"]}/{review["groups"]} groups included sources whose quality could not be established. '
+                     f'For {review["inconclusive_claims"]}/{review["claims"]} source excerpts, the review could not establish '
+                     "whether the excerpt supported the address. Independent human review remains pending.")
+            st.markdown("**Holdout status**")
+            st.write(f'{report["reserved_holdout_cases"]} additional cases were reserved. The offline checks confirmed '
+                     'that the cases were distinct from development cases and that Luna Low could use web search. '
+                     'Live testing on the reserved cases has not occurred.')
+            st.markdown("**Limitations**")
+            st.write("The dataset is relatively small and disproportionately represents US bookstores and publicly "
+                     "documented business headquarters. The results do not establish performance across all industries or countries.")
+            st.caption("Verification uses a discovered address only when credible evidence ties it to the same registered "
+                        "business. A confirmed mismatch, no result or only low-quality sources prompts a request for address evidence. "
+                       "Unclear source credibility or conflicting address types go to human review.")
+            st.markdown(f"[Dataset]({REPOSITORY_FILES}/cedarlocate/golden_v1.json) · "
+                        f"[Evidence audit]({REPOSITORY_FILES}/evaluations/cedarlocate-v1/final/source-audit.json)")
         with st.expander("Agent Details"):
             pick = st.selectbox("Evaluation configuration", range(len(configurations)), key="cedarlocate-case-config",
                                 format_func=lambda i: f'{configurations[i]["model"]} · {configurations[i]["reasoning"]}')
@@ -1339,6 +1363,169 @@ def cedarlocate_lab(models, efforts):
         recorded_traces(configurations, "cedarlocate")
 
 
+DECISION_MATRIX = (
+    ("Visual integrity", "HIGH manipulation risk", "Fail this document and request replacement evidence"),
+    ("Visual integrity", "Inconclusive or unavailable assessment", "Refer to human review"),
+    ("Visual integrity", "LOW manipulation risk", "Continue remaining checks"),
+    ("Eligibility", "Outside the supported US automation policy", "Refer to human review"),
+    ("Eligibility", "Document type or issuer explicitly ineligible", "Request replacement evidence"),
+    ("Eligibility", "Document type, issuer or eligibility cannot be corroborated", "Refer to human review"),
+    ("Completeness", "Source pagination shows missing pages", "Request the complete document"),
+    ("Completeness", "Only selected pages were analyzed, or required source text is unreadable or conflicting",
+     "Refer to human review"),
+    ("Completeness", "A required field is missing", "Request additional evidence, or check address lookup eligibility"),
+    ("Expiry", "Document is expired", "Request replacement evidence"),
+    ("Expiry", "No expiry date is stated", "Request a document with an expiry date"),
+    ("Expiry", "Printed expiry is uncertain or disagrees with the extraction", "Refer to human review"),
+    ("Address", "Required address is absent from an eligible document with LOW visual risk",
+     "Research the address when source and identity checks permit"),
+    ("Address", "Credible sources corroborate an address for the same registered business, with an acceptable match",
+     "Continue remaining checks, including when another candidate differs"),
+    ("Address", "Confirmed address discrepancy, no address found, or only low-quality evidence", "Request address evidence"),
+    ("Address", "Lookup is ineligible or unavailable, source credibility is unclear, or address roles remain ambiguous",
+     "Refer to human review"),
+    ("Matching", "Registration number violates the required registry format", "Request replacement evidence"),
+    ("Matching", "Required fields disagree, reconciliation is inconsistent or a concern remains", "Refer to human review"),
+    ("Matching", "Exact or normalized match, or documented name or address wording is confirmed equivalent",
+     "Continue remaining checks"),
+    ("Analysis", "Required analysis stage or policy configuration is unavailable", "Stop verification and keep payments disabled"),
+    ("Final approval", "All document, evidence, expiry and matching checks pass", "Verify the business"),
+)
+
+
+def decision_engine_lab():
+    with result_section(DECISION_ENGINE, status="Verification policy"):
+        st.write("The Verification Decision Engine combines agent findings with explicit verification rules to determine "
+                 "whether a business can be verified, requires additional documentation or needs human review. "
+                 "The final decision is implemented using deterministic Python rules, ensuring consistent and auditable "
+                 "application of verification policy.")
+        st.markdown("**Decision policy**")
+        st.dataframe([{"Check": check, "Condition": condition, "Verification action": action}
+                      for check, condition, action in DECISION_MATRIX], hide_index=True, width="stretch", height=430)
+        with st.expander("Decision rule validation"):
+            st.write("Decision-rule tests verify that the engine applies the intended policy correctly when provided "
+                     "with specified agent findings.")
+            st.table([{"Scenario": "CP-V206 · altered registration number",
+                       "Expected under current policy": "Request replacement evidence",
+                       "Observed in the targeted live check": outcome_label(
+                           load_report("policy-v2-2/cp-v206-live-demo.json")["actual"])}])
+            st.caption("The targeted US-KYB-2.2 live check matched the same visual integrity rule (1/1).")
+            st.write("Passing decision-rule tests confirms correct application of verification policy. "
+                     "It does not establish that the underlying AI assessments are always correct.")
+        with st.expander("Replay of earlier agent findings"):
+            st.write("Previously recorded agent findings were processed through the current decision rules to confirm "
+                     "that the updated policy produces the intended outcomes without rerunning the AI agents.")
+            try:
+                replay = replay_workflow_receipts()
+            except (ValueError, KeyError, OSError):
+                st.warning("The archived evidence could not be replayed under the current policy.")
+            else:
+                matches = sum(row["current_expected"] == row["current_decision"] for row in replay)
+                changed = [row for row in replay if row["historical_decision"] != row["current_decision"]]
+                st.write(f'{matches}/{len(replay)} recorded executions matched the case expectations under replay. '
+                         f'{len(changed)}/{len(replay)} dispositions changed from the original live records.')
+                visual_changes = sum(row["visual_risk"] == "HIGH" and row["current_decision"] == "resubmit" for row in changed)
+                st.caption(f'{visual_changes} changed outcomes reflect the requirement to replace a document after a HIGH visual assessment.')
+                st.caption("Several saved findings still lack the evidence required for the expected outcome. "
+                           "Replay uses the original findings and cannot measure how the current agents would respond.")
+                st.dataframe([{
+                    "Receipt": row["receipt"], "Visual risk": row["visual_risk"],
+                    "Previous outcome": outcome_label(row["historical_decision"]),
+                    "Expected outcome": outcome_label(row["current_expected"]),
+                    "Replay outcome": outcome_label(row["current_decision"]), "Reason": row["reason"],
+                } for row in replay], hide_index=True, width="stretch")
+
+
+def workflow_summary(report):
+    rows = report["rows"]
+    counts = workflow_counts(rows)
+    exact, total = counts["Exact disposition"]
+    approvals, eligible = counts["Eligible approval rate"]
+    automated, _ = counts["Automation coverage"]
+    st.write(f'**{exact}/{total} final outcomes matched expectations.** '
+             f'The workflow approved {approvals}/{eligible} cases expected to be approved and made an automated final '
+             f'disposition on {automated}/{total} cases. An expected referral to human review counts as a match.')
+    st.dataframe([{
+        "Scenario": row["case_type"], "Expected outcome": outcome_label(row["expected"]["outcome"]),
+        "Actual outcome": outcome_label(row["actual"]),
+        "Evaluation result": "Matched" if row["expected"]["outcome"] == row["actual"] else "Different",
+        "Processing time (s)": seconds(row["latency_ms"]),
+    } for row in rows], hide_index=True, width="stretch")
+    st.caption(f'Processing time covers the complete workflow, including parallel checks, conditional lookups, '
+               f'local policy and any retries. Estimated API cost for this run was {money(report["total_estimated_cost"])} '
+               f'across {report["priced_requests"]}/{report["attempted_requests"]} requests with recorded pricing.')
+    with st.expander("Agent Details and Request and Response Traces"):
+        rid = st.selectbox("Inspect a case", range(len(rows)),
+                           format_func=lambda index: f'{rows[index]["id"]} · {rows[index]["case_type"]}',
+                           key="workflow-summary-case")
+        row = rows[rid]
+        st.write(row["reason"])
+        if basis := row["expected"].get("label_basis"):
+            st.caption(basis)
+        stage = st.selectbox("Inspect a stage", row["stages"], format_func=lambda name: STAGE_NAMES.get(name, name),
+                             key="workflow-summary-stage")
+        case_stage(row, stage, STAGE_NAMES.get(stage, stage))
+        exchanges = row["stages"][stage].get("exchanges", [])
+        if exchanges:
+            st.json(exchanges, expanded=False)
+
+
+def end_to_end_lab(digests, historical):
+    reports = saved_reports()
+    fingerprint = workflow_fingerprint()
+    current = [report for report in reports if report.get("workflow_sha256") == fingerprint
+               and report.get("policy_version") == POLICY["version"] and report_matches_documents(report, digests)]
+    validation = [report for report in reports if (report.get("dataset") or {}).get("version") == "submission-validation-v2"]
+    def complete(report):
+        return {row["id"] for row in report["rows"]} == set(VALIDATION_CASES)
+
+    current_panel = next((report for report in current if complete(report)), None)
+    earlier_panel = next((report for report in validation if complete(report)), None)
+    followup = next((report for report in validation if report.get("validation_scope") == "hosted_follow_up"), None)
+    with result_section("End-to-End Evaluation", status="Workflow outcomes"):
+        st.write("Individual agent evaluations measure how well each agent performs its assigned task. Decision engine "
+                 "tests verify that the rules are applied correctly. End-to-end evaluation tests whether the complete "
+                 "workflow produces the expected business verification outcome.")
+        if current_panel is None:
+            st.write("The current workflow has no complete live end-to-end evaluation on the seven-case panel.")
+            targeted = load_report("policy-v2-2/cp-v206-live-demo.json")
+            st.write(f'One targeted live check under US-KYB-2.2 exercised the replacement policy. The altered registration (CP-V206) '
+                     f'received the expected request for replacement evidence in {targeted["latency_ms"] / 1000:.3f} seconds '
+                     f'at an estimated API cost of {money(targeted["estimated_cost"])}.')
+        primary = current_panel or earlier_panel
+        if primary:
+            st.markdown("**Latest complete live panel**" if current_panel else "**Latest complete live panel · earlier workflow**")
+            st.write("The panel covers routine approval, translation, ambiguous matching, supported and unsupported "
+                     "address searches, visual manipulation and expired evidence. They were chosen to exercise distinct "
+                     "verification paths across seven cases. Expected outcomes were set before live API calls using the test documents, "
+                     "policy and public records for the registry lookup.")
+            workflow_summary(primary)
+        previous = [report for report in reports if report is not primary and report is not followup and report not in current]
+        if previous or followup:
+            with st.expander("Previous workflow evaluations"):
+                if followup:
+                    row = followup["rows"][0]
+                    st.markdown("**Columbia Sportswear address lookup · additional live workflow test**")
+                    st.write("This run retried the public registry case to test whether verbatim source quotes would "
+                             "corroborate the candidate address. The search found the expected address, but the Oregon "
+                             "filing used a URL variant and the company FAQ quotation extended beyond the registered excerpt.")
+                    st.write(f'The evidence checks left both citations inconclusive, so the workflow sent the case to '
+                             f'human review instead of the expected approval. The {row["latency_ms"] / 1000:.3f} seconds '
+                             f'measured the complete earlier workflow run. The case has no recorded confirmation under '
+                             f'the current implementation.')
+                    with st.expander("Columbia Sportswear findings and API trace"):
+                        case_results(followup, None, "lookup-followup")
+                        exchanges = {STAGE_NAMES.get(name, name): stage["exchanges"]
+                                     for name, stage in row["stages"].items() if stage.get("exchanges")}
+                        st.json(exchanges, expanded=False)
+                if previous:
+                    workflow_runs(previous, digests, historical, key="previous-workflow")
+        other_current = [report for report in current if report is not primary and report is not followup]
+        if other_current:
+            with st.expander("Other current workflow tests"):
+                workflow_runs(other_current, digests, historical, key="other-current-workflow")
+
+
 def lab(*, allow_live=True):
     st.title("Evaluation Lab")
     labels = current_golden()
@@ -1355,94 +1542,8 @@ def lab(*, allow_live=True):
                       retrospective=load_report("cedarguard-text-removal/results.json"))
         cedarmatch_lab(models, efforts)
         cedarlocate_lab(models, efforts)
-        fingerprint = workflow_fingerprint()
-        all_reports = saved_reports()
-        current = [report for report in all_reports if report.get("workflow_sha256") == fingerprint
-                   and report_matches_documents(report, digests)]
-        validation = [report for report in all_reports if (report.get("dataset") or {}).get("version")
-                      == "submission-validation-v2"]
-        full_panel = next((report for report in validation if len(report["rows"]) == len(VALIDATION_CASES)), None)
-        follow_up = next((report for report in [*current, *validation]
-                          if report.get("validation_scope") == "hosted_follow_up"), None)
-        earlier = [report for report in all_reports if report not in current]
-        smoke = {report["submission_smoke"]["panel"]: report for report in earlier if report.get("submission_smoke")}
-        latest = full_panel or next(iter(current), smoke.get("scored"))
-        with result_section(STAGE_NAMES["decision"], status="Deterministic policy rules"):
-            st.write("CedarGuard supplies a probabilistic visual assessment. The engine enforces the decision matrix in Python.")
-            st.table([
-                {"CedarGuard assessment": "HIGH", "Policy action": "Fail this document and request replacement evidence"},
-                {"CedarGuard assessment": "LOW", "Policy action": "Pass the visual check and continue verification"},
-                {"CedarGuard assessment": "Inconclusive or unavailable", "Policy action": "Refer to human review"},
-            ])
-            st.caption("The CedarGuard schema has no MEDIUM classification.")
-            st.table([
-                {"Business address finding": finding, "Policy action": action}
-                for finding, action in (
-                    ("Exact or equivalent address match", "Continue verification"),
-                    ("Multiple credible sources with an acceptable match", "Continue verification"),
-                    ("Confirmed different address with no acceptable match", "Request additional documentation"),
-                    ("No address found", "Request additional documentation"),
-                    ("Only poor-quality evidence found", "Request additional documentation"),
-                    ("Unclear source credibility", "Refer to human review"),
-                    ("Ambiguous address type or interpretation", "Refer to human review"),
-                )
-            ])
-            try:
-                replay = replay_workflow_receipts()
-            except (ValueError, KeyError, OSError):
-                st.warning("The archived evidence could not be replayed under the current policy.")
-            else:
-                st.caption(f'Offline replay of {len(replay)} recorded executions · {POLICY["version"]}')
-                st.dataframe([{
-                    "Receipt": row["receipt"], "Visual risk": row["visual_risk"],
-                    "Historical decision": outcome_label(row["historical_decision"]),
-                    "Current policy expectation": outcome_label(row["current_expected"]),
-                    "Current policy outcome": outcome_label(row["current_decision"]), "Rationale": row["reason"],
-                } for row in replay], hide_index=True, width="stretch")
-            if latest:
-                st.caption(workflow_source(latest))
-                if latest in earlier:
-                    st.caption("Historical workflow revision")
-                st.dataframe([{
-                    "Case": row["id"], "Expected decision": outcome_label(row["expected"]["outcome"]),
-                    "Observed decision": outcome_label(row["actual"]), "Decision rationale": row["reason"],
-                } for row in latest["rows"]], hide_index=True, width="stretch")
-            else:
-                st.info("No workflow dispositions are available.")
-            if follow_up:
-                row = follow_up["rows"][0]
-                st.caption(f'Hosted follow-up · {row["id"]} · {outcome_label(row["actual"])}')
-                st.write(row["reason"])
-        status = ("Validation v2 and hosted follow-up recorded" if follow_up else
-                  "Validation v2 recorded · hosted follow-up pending" if full_panel else
-                  "Validation v2 prepared · awaiting live run")
-        with result_section("End-to-End Evaluation — Workflow outcomes", status=status):
-            if not full_panel:
-                st.info("The seven-case validation panel is frozen. Live outcomes, eligible approval, automation and "
-                        "hosted lookup coverage for this panel are pending the targeted run.")
-                st.caption("Sample documents contains the revised evidence and predeclared outcomes.")
-            if follow_up:
-                row = follow_up["rows"][0]
-                st.info(f'Recorded hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
-                        f'{seconds(row["latency_ms"])} s · {money(row["estimated_cost"])}')
-            ordered = ([full_panel] if full_panel else [])
-            ordered.extend(report for report in current if report is not full_panel)
-            if ordered:
-                workflow_runs(ordered, digests, historical)
-            historical_reports = [report for report in earlier if report is not full_panel]
-            if historical_reports and (not ordered or st.checkbox("Show historical smoke and older workflows",
-                                                                  key="previous-workflows")):
-                if len(smoke) == 3:
-                    recorded = [row for report in smoke.values() for row in report["rows"]]
-                    hits = workflow_counts(smoke["scored"]["rows"])["Exact disposition"]
-                    requests = sum(report["priced_requests"] for report in smoke.values())
-                    cost = sum(report["total_estimated_cost"] for report in smoke.values())
-                    latency = median(row["latency_ms"] for row in recorded) / 1000
-                    st.caption(f"Historical smoke v1 · {sum(row['actual'] == 'review' for row in recorded)}/{len(recorded)} "
-                               f"manual review · {hits[0]}/{hits[1]} exact on the scored panel · {latency:.2f} s median · "
-                               f"{money(cost)} across {requests} priced requests.")
-                workflow_runs([*([smoke["scored"]] if "scored" in smoke else []),
-                               *(report for report in historical_reports if report is not smoke.get("scored"))], digests, historical, key="historical")
+        decision_engine_lab()
+        end_to_end_lab(digests, historical)
     with samples:
         revised = {rid: case["label"] for rid, case in load_panel()["cases"].items()}
         sample_documents({**revised, **labels})

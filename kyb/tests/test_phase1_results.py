@@ -84,7 +84,7 @@ phase1_measurements(report, [row])
         self.assertIn("Spanish · Provisional AI-generated reference · 1 check", tooltip)
         self.assertNotIn("human-validated", tooltip)
         breakdown = translation_language_rows(report, [config])
-        self.assertEqual([(row["Source language"], row["Checks passed"]) for row in breakdown],
+        self.assertEqual([(row["Source language"], row["Correct translations / evaluated"]) for row in breakdown],
                          [("French", "1/1"), ("Spanish", "0/1")])
 
     def test_actual_case_trace_keeps_prompt_schema_input_and_output(self):
