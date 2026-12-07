@@ -13,10 +13,14 @@ from kyb.agents import AddressVerification, StageResult, run_stage
 from kyb.core import decision
 from kyb.demo.execution import STAGE_TYPES, LiveJob, recorded_run
 from kyb.demo.review import lookup_registry, save_review, supported_registry
-from kyb.demo.state import AFTER, BEFORE, LIVE, POLICY, RECORDED, DemoSession, fixture_intake
+from kyb.demo.state import ADDRESS_EVIDENCE, AFTER, BEFORE, DOCUMENT_EVIDENCE, LIVE, POLICY, RECORDED, DemoSession, fixture_intake
 from kyb.demo_app import watch_executions
 from kyb.tests.test_demo import enter_source_check
 from kyb.submission_smoke import BudgetedResponses, SpendLimit
+
+
+ADDRESS_DESCRIPTION = "Please submit a current document showing your registered business address to complete your business verification."
+DOCUMENT_DESCRIPTION = "Please submit a valid, current business document to complete your business verification."
 
 
 class DemoUXTests(unittest.TestCase):
@@ -29,6 +33,17 @@ class DemoUXTests(unittest.TestCase):
 
     def has(self, text):
         return any(text in item.proto.body for item in self.app.get("html"))
+
+    def assert_replacement_banner(self, description):
+        banners = [item.proto.body for item in self.app.get("html") if 'class="cedar-notice-copy' in item.proto.body]
+        self.assertEqual(len(banners), 1)
+        for text in ("Action required", "Additional verification required", description):
+            self.assertIn(text, banners[0])
+        self.assertNotIn(DOCUMENT_DESCRIPTION if description == ADDRESS_DESCRIPTION else ADDRESS_DESCRIPTION, banners[0])
+        buttons = [button.label for button in self.app.button]
+        self.assertEqual(buttons.count("Verify business"), 1)
+        self.assertNotIn("Replace evidence", buttons)
+        self.assertNotIn("Open in Risk Operations", buttons)
 
     def add_document(self):
         self.click("Verify business")
@@ -87,6 +102,45 @@ class DemoUXTests(unittest.TestCase):
         self.app.selectbox(key="demo-perspective").select("Risk Operations").run()
         self.app.radio(key="demo-risk-nav").set_value("Case workbench").run()
         self.assertTrue(self.has("Recorded decision · Verified by Risk Operations"))
+
+    def test_reviewer_replacement_banner_follows_the_recorded_reason(self):
+        for workflow, evidence_reason, description in (
+            (BEFORE, DOCUMENT_EVIDENCE, DOCUMENT_DESCRIPTION),
+            (BEFORE, ADDRESS_EVIDENCE, ADDRESS_DESCRIPTION),
+            (AFTER, ADDRESS_EVIDENCE, ADDRESS_DESCRIPTION),
+        ):
+            with (self.subTest(workflow=workflow, reason=evidence_reason),
+                  patch("kyb.demo.workbench.st.segmented_control", return_value="Review checks")):
+                self.app = AppTest.from_file("kyb/demo_app.py", default_timeout=15).run()
+                self.app.selectbox(key="demo-workflow").select(workflow).run()
+                self.app.selectbox(key="demo-scenario").select("CP-V205").run()
+                self.click("Verify business")
+                values = {"Legal business name": "Juniper Tide Logistics LLC",
+                          "Registered business address": "409 Current Lane, Portland, OR 97205"}
+                for widget in self.app.text_input:
+                    if widget.label in values:
+                        widget.set_value(values[widget.label])
+                for button in ("Continue to document", "Add sample document", "Submit for verification",
+                               "Open in Risk Operations", "Assign to me"):
+                    self.click(button)
+                if workflow == BEFORE:
+                    next(widget for widget in self.app.selectbox if widget.label == "Registered business address"
+                         ).select("Missing from document").run()
+                    self.click("Save match checks")
+                next(widget for widget in self.app.selectbox if widget.label == "Verification decision"
+                     ).select("resubmit").run()
+                next(widget for widget in self.app.selectbox if widget.label == "Reason for replacement"
+                     ).select(evidence_reason).run()
+                next(widget for widget in self.app.text_area if widget.label == "Reviewer rationale"
+                     ).set_value("Reviewed the available evidence.")
+                self.click("Record reviewer decision")
+                case = self.app.session_state["demo-session"].latest("CP-V205", workflow)
+                self.assertEqual(case.reviews[-1]["replacement_reason"], evidence_reason)
+                self.app.selectbox(key="demo-perspective").select("Merchant").run()
+                self.assert_replacement_banner(description)
+                self.click("Verify business")
+                self.assertEqual({widget.label: widget.value for widget in self.app.text_input if widget.label in values},
+                                 values)
 
     def test_specialist_review_keeps_the_demo_navigation_shortcut(self):
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
@@ -180,7 +234,7 @@ class DemoUXTests(unittest.TestCase):
         archive = recorded_run("CP-V205", intake)
         outcomes = {
             "found": ("verified", "Your business is verified."),
-            "not_found": ("more_evidence", "We need another document"),
+            "not_found": ("more_evidence", "Additional verification required"),
             "timeout": ("review", "Your evidence is with a specialist"),
             "failed": ("error", "Verification is temporarily unavailable"),
         }
@@ -245,6 +299,8 @@ class DemoUXTests(unittest.TestCase):
                         self.assertIsNone(case.job)
                         self.assertFalse(self.app.exception)
                         self.assertTrue(self.has(banner))
+                        if response == "not_found":
+                            self.assert_replacement_banner(ADDRESS_DESCRIPTION)
                         self.assertTrue(self.has("Final verification decision"))
                         self.assertEqual(case.run["actual"], outcome)
                         self.assertEqual(case.active, outcome == "verified")
@@ -303,11 +359,10 @@ class DemoUXTests(unittest.TestCase):
         self.assertEqual(case.outcome, "more_evidence")
         self.assertNotIn("Open in Risk Operations", [button.label for button in self.app.button])
         self.assertTrue(self.has("<h1>Home</h1>"))
-        self.assertTrue(self.has("We need another document"))
-        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
+        self.assert_replacement_banner(ADDRESS_DESCRIPTION)
         self.app.radio(key="demo-merchant-nav").set_value("Payments").run()
-        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
-        self.click("Replace evidence")
+        self.assert_replacement_banner(ADDRESS_DESCRIPTION)
+        self.click("Verify business")
         self.click("Continue to document")
         self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
         self.app.selectbox(key="demo-scenario").select("CP-V202").run()
@@ -345,13 +400,13 @@ class DemoUXTests(unittest.TestCase):
         for label in ("Verify business", "Continue to document", "Add sample document", "Submit for verification"):
             self.click(label)
         self.assertTrue(self.has("<h1>Home</h1>"))
-        self.assertTrue(self.has("This document did not pass verification"))
+        self.assert_replacement_banner(DOCUMENT_DESCRIPTION)
         demo = self.app.session_state["demo-session"]
         case = demo.latest("CP-V206", AFTER)
         self.assertEqual(case.run["actual"], "review")
         self.assertEqual(case.run["replay_policy"]["outcome"], "resubmit")
         self.assertFalse(case.active)
-        self.click("Replace evidence")
+        self.click("Verify business")
         self.assertTrue(self.has("Business information"))
         self.assertIs(demo.latest("CP-V206", AFTER), case)
 

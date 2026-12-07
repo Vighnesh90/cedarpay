@@ -7,7 +7,7 @@ from kyb.demo.evidence import agent_findings, stage_status, trace
 from kyb.demo.execution import as_mapping, stages_for
 from kyb.demo.review import (approval_issues, confirmed_field, document_config, lookup_registry,
                              registry_query, save_review, supported_registry)
-from kyb.demo.state import AFTER, BEFORE, FIELDS, POLICY, REVIEWER, duration, local_time, now
+from kyb.demo.state import AFTER, BEFORE, DOCUMENT_EVIDENCE, FIELDS, POLICY, REPLACEMENT_REASONS, REVIEWER, duration, local_time, now
 from kyb.demo.ui import (activity, business_fields, chip, e, file_info, finding, heading, label_for, notice, pairs,
                          section, source_view, state, status_html, table, title_case)
 from kyb.display_text import decision_text
@@ -241,10 +241,19 @@ def reviewer_decision(case, demo):
         rationale_key = f"rationale-{case.id}"
         disposition = st.selectbox("Verification decision", list(options), format_func=options.get,
                                    key=decision_key, index=list(options).index(latest["outcome"]) if latest else 0)
+        replacement_reason = None
+        if disposition == "resubmit":
+            reasons = list(REPLACEMENT_REASONS)
+            previous_reason = (latest or {}).get("replacement_reason") or DOCUMENT_EVIDENCE
+            replacement_reason = st.selectbox("Reason for replacement", reasons, format_func=REPLACEMENT_REASONS.get,
+                                              index=reasons.index(previous_reason), key=f"replacement-reason-{case.id}")
         note = st.text_area("Reviewer rationale", max_chars=350, placeholder="Record the basis for this decision.",
                             key=rationale_key, value=latest["rationale"] if latest else "")
         if latest:
-            if disposition != latest["outcome"] or note.strip() != latest["rationale"]:
+            saved_reason = latest.get("replacement_reason")
+            if latest["outcome"] == "resubmit" and saved_reason is None:
+                saved_reason = DOCUMENT_EVIDENCE
+            if (disposition, note.strip(), replacement_reason) != (latest["outcome"], latest["rationale"], saved_reason):
                 st.warning("Unsaved changes to the reviewer decision.")
             else:
                 st.success("Reviewer decision recorded successfully.")
@@ -253,7 +262,7 @@ def reviewer_decision(case, demo):
                 st.error("Complete and resolve the verification requirements before verifying.")
             else:
                 try:
-                    save_review(case, disposition, note, manual_demo=manual)
+                    save_review(case, disposition, note, manual_demo=manual, replacement_reason=replacement_reason)
                 except ValueError as exc:
                     st.error(str(exc))
                 else:
@@ -262,8 +271,11 @@ def reviewer_decision(case, demo):
     if case.reviews:
         with st.expander("Reviewer decision history"):
             for decision in reversed(case.reviews):
-                finding(OUTCOMES[decision["outcome"]], decision["rationale"],
-                        body=f'<p>{e(decision["reviewer"])} · {e(local_time(decision["decided"]))}</p>')
+                reason = REPLACEMENT_REASONS.get(decision.get("replacement_reason"))
+                history = f'<p>{e(decision["reviewer"])} · {e(local_time(decision["decided"]))}</p>'
+                if reason:
+                    history += f"<p>{e(reason)}</p>"
+                finding(OUTCOMES[decision["outcome"]], decision["rationale"], body=history)
                 with st.popover("Checks and evidence recorded"):
                     st.json({"checks": decision["checks"], "registry": decision["registry"],
                              "source_sha256": decision["source_sha256"]}, expanded=False)

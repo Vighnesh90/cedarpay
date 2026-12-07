@@ -10,7 +10,8 @@ from kyb.core import (compare, contains_phrase, document_header, field_evidence_
                       integrity_replacement_required, issuer_caption,
                       normalized, parse_source_date, policy_reference_date, record_event, review_case, source_expiry)
 from kyb.demo.execution import as_mapping
-from kyb.demo.state import BEFORE, FIELDS, POLICY, REVIEWER, SCENARIOS, fixture_intake, now
+from kyb.demo.state import (BEFORE, DOCUMENT_EVIDENCE, FIELDS, POLICY, REPLACEMENT_REASONS, REVIEWER, SCENARIOS,
+                            fixture_intake, now)
 
 MATCH = {"Exact match", "Normalized match"}
 CHECK_LABELS = {
@@ -230,9 +231,11 @@ def approval_issues(case):
     return issues
 
 
-def save_review(case, outcome, rationale, *, manual_demo=False):
+def save_review(case, outcome, rationale, *, manual_demo=False, replacement_reason=DOCUMENT_EVIDENCE):
     if case.job:
         raise ValueError("Wait for the current execution to finish.")
+    if outcome == "resubmit" and replacement_reason not in REPLACEMENT_REASONS:
+        raise ValueError("Select a reason for requesting replacement evidence.")
     relaxed = manual_demo and case.workflow == BEFORE
     if not rationale.strip() and not relaxed:
         raise ValueError("Record a rationale for the reviewer decision.")
@@ -245,6 +248,7 @@ def save_review(case, outcome, rationale, *, manual_demo=False):
     case.reviews.append({
         "decided": case.reviewer_decided.isoformat(), "reviewer": case.assignee,
         "outcome": outcome, "rationale": rationale.strip(), "manual_demo": relaxed,
+        "replacement_reason": replacement_reason if outcome == "resubmit" else None,
         "checks": {key: value.copy() if isinstance(value, dict) else value for key, value in case.checks.items()},
         "registry": case.registry.copy() if case.registry else None,
         "source_sha256": case.intake.source_hash,

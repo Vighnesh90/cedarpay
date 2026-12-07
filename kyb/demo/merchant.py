@@ -5,9 +5,8 @@ from datetime import datetime, timedelta
 
 import streamlit as st
 
-from kyb.core import integrity_replacement_required
 from kyb.demo.execution import apply_recording, live_blocker, recorded_run, start_live
-from kyb.demo.state import AFTER, BEFORE, FIELDS, RECORDED, REPLACEABLE, SGT, fixture_intake, local_time
+from kyb.demo.state import ADDRESS_EVIDENCE, AFTER, BEFORE, FIELDS, RECORDED, REPLACEABLE, SGT, fixture_intake, local_time
 from kyb.demo.ui import activity, business_fields, chip, e, file_info, heading, notice, pairs, section, source_image, state
 
 STEPS = ("Business details", "Supporting document")
@@ -28,14 +27,14 @@ def status_message(case):
         return ("Your business is verified.",
                 "Your account is ready to accept payments.",
                 "Payments enabled", "green")
-    if current == "resubmit" and integrity_replacement_required(case.record):
-        return ("This document did not pass verification",
-                "Submit a replacement document to continue business verification.",
-                "Action required", "amber")
     if current in {"resubmit", "more_evidence"}:
-        return ("We need another document",
-                "Submit a current document with the required business details so we can continue.",
-                "Action required", "amber")
+        description = "Please submit a valid, current business document to complete your business verification."
+        if case.replacement_reason == ADDRESS_EVIDENCE:
+            description = (
+                "Please submit a current document showing your registered business address "
+                "to complete your business verification."
+            )
+        return "Additional verification required", description, "Action required", "amber"
     if current == "error":
         return ("Verification is temporarily unavailable",
                 "Our team can review your submission. You can also upload replacement evidence.",
@@ -115,7 +114,7 @@ def home(name, profile, case, set_page, open_review, replace_evidence):
     if current == "not_started":
         status_banner(case, action_label="Verify business", on_action=lambda: set_page(STEPS[0]))
     elif current in REPLACEABLE:
-        status_banner(case, action_label="Replace evidence", on_action=replace_evidence)
+        status_banner(case, action_label="Verify business", on_action=replace_evidence)
     else:
         status_banner(case)
     payment_dashboard(case)

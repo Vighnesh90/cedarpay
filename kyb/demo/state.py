@@ -30,6 +30,17 @@ SOURCE_FIELDS = {**FIELDS, "issuing_authority": "Issuing authority", "issue_date
 SGT = ZoneInfo("Asia/Singapore")
 VERIFIED = {"verified", "human_verified"}
 REPLACEABLE = {"resubmit", "more_evidence", "error"}
+ADDRESS_EVIDENCE = "business_address"
+DOCUMENT_EVIDENCE = "supporting_document"
+REPLACEMENT_REASONS = {
+    DOCUMENT_EVIDENCE: "Another document issue",
+    ADDRESS_EVIDENCE: "Business address could not be established",
+}
+# Both retained historical receipts and current decisions use these policy rationales.
+ADDRESS_EVIDENCE_RATIONALES = {
+    "Address verification could not be completed. Provide reliable address evidence.",
+    "The registry lookup did not identify a business address. Provide address evidence.",
+}
 
 
 @dataclass(frozen=True)
@@ -167,6 +178,15 @@ class Case:
     @property
     def active(self):
         return self.outcome in VERIFIED
+
+    @property
+    def replacement_reason(self):
+        if self.reviews and self.reviews[-1]["outcome"] == self.outcome == "resubmit":
+            return self.reviews[-1].get("replacement_reason") or DOCUMENT_EVIDENCE
+        decision = self.record.get("decision") or {}
+        if decision.get("outcome") == self.outcome and decision.get("reason") in ADDRESS_EVIDENCE_RATIONALES:
+            return ADDRESS_EVIDENCE
+        return DOCUMENT_EVIDENCE
 
     @property
     def queue_age(self):
