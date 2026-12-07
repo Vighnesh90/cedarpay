@@ -158,10 +158,13 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
 
 /* Presenter tools remain outside the product column. */
 .st-key-demo-execution-mode [role="radiogroup"] label p {white-space: normal}
-.st-key-demo-execution-layout > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {align-items:start}
-.st-key-demo-monitor-panel {background:#f7faf8}
+.st-key-demo-execution-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-demo-monitor-hidden)
+  > [data-testid="stColumn"]:has(.st-key-demo-monitor-hidden) {display:none}
+.st-key-demo-execution-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-demo-monitor-hidden)
+  > [data-testid="stColumn"]:first-child {flex:1 1 100%;width:100%}
+.st-key-demo-monitor-slot:has(.st-key-demo-monitor-panel) {background:#f7faf8}
 .st-key-demo-monitor-panel h2 {font-size:1.08rem}
-.st-key-demo-monitor-panel p {overflow-wrap:break-word}
+.st-key-demo-monitor-slot p {overflow-wrap:break-word}
 .monitor-timeline {list-style:none;margin:.25rem 0 0;padding:0 0 0 .65rem;border-left:1px solid #cad9d0}
 .monitor-stage {position:relative;padding:0 0 .8rem .5rem}
 .monitor-stage:last-child {padding-bottom:0}

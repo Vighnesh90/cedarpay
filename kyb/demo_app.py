@@ -210,11 +210,7 @@ def poll_executions(demo):
 
 
 def watch_executions(demo, *, monitor_case=None, risk_case=None):
-    running = bool(demo.running_cases())
-    if not (running or monitor_case):
-        return
-
-    @st.fragment(run_every=.5 if running else None)
+    @st.fragment(run_every=.5 if demo.running_cases() else None)
     def refresh():
         finished, updated = poll_executions(demo)
         if finished or (risk_case and risk_case.id in updated):
@@ -243,8 +239,7 @@ def main():
     risk_case = case if perspective == RISK and page == CASE else None
 
     with st.container(key="demo-execution-layout"):
-        columns = st.columns([3, 1.15] if panel_open else [1], gap="medium")
-        product = columns[0]
+        product, panel = st.columns([3, 1.15], gap="medium")
         with product:
             if perspective == MERCHANT:
                 merchant(demo, scenario, workflow, execution, page, go_home, lambda: set_risk_view(CASE),
@@ -259,15 +254,18 @@ def main():
                 lab(allow_live=False)
             else:
                 compare_case(demo, scenario)
-        if panel_open:
-            with columns[1], st.container(border=True, key="demo-monitor-panel"):
-                section("Demo Execution Monitor — Presenter Only", f"{monitored.id} · Live Execution")
-                st.button("Collapse monitor", key="monitor-collapse", on_click=set_panel_open, args=(False,))
-                watch_executions(demo, monitor_case=monitored, risk_case=risk_case)
-        else:
-            if monitor and monitored is not None:
-                st.button("Execution monitor", key="monitor-reopen", on_click=set_panel_open, args=(True,))
-            watch_executions(demo, risk_case=risk_case)
+        # Streamlit identifies a timed fragment by its container path.
+        # Keep that path in the same column when the presenter hides the panel.
+        with panel, st.container(border=panel_open, key="demo-monitor-slot"):
+            with st.container(key="demo-monitor-panel" if panel_open else "demo-monitor-hidden"):
+                if panel_open:
+                    section("Demo Execution Monitor — Presenter Only", f"{monitored.id} · Live Execution")
+                    st.button("Collapse monitor", key="monitor-collapse", on_click=set_panel_open, args=(False,))
+                else:
+                    st.html('<span hidden></span>')
+            watch_executions(demo, monitor_case=monitored if panel_open else None, risk_case=risk_case)
+        if monitor and monitored is not None and not panel_open:
+            st.button("Execution monitor", key="monitor-reopen", on_click=set_panel_open, args=(True,))
 
 
 if __name__ == "__main__":
