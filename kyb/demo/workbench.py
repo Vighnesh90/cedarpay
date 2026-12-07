@@ -254,7 +254,7 @@ def reviewer_decision(case, demo):
                 except ValueError as exc:
                     st.error(str(exc))
                 else:
-                    demo.pages[(case.scenario_id, case.workflow)] = "Status"
+                    demo.pages[(case.scenario_id, case.workflow)] = "Home"
                     st.rerun()
     if case.reviews:
         with st.expander("Reviewer decision history"):

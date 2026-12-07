@@ -44,8 +44,11 @@ class DemoUXTests(unittest.TestCase):
         self.assertFalse(self.has("CP-V202.pdf"))
         self.click("Add sample document")
         self.click("Submit for verification")
+        self.assertTrue(self.has("<h1>Home</h1>"))
+        self.assertTrue(self.has("Business verification in progress"))
         self.assertTrue(self.has("24–48 hours"))
         self.assertTrue(self.has("Gross Payment Volume"))
+        self.assertNotIn("Return to dashboard", [button.label for button in self.app.button])
         self.click("Open in Risk Operations")
         self.click("Assign to me")
         self.assertTrue(self.has("Declared details"))
@@ -72,8 +75,16 @@ class DemoUXTests(unittest.TestCase):
         self.assertTrue(self.has("Your business is verified."))
         self.assertTrue(self.has("Payments enabled"))
         self.assertTrue(self.has("Business verified · payments enabled"))
-        self.click("Return to dashboard")
-        self.assertNotIn("View verification status", [button.label for button in self.app.button])
+        for page in ("Home", "Payments"):
+            self.app.radio(key="demo-merchant-nav").set_value(page).run()
+            self.assertTrue(self.has(f"<h1>{page}</h1>"))
+            self.assertTrue(self.has("Payments enabled"))
+            actions = {button.label for button in self.app.button}
+            self.assertTrue(actions.isdisjoint({"Return to dashboard", "Open in Risk Operations",
+                                                "View verification status", "Verify business"}))
+        self.app.selectbox(key="demo-perspective").select("Risk Operations").run()
+        self.app.radio(key="demo-risk-nav").set_value("Case workbench").run()
+        self.assertTrue(self.has("Recorded decision · Verified by Risk Operations"))
 
     def test_live_single_submission_survives_navigation_and_monitor(self):
         def fake_start(case):
@@ -96,11 +107,11 @@ class DemoUXTests(unittest.TestCase):
             self.click("Submit for verification")
             demo = self.app.session_state["demo-session"]
             case = demo.latest("CP-V202", AFTER)
+            self.assertTrue(self.has("<h1>Home</h1>"))
             self.assertTrue(self.has("Business verification in progress"))
             self.assertTrue(self.has("Demo Execution Monitor — Presenter Only"))
             self.assertTrue(self.has("CedarLens"))
             self.assertTrue(next(b for b in self.app.button if b.label == "Reset demo").disabled)
-            self.click("Return to dashboard")
             self.assertTrue(self.has("Running"))
             self.click("Collapse monitor")
             self.assertFalse(self.has("CedarLens"))
@@ -199,7 +210,7 @@ class DemoUXTests(unittest.TestCase):
                         self.app.run()
                         case = self.app.session_state["demo-session"].latest("CP-V205", AFTER)
                         self.assertTrue(self.has("CedarLocate</strong><span class=\"cedar-badge blue\">Running"))
-                        self.click("Return to dashboard")
+                        self.assertTrue(self.has("<h1>Home</h1>"))
                         self.click("Collapse monitor")
                         for page in ("Payments", "Transactions", "Home"):
                             self.app.radio(key="demo-merchant-nav").set_value(page).run()
@@ -271,11 +282,9 @@ class DemoUXTests(unittest.TestCase):
         demo = self.app.session_state["demo-session"]
         case = demo.latest("CP-V205", AFTER)
         self.assertEqual(case.outcome, "more_evidence")
-        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
-        self.click("Return to dashboard")
-        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
-        self.click("View verification status")
+        self.assertTrue(self.has("<h1>Home</h1>"))
         self.assertTrue(self.has("We need another document"))
+        self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
         self.app.radio(key="demo-merchant-nav").set_value("Payments").run()
         self.assertEqual([button.label for button in self.app.button].count("Replace evidence"), 1)
         self.click("Replace evidence")
@@ -315,7 +324,9 @@ class DemoUXTests(unittest.TestCase):
         self.app.selectbox(key="demo-scenario").select("CP-V206").run()
         for label in ("Verify business", "Continue to document", "Add sample document", "Submit for verification"):
             self.click(label)
+        self.assertTrue(self.has("<h1>Home</h1>"))
         self.assertTrue(self.has("Your evidence is with a specialist"))
+        self.assertIn("Open in Risk Operations", [button.label for button in self.app.button])
         self.assertFalse(self.app.session_state["demo-session"].latest("CP-V206", AFTER).active)
 
 

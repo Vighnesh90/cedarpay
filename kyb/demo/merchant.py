@@ -21,7 +21,7 @@ def status_message(case):
     if current == "running":
         return ("Business verification in progress",
                 "We’re verifying your business details and supporting document. This typically takes a few minutes. "
-                "No action is needed right now. You can return to your dashboard while we complete the verification.",
+                "No action is needed right now.",
                 "Verification in progress", "blue")
     if case.active:
         return ("Your business is verified.",
@@ -40,22 +40,20 @@ def status_message(case):
                 "Contact support for help with your business verification.",
                 "Payments disabled", "red")
     if current == "pending" and case.workflow == BEFORE:
-        return ("Business verification pending",
+        return ("Business verification in progress",
                 "A specialist will review your submitted details and supporting document. No action is needed right now. "
                 "Verification typically takes 24–48 hours.",
-                "Payments disabled", "amber")
+                "Verification in progress", "blue")
     return ("Your evidence is with a specialist",
             "We need to review the business details and document before activating payments. No action is needed right now.",
             "Payments disabled", "amber")
 
 
-def status_banner(case, *, action_label=None, on_action=None, view_status=None):
+def status_banner(case, *, action_label=None, on_action=None, button_type="primary"):
     title, description, label, color = status_message(case)
 
     def actions():
-        st.button(action_label, on_click=on_action, type="primary", width="stretch")
-        if view_status:
-            st.button("View verification status", on_click=view_status, type="tertiary", width="stretch")
+        st.button(action_label, on_click=on_action, type=button_type, width="stretch")
 
     notice(title, description, label=label, color=color, actions=actions if on_action else None)
 
@@ -108,20 +106,15 @@ def payment_dashboard(case):
 
 def home(name, profile, case, set_page, open_review, replace_evidence):
     heading(name, f'{profile["legal_name"]} · US business account', chip("Sandbox · USD", "dark"))
-    if case is None:
+    current = state(case)
+    if current == "not_started":
         status_banner(case, action_label="Verify business", on_action=lambda: set_page(STEPS[0]))
-    elif state(case) in REPLACEABLE:
-        status_banner(case, action_label="Replace evidence", on_action=replace_evidence,
-                      view_status=lambda: set_page("Status"))
+    elif current in REPLACEABLE:
+        status_banner(case, action_label="Replace evidence", on_action=replace_evidence)
+    elif current in {"pending", "review"}:
+        status_banner(case, action_label="Open in Risk Operations", on_action=open_review, button_type="tertiary")
     else:
-        with st.container(key="demo-readiness"):
-            copy, action = st.columns([3.4, 1], gap="medium", vertical_alignment="center")
-            with copy:
-                status_banner(case)
-            if case.active:
-                action.button("Open in Risk Operations", on_click=open_review)
-            else:
-                action.button("View verification status", on_click=set_page, args=("Status",), width="stretch")
+        status_banner(case)
     payment_dashboard(case)
 
 
@@ -193,7 +186,7 @@ def intake_document(demo, scenario, workflow, execution, intake, set_page, on_li
                     start_live(case)
                     on_live_submit(case)
             demo.documents.pop(key, None)
-            set_page("Status")
+            set_page("Home")
             st.rerun()
         if selected:
             with st.expander("Preview document", expanded=True):
@@ -203,30 +196,18 @@ def intake_document(demo, scenario, workflow, execution, intake, set_page, on_li
                 source_image(selected, page, 410)
 
 
-def verification_status(case, set_page, open_review, replace_evidence):
-    heading("Business verification", f"{case.intake.profile['legal_name']} · {case.id}")
-    if state(case) in REPLACEABLE:
-        status_banner(case, action_label="Replace evidence", on_action=replace_evidence)
-    else:
-        status_banner(case)
-    payment_dashboard(case)
-    actions = st.columns([1, 1, 2])
-    actions[0].button("Return to dashboard", on_click=set_page, args=("Home",))
-    actions[1].button("Open in Risk Operations", type="tertiary", on_click=open_review)
-
-
 def other_merchant_page(name, profile, case, set_page):
     heading(name, f'{profile["legal_name"]} · US business account')
     if name in {"Transactions", "Customers"}:
         with st.container(border=True):
             section(f"No {name.lower()} yet")
             st.caption("New payment activity will appear here.")
-            st.button("Return to dashboard", on_click=set_page, args=("Home",))
     else:
         with st.container(border=True):
             section("Business account")
             business_fields(profile)
-            st.button("Open business verification", on_click=set_page, args=(("Status" if case else STEPS[0]),))
+            if not case or not case.active:
+                st.button("Open business verification", on_click=set_page, args=("Home" if case else STEPS[0],))
 
 
 def merchant(demo, scenario, workflow, execution, navigation, go_home, open_review, on_live_submit):
@@ -234,6 +215,8 @@ def merchant(demo, scenario, workflow, execution, navigation, go_home, open_revi
     case = demo.latest(*key)
     page = demo.pages.get(key, "Home")
     intake = demo.draft(scenario)
+    profile = case.intake.profile if case else intake.profile
+    can_submit = case is None or (state(case) in REPLACEABLE and key in demo.editing)
 
     def set_page(value):
         demo.pages[key] = value
@@ -245,14 +228,10 @@ def merchant(demo, scenario, workflow, execution, navigation, go_home, open_revi
         demo.drafts[scenario] = case.intake
         set_page(STEPS[0])
 
-    if navigation == "Payments":
-        home("Payments", case.intake.profile if case else intake.profile, case, set_page, open_review, replace_evidence)
-    elif navigation != "Home":
-        other_merchant_page(navigation, case.intake.profile if case else intake.profile, case, set_page)
-    elif page == "Home":
-        home("Home", case.intake.profile if case else intake.profile, case, set_page, open_review, replace_evidence)
-    elif case and (page == "Status" or key not in demo.editing):
-        verification_status(case, set_page, open_review, replace_evidence)
+    if navigation not in {"Home", "Payments"}:
+        other_merchant_page(navigation, profile, case, set_page)
+    elif navigation == "Payments" or page not in STEPS or not can_submit:
+        home(navigation, profile, case, set_page, open_review, replace_evidence)
     else:
         heading("Business verification", intake.profile["legal_name"])
         steps(page)

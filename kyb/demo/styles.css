@@ -82,12 +82,10 @@ h1,h2,h3,h4 {color:var(--cedar-ink);letter-spacing:-.035em}
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem 1.25rem;align-items:center
 }
 .st-key-cedar-action-notice [data-testid="stColumn"] {width:auto!important;min-width:0}
-.st-key-cedar-action-notice [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] {gap:.2rem}
 @container (max-width: 40rem) {
   .st-key-cedar-action-notice [data-testid="stHorizontalBlock"] {grid-template-columns:minmax(0,1fr)}
   .st-key-cedar-action-notice [data-testid="stColumn"]:last-child {justify-self:start}
 }
-.st-key-demo-readiness [data-testid="stButton"] button {width:100%}
 .cedar-amount {font-size:2.12rem;font-weight:715;letter-spacing:-.07em;color:var(--cedar-ink);line-height:1.1}
 .cedar-amount small {font-size:.8rem;letter-spacing:0;color:#657568;font-weight:600}
 .cedar-chart {padding:.4rem 0 .15rem;color:#53685b;font-size:.69rem}
