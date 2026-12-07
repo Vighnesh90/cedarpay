@@ -318,16 +318,22 @@ class DemoUXTests(unittest.TestCase):
                   for key, stage in run["stages"].items() if stage.get("output")}
         self.assertEqual(stages["cedar_guard"].output.visual_tampering.risk_level, "HIGH")
         self.assertNotIn("validation", stages)
-        self.assertEqual(decision(POLICY, intake.profile, intake.document, stages, run["address"]),
-                         ("review", run["reason"]))
+        self.assertEqual(run["actual"], "review")
+        self.assertEqual(decision(POLICY, intake.profile, intake.document, stages, run["address"])[0], "resubmit")
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
         self.app.selectbox(key="demo-scenario").select("CP-V206").run()
         for label in ("Verify business", "Continue to document", "Add sample document", "Submit for verification"):
             self.click(label)
         self.assertTrue(self.has("<h1>Home</h1>"))
-        self.assertTrue(self.has("Your evidence is with a specialist"))
-        self.assertIn("Open in Risk Operations", [button.label for button in self.app.button])
-        self.assertFalse(self.app.session_state["demo-session"].latest("CP-V206", AFTER).active)
+        self.assertTrue(self.has("This document did not pass verification"))
+        demo = self.app.session_state["demo-session"]
+        case = demo.latest("CP-V206", AFTER)
+        self.assertEqual(case.run["actual"], "review")
+        self.assertEqual(case.run["replay_policy"]["outcome"], "resubmit")
+        self.assertFalse(case.active)
+        self.click("Replace evidence")
+        self.assertTrue(self.has("Business information"))
+        self.assertIs(demo.latest("CP-V206", AFTER), case)
 
 
 if __name__ == "__main__":

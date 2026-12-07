@@ -16,7 +16,7 @@ from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from kyb.cedarmatch import run_hybrid
-from kyb.core import (FIELDS, ROOT, address_lookup_eligible, compare, decision,
+from kyb.core import (DECISION_ENGINE, FIELDS, INTEGRITY_SKIP_REASON, ROOT, address_lookup_eligible, compare, decision,
                       field_evidence_supported, identify_document as policy_identification,
                       policy_reference_date, read_json, visual_tampering_risk)
 
@@ -218,7 +218,7 @@ class AddressVerification(Strict):
     rationale: str
 
 
-class CedarResolveDecision(Strict):
+class VerificationDecision(Strict):
     disposition: Literal["verified", "review", "resubmit", "more_evidence", "rejected", "error"]
     rationale: str
 
@@ -980,37 +980,42 @@ def investigate(doc, profile, policy, models=None, client=None, provider=None, p
         inspection, guard_timing = vision_results["cedar_guard"]
         extraction = record("extraction", extracted)
         guard = record("cedar_guard", inspection)
-        identification = record("identification", identify_document(policy, profile, doc, extraction))
         risk = visual_tampering_risk(guard, doc.selected)
-        address_stage = None
-        if address_lookup_eligible(policy, profile, doc, extraction, identification, guard):
-            context, query = address_lookup_input(policy, profile, extraction, doc)
-            if query:
-                address_stage = invoke("address_verification", context, authorized_address=query, provider=provider)
-                record("address_verification", address_stage)
-                address_result = address_stage.tool_result
-        if address_stage is None and on_finding:
-            printed_address = next((item for item in extraction.fields if item.name == "address" and item.value),
-                                   None) if extraction else None
-            reason = "The document already supplies an address." if printed_address else (
-                "The safety checks did not establish an eligible document and sufficiently grounded identity.")
-            on_finding("address_verification", None, reason)
-        if extraction is not None and risk == "LOW":
-            context = validation_input(policy, profile, extraction, doc, address_stage)
-            validation = run_hybrid(context, doc, policy_reference_date(policy),
-                                    lambda payload: invoke("validation", payload))
-            if address_stage and (routing := address_stage.tool_result.get("routing")):
-                validation.tool_result["address_discovery"] = routing
-            record("validation", validation)
-        elif on_finding:
-            on_finding("validation", None, "Reconciliation requires available extraction and a clear visual check.")
+        if risk == "HIGH":
+            if on_finding:
+                for name in ("identification", "address_verification", "validation"):
+                    on_finding(name, None, INTEGRITY_SKIP_REASON)
+        else:
+            identification = record("identification", identify_document(policy, profile, doc, extraction))
+            address_stage = None
+            if address_lookup_eligible(policy, profile, doc, extraction, identification, guard):
+                context, query = address_lookup_input(policy, profile, extraction, doc)
+                if query:
+                    address_stage = invoke("address_verification", context, authorized_address=query, provider=provider)
+                    record("address_verification", address_stage)
+                    address_result = address_stage.tool_result
+            if address_stage is None and on_finding:
+                printed_address = next((item for item in extraction.fields if item.name == "address" and item.value),
+                                       None) if extraction else None
+                reason = "The document already supplies an address." if printed_address else (
+                    "The safety checks did not establish an eligible document and sufficiently grounded identity.")
+                on_finding("address_verification", None, reason)
+            if extraction is not None and risk == "LOW":
+                context = validation_input(policy, profile, extraction, doc, address_stage)
+                validation = run_hybrid(context, doc, policy_reference_date(policy),
+                                        lambda payload: invoke("validation", payload))
+                if address_stage and (routing := address_stage.tool_result.get("routing")):
+                    validation.tool_result["address_discovery"] = routing
+                record("validation", validation)
+            elif on_finding:
+                on_finding("validation", None, "Reconciliation requires available extraction and a clear visual check.")
         decision_started = time.perf_counter()
         outcome, reason = decision(policy, profile, doc, stages, address_result)
-        fraud_check = "approved" if risk == "LOW" else "human_review"
-        record("decision", StageResult(output=CedarResolveDecision(disposition=outcome, rationale=reason),
+        fraud_check = {"LOW": "approved", "HIGH": "replacement_required"}.get(risk, "human_review")
+        record("decision", StageResult(output=VerificationDecision(disposition=outcome, rationale=reason),
                                        latency_ms=round((time.perf_counter() - decision_started) * 1000),
                                        estimated_cost=0.0,
-                                       tool_result={"source": "CedarResolve", "execution": "deterministic",
+                                       tool_result={"source": DECISION_ENGINE, "execution": "deterministic",
                                                     "fraud_check": fraud_check, "visual_tampering_risk": risk}))
     finally:
         if owned_client:

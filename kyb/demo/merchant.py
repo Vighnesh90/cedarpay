@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 import streamlit as st
 
+from kyb.core import integrity_replacement_required
 from kyb.demo.execution import apply_recording, live_blocker, recorded_run, start_live
 from kyb.demo.state import AFTER, BEFORE, FIELDS, RECORDED, REPLACEABLE, SGT, fixture_intake, local_time
 from kyb.demo.ui import activity, business_fields, chip, e, file_info, heading, notice, pairs, section, source_image, state
@@ -27,6 +28,10 @@ def status_message(case):
         return ("Your business is verified.",
                 "Your account is ready to accept payments.",
                 "Payments enabled", "green")
+    if current == "resubmit" and integrity_replacement_required(case.record):
+        return ("This document did not pass verification",
+                "Submit a replacement document to continue business verification.",
+                "Action required", "amber")
     if current in {"resubmit", "more_evidence"}:
         return ("We need another document",
                 "Submit a current document with the required business details so we can continue.",

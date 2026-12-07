@@ -1,5 +1,5 @@
 {
-  "version": "US-KYB-2.1",
+  "version": "US-KYB-2.2",
   "country": "US",
   "audit_rate": 0.01,
   "correctable_fields": ["address"],

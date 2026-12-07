@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 from kyb.agents import Evidence, directory_lookup
 from kyb.cedarmatch import route_field
-from kyb.core import (compare, contains_phrase, document_header, field_evidence_supported, incomplete_pagination, issuer_caption,
+from kyb.core import (compare, contains_phrase, document_header, field_evidence_supported, incomplete_pagination,
+                      integrity_replacement_required, issuer_caption,
                       normalized, parse_source_date, policy_reference_date, record_event, review_case, source_expiry)
 from kyb.demo.execution import as_mapping
 from kyb.demo.state import BEFORE, FIELDS, POLICY, REVIEWER, SCENARIOS, fixture_intake, now
@@ -128,6 +129,8 @@ def review_progress(case):
 
 def approval_issues(case):
     """Require an independent human review on the current submission before enabling payments."""
+    if integrity_replacement_required(case.record):
+        return ["Collect replacement evidence before approving this submission."]
     profile, document = case.intake.profile, case.intake.document
     config = document_config(case)
     inspection = case.checks.get("document", {})

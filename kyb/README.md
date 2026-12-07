@@ -34,7 +34,7 @@ python -m kyb.submission_validation
 
 The manual reviewer, recorded replay and Evaluation Lab work without credentials. For an approved live run, set `OPENAI_API_KEY` in the process environment or local `kyb/.env`. The key must have Responses API access to the four selected routes. Live AI and **Run a test** use billable inference.
 
-Choose the same **Use case** in **Before AI** and **After AI**. After either mode receives a document, **Submit same application and document** copies its original form values and document bytes into the other mode. Risk Operations collects the manual reviewer’s evidence. The live AI timeline shows actual findings, citations, uncertainty, skipped stages and CedarResolve’s local decision. Recorded smoke cases also offer step-by-step replay of the original receipts. The merchant dashboard opens simulated payments only after supported verification. [Local workspace](http://127.0.0.1:8512) · [Recording plan](docs/DEMO.md) · [Submission status](docs/READINESS.md)
+Choose the same **Use case** in **Before AI** and **After AI**. After either mode receives a document, **Submit same application and document** copies its original form values and document bytes into the other mode. Risk Operations collects the manual reviewer’s evidence. The live AI timeline shows actual findings, citations, uncertainty, skipped stages and the Verification Decision Engine’s local decision. Recorded smoke cases also offer step-by-step replay of the original receipts. The merchant dashboard opens simulated payments only after supported verification. [Local workspace](http://127.0.0.1:8512) · [Recording plan](docs/DEMO.md) · [Submission status](docs/READINESS.md)
 
 
 ## Architecture
@@ -43,45 +43,47 @@ Choose the same **Use case** in **Before AI** and **After AI**. After either mod
 flowchart LR
   A[Document ingestion] --> E[CedarLens: Extraction, classification and translation]
   A --> F[CedarGuard: Visual tampering detection]
+  F --> D{Visual risk}
   E --> I[Deterministic document eligibility]
+  D -->|HIGH| X[Verification Decision Engine]
+  D -->|LOW or inconclusive| I
   I <-->|Local allowlists| P[Versioned policy]
-  I --> Q{Required address missing?}
-  F --> Q
+  I -->|LOW| Q{Required address missing?}
+  I -->|Inconclusive| X
   Q -->|Yes| L[CedarLocate: Independent address verification]
   L <-->|Bounded lookup| G[Responses API web search]
   Q -->|No| V[CedarMatch: Python field checks]
   L --> V
   V -->|Ambiguous grounded name or address| M[Semantic comparison]
-  V -->|Deterministically resolved| X[CedarResolve: Deterministic verification decision]
+  V -->|Deterministically resolved| X
   M --> X
-  F --> X
   X -->|Approved| S[Simulated payments enabled]
-  X -->|Exception| H[Review, request evidence, or reject]
+  X -->|Exception| H[Review or request evidence]
 ```
 
 1. **CedarLens** handles extraction, semantic classification and translation. Using one structured OpenAI request, it transcribes business name, registration number, registered address, issue date, expiry date, and issuing authority. It classifies the document’s purpose, language, and jurisdiction using cited source evidence. Original values and excerpts stay separate from unambiguous ISO dates and targeted English translations. Conflicting readings retain independent citations, and uninspected pages are recorded explicitly.
 2. **Document eligibility** corroborates the model’s classification evidence and issuing authority against the source and applies the versioned policy allowlists by jurisdiction and verification purpose. The issuing authority comes from the document. The eligibility check runs locally in Python.
-3. **CedarGuard** independently inspects the original rendered pages for material visual manipulation. It runs in parallel with CedarLens and returns `LOW`, `HIGH`, or `UNABLE_TO_ASSESS`, with page-specific support for suspicious findings. Separate requests allow independent model and prompt selection and send the images to both models. CedarResolve uses the visual assessment as one verification input.
+3. **CedarGuard** independently inspects the original rendered pages for material visual manipulation. It runs in parallel with CedarLens and returns `LOW`, `HIGH`, or `UNABLE_TO_ASSESS`, with page-specific support for suspicious findings. Separate requests allow independent model and prompt selection and send the images to both models. The Verification Decision Engine uses the visual assessment as one verification input.
 4. **CedarLocate** verifies a required address genuinely absent from a complete document. The lookup searches by grounded business identity. The merchant-entered address is reserved for later comparison. A discovered address needs independently checked high-quality evidence tied to the exact merchant. Unconfirmed evidence goes to review or triggers a request for more evidence.
 5. **CedarMatch** compares all four merchant values in Python. Registration and expiry stay deterministic. It sends ambiguous names and addresses to one semantic request only if the document grounds the values and all required deterministic checks pass. CedarMatch returns match when every required field passes, and mismatch when any remains unresolved. [CedarMatch v0.3 offline evidence audit](docs/CEDARMATCH.md)
-6. **CedarResolve** applies deterministic Python rules to the findings. `LOW` passes the visual check, `HIGH`, inconclusive and invalid findings route to human review. Approval requires every applicable policy check, a supported record match, and a valid expiry date.
+6. The **Verification Decision Engine** applies deterministic Python rules to the findings. Valid `HIGH` findings fail the submitted document, request replacement evidence, and skip eligibility, address lookup, and field reconciliation. `LOW` passes the visual check and allows the remaining verification stages. Inconclusive, unavailable, or invalid findings go to human review. Approval requires every applicable policy check, a supported record match, and a valid expiry date.
 
 Equivalent address standardization is the only automatic correction to the fictional record. The service records the old value, new value, and source page. Reviewers can reverse it. Account outcomes and audits live in the current Streamlit session.
 
 ## Evaluation and telemetry
 
-Evaluation Lab shows a collapsible result section for each agent and the end-to-end workflow. Open **Underlying Measurements** for accuracy breakdowns, reliability counts, terminal timings, and estimated costs. Open **Request and Response Traces** for saved request inputs, prompts, schemas, and responses. [Recorded comparison matrices and selection decisions](docs/EVALUATION_RESULTS.md) · [CedarLens methods and results](docs/PHASE1.md) · [CedarGuard methods and results](docs/PHASE2.md)
+Evaluation Lab shows a collapsible result section for each agent, the Verification Decision Engine, and the end-to-end workflow. Open **Underlying Measurements** for accuracy breakdowns, reliability counts, terminal timings, and estimated costs. Open **Request and Response Traces** for saved request inputs, prompts, schemas, and responses. [Recorded comparison matrices and selection decisions](docs/EVALUATION_RESULTS.md) · [CedarLens methods and results](docs/PHASE1.md) · [CedarGuard methods and results](docs/PHASE2.md)
 
 The original 29-file corpus and failed live smoke receipts remain available as historical evidence. The frozen seven-case validation v2 panel contains revised specimens and a separate answer key, including independent semantic agreement labels. **Evaluation Lab → Sample documents** displays the documents, sources and predeclared outcomes. [Versioned panel](data/evaluations/submission-validation-v2) · [Historical smoke receipts](data/evaluations/submission-smoke)
 
-| Agent | Accuracy target |
+| Stage | Accuracy target |
 |---|---|
 | CedarLens | Equally weighted exact extraction, classification, and translation accuracy. |
 | Document eligibility | Compare the local policy result with the expected eligible, ineligible, or uncertain outcome. Score document type and issuing authority separately. The model matrix excludes this stage. |
 | CedarGuard | Balanced visual tampering detection accuracy across manipulated and unmanipulated documents. |
 | CedarLocate | Equal weight for correct address discovery and verified high-quality evidence. Both credit appropriate abstention. |
 | CedarMatch | v0.4 weights match and mismatch recall equally. The completed development comparison covers 11 configurations. The holdout is blocked by evidence. [Development results](docs/CEDARMATCH_V04_RESULTS.md) |
-| CedarResolve | Compare the enforced deterministic disposition with the golden outcome. Track FAR and FRR on the end-to-end result. |
+| Verification Decision Engine | Compare the enforced deterministic disposition with the golden outcome. Track FAR and FRR on the end-to-end result. |
 
 **Final FAR** is false approvals divided by all gold non-approvals. **Final FRR** is false rejections or resubmissions divided by all gold approvals. Human review, additional evidence, and unavailable decisions are reported separately. For longer-term monitoring, independently adjudicate a representative sample of approvals and non-approvals, including reviewed cases. Preserve policy version, agent configurations, and the original and reviewer dispositions. Track counts and denominators by cohort, alongside review coverage. Synthetic results are calibration data.
 

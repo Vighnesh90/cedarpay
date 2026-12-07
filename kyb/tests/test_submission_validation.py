@@ -9,6 +9,7 @@ from kyb.cedarlocate import Discovery, assess, load_registry
 from kyb.core import FIELDS, compare, ingest, normalized, read_json
 from kyb.evaluate import reconciliation_checks, run
 from kyb.manual_review import manual_disposition
+from kyb.policy_replay import replay_workflow_receipts
 from kyb.submission_results import load_report
 from kyb.submission_smoke import ROUTES
 from kyb.submission_validation import PUBLIC_REFERENCE_CASE, load_panel, specimen_pdf
@@ -100,8 +101,8 @@ class ValidationPreflight(unittest.TestCase):
             report = run(list(panel["cases"]), models, progress=progressed.append, efforts=efforts, client=client, panel=panel)
         self.assertEqual(len(requests), 17)
         self.assertEqual(report["workflow_observed_counts"], {
-            "Exact disposition": (7, 7), "Eligible approval rate": (4, 4), "Automation coverage": (5, 7),
-            "Manual-review rate": (1, 7), "False approvals": (0, 3), "False rejections": (0, 4),
+            "Exact disposition": (7, 7), "Eligible approval rate": (4, 4), "Automation coverage": (6, 7),
+            "Manual-review rate": (0, 7), "False approvals": (0, 3), "False rejections": (0, 4),
         })
         for case_id, row in zip(panel["cases"], report["rows"]):
             self.assertEqual(row["expected"]["outcome"], row["actual"], (case_id, row["reason"]))
@@ -116,6 +117,21 @@ class ValidationPreflight(unittest.TestCase):
         self.assertEqual(hosted["address"]["address"], "14375 NW Science Park Drive, Portland, OR 97229")
         self.assertTrue(hosted["route_invocations"]["hosted_search"])
         self.assertEqual(report["dataset"]["sha256"], panel["sha256"])
+        altered = next(row for row in report["rows"] if row["id"] == "CP-V206")
+        self.assertEqual(set(altered["stages"]), {"extraction", "cedar_guard", "decision"})
+
+    def test_all_bound_receipts_replay_under_the_new_policy(self):
+        archived = load_report("submission-validation-v2/live-2026-12-07-initial.json")
+        self.assertEqual(load_panel(historical=True)["sha256"], archived["dataset"]["sha256"])
+        self.assertNotEqual(load_panel()["sha256"], archived["dataset"]["sha256"])
+        rows = replay_workflow_receipts()
+        self.assertEqual(len(rows), 19)
+        changed = [row for row in rows if row["historical_decision"] != row["current_decision"]]
+        self.assertCountEqual([row["case"] for row in changed], ["CP-K103", "CP-K104", "CP-K126", "CP-K129", "CP-V206"])
+        self.assertTrue(all(row["visual_risk"] == "HIGH" and row["current_decision"] == "resubmit" for row in changed))
+        self.assertEqual({row["case"]: row["current_expected"] for row in changed},
+                         {"CP-K103": "verified", "CP-K104": "review", "CP-K126": "resubmit",
+                          "CP-K129": "review", "CP-V206": "resubmit"})
 
     def test_new_registry_binding_preserves_the_review_of_the_live_paraphrases(self):
         report = load_report("submission-validation-v2/live-2026-12-07-initial.json")

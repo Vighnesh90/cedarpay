@@ -10,7 +10,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen.canvas import Canvas
 
-from kyb.core import ROOT, read_json
+from kyb.core import ROOT, apply_policy_golden, read_json
 
 PANEL = ROOT / "data" / "evaluations" / "submission-validation-v2"
 PUBLIC_REFERENCE_CASE = "CP-V204"
@@ -88,8 +88,8 @@ def panel_manifest():
     return json.loads((PANEL / "cases.json").read_text())
 
 
-def panel_policy(case_id, reference_date):
-    policy = {**read_json("policies"), "reference_date": reference_date}
+def panel_policy(case_id, reference_date, *, historical=False):
+    policy = {**read_json("policies_v2_1" if historical else "policies"), "reference_date": reference_date}
     if case_id == PUBLIC_REFERENCE_CASE:
         # The exercised production gates still require an exact entity, identifier,
         # retrieved source and corroborated address. This single test policy admits
@@ -104,7 +104,7 @@ def panel_policy(case_id, reference_date):
     return policy
 
 
-def load_panel():
+def load_panel(*, historical=False):
     manifest = panel_manifest()
     labels = json.loads((PANEL / "golden.json").read_bytes())
     locked = json.loads((PANEL / "sha256.json").read_bytes())
@@ -116,12 +116,18 @@ def load_panel():
     actual = {str(path.relative_to(PANEL)): hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
     if actual != locked:
         raise ValueError("The frozen validation manifests or specimens changed. Version the dataset before running.")
+    locked_bytes = (PANEL / "sha256.json").read_bytes()
+    version = manifest["version"]
+    if not historical:
+        labels = apply_policy_golden(labels)
+        version = f"{version} / {read_json('policies')['version']}"
+        locked_bytes += (ROOT / "data" / "golden_policy_v2_2.json").read_bytes()
     return {
-        "version": manifest["version"], "reference_date": manifest["reference_date"],
-        "sha256": hashlib.sha256((PANEL / "sha256.json").read_bytes()).hexdigest(),
+        "version": version, "reference_date": manifest["reference_date"],
+        "sha256": hashlib.sha256(locked_bytes).hexdigest(),
         "cases": {rid: {**case, "label": labels[rid],
                         "source": (PANEL / "documents" / case["profile"]["file"]).read_bytes(),
-                        "policy": panel_policy(rid, manifest["reference_date"])}
+                        "policy": panel_policy(rid, manifest["reference_date"], historical=historical)}
                   for rid, case in cases.items()},
     }
 

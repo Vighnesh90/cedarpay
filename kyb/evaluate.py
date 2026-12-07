@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from kyb.agents import MODEL_STAGES, investigate, redact, routing_settings
-from kyb.core import (FIELDS, ROOT, apply_result, compare, contains_phrase, field_evidence_supported, ingest,
+from kyb.core import (DECISION_ENGINE, FIELDS, ROOT, apply_policy_golden, apply_result, compare, contains_phrase, field_evidence_supported, ingest,
                       new_case, normalized, plain, policy_reference_date, read_json, tick, valid_evidence, visual_tampering_risk)
 from kyb.eval_shared import (METHODOLOGY, UNUSABLE_OUTCOMES, latency_diagnostics, reliability,
                              run_evaluated_stage, stage_measurement)
@@ -31,7 +31,7 @@ STAGE_LABELS = {
     "cedar_guard": "CedarGuard",
     "address_verification": "Address verification",
     "validation": "Validation",
-    "decision": "Decision",
+    "decision": DECISION_ENGINE,
 }
 PRIMARY_METRICS = {
     "extraction": ("Extraction · supported exact field", "Extraction · missing field", "Extraction · invalid field abstention",
@@ -49,14 +49,14 @@ def current_golden():
     # Distinguish deliberate glyph editing from blur, cropping and a covered caption.
     # Prior third-party alerts have no effect under the current visual-only policy.
     unable = {"CP-K107", "CP-K108", "CP-K129"}
-    outcomes = {**dict.fromkeys(unable, "review"), "CP-K125": "verified", "CP-K126": "review"}
+    outcomes = {**dict.fromkeys(unable, "review"), "CP-K125": "verified"}
     for case_id, label in labels.items():
         label["cedar_guard_risk"] = "UNABLE_TO_ASSESS" if case_id in unable else "HIGH" if case_id == "CP-K126" else "LOW"
         if case_id in outcomes:
             label["outcome"] = outcomes[case_id]
         for key in ("integrity_concern", "quality_resubmit", "fraud_quality_recommendation"):
             label.pop(key, None)
-    return labels
+    return apply_policy_golden(labels)
 
 
 def grouped_fields(fields):

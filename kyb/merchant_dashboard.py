@@ -8,6 +8,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from kyb.core import DECISION_ENGINE
 
 DASHBOARD_TZ = ZoneInfo("Asia/Singapore")
 PERIODS = {"Last 7 days": 7, "Last 30 days": 30}
@@ -81,7 +82,7 @@ def account_activity(case):
         status = event["action"].partition(" · ")[0]
         if event["actor"] == "Merchant":
             activity, detail = "Verification document submitted", "Received"
-        elif event["actor"] in {"Policy engine", "Risk Operations"} and status in VERIFICATION_STATUS:
+        elif event["actor"] in {DECISION_ENGINE, "Policy engine", "Risk Operations"} and status in VERIFICATION_STATUS:
             activity, detail = "Business verification updated", VERIFICATION_STATUS[status]
         else:
             continue

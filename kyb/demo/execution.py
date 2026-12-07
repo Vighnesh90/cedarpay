@@ -16,9 +16,9 @@ from uuid import uuid4
 from openai import OpenAI
 from pydantic import ValidationError
 
-from kyb.agents import StageResult, estimate, investigate, redact, routing_settings, run_stage
-from kyb.core import apply_result, decision, read_json, record_event
-from kyb.demo_replay import STAGE_TYPES, VALIDATION_RECEIPT
+from kyb.agents import estimate, investigate, redact, routing_settings, run_stage
+from kyb.core import DECISION_ENGINE, apply_result, decision, read_json, record_event
+from kyb.demo_replay import STAGE_TYPES, VALIDATION_RECEIPT, restore_stages
 from kyb.evaluate import corpus_fingerprint, workflow_fingerprint
 from kyb.submission_results import EVALUATIONS, load_report, locate_report
 from kyb.submission_smoke import BudgetedResponses
@@ -35,7 +35,7 @@ STAGE_TITLES = {
     "identification": "Eligibility",
     "address_verification": "CedarLocate",
     "validation": "CedarMatch",
-    "decision": "CedarResolve",
+    "decision": DECISION_ENGINE,
 }
 
 
@@ -57,7 +57,7 @@ def smoke_report(panel):
                 "label": row["expected"],
                 "provider_scenario": provider_scenarios.get(scenario_id),
             }
-        policy = {**POLICY, "reference_date": report["reference_date"]}
+        policy = {**read_json("policies_v2_1"), "reference_date": report["reference_date"]}
         if corpus_fingerprint(policy, source_records) != report["corpus_sha256"]:
             return None
         return report, hashlib.sha256(contents).hexdigest()
@@ -72,7 +72,7 @@ def validation_report(*, followup=False):
         source = PANEL / "live-2026-12-07-hosted-followup.json" if followup else VALIDATION_RECEIPT
         contents = source.read_bytes()
         report = json.loads(contents)
-        panel = load_panel()
+        panel = load_panel(historical=True)
         if report["dataset"] != {"version": panel["version"], "sha256": panel["sha256"]}:
             return None
         records = {}
@@ -85,7 +85,7 @@ def validation_report(*, followup=False):
             records[rid] = {"document_sha256": expected_digest, "profile": case["profile"],
                             "label": case["label"], "address_mode": case["address_mode"], "policy": case["policy"],
                             "provider_scenario": None}
-        policy = {**POLICY, "reference_date": report["reference_date"]}
+        policy = {**read_json("policies_v2_1"), "reference_date": report["reference_date"]}
         if corpus_fingerprint(policy, records) != report["corpus_sha256"]:
             return None
         return report, hashlib.sha256(contents).hexdigest()
@@ -133,16 +133,13 @@ def validate_recorded_stage(key, raw):
     return stage
 
 
-def recheck_recorded_approval(case, run):
+def recheck_recorded_policy(case, run):
     """Run today's sandbox decision policy over the original bound evidence, with no inference."""
-    stages = run["stages"]
-    if (run["policy_version"] != POLICY["version"] or run["document_sha256"] != case.intake.source_hash
+    if (run["document_sha256"] != case.intake.source_hash
             or not case.intake.same_evidence(fixture_intake(case.scenario_id))
-            or as_mapping(stages.get("decision", {}).get("output")).get("disposition") != "verified"):
-        return "review", "The archived approval cannot be confirmed under the current policy.", {}
-    typed = {key: StageResult(output=STAGE_TYPES[key].model_validate(stage["output"], strict=True),
-                             tool_result=as_mapping(stage.get("tool_result")))
-             for key, stage in stages.items() if stage.get("output")}
+            or as_mapping(run["stages"].get("decision", {}).get("output")).get("disposition") != run["actual"]):
+        return "review", "The archived decision could not be bound to the current submission.", {}
+    typed = restore_stages(run["stages"])
     outcome, reason = decision(POLICY, case.intake.profile, case.intake.document, typed, run["address"])
     return outcome, reason, typed
 
@@ -155,21 +152,19 @@ def apply_recording(case, run):
         record_event(case.record, "Risk Operations", "Routed to review without an applicable recording")
         return
     outcome = run["actual"]
-    case.record["outcome"] = "review" if outcome == "verified" else outcome
     case.resolved = now()
     record_event(case.record, RECORDED, f"Opened {run['id']} · {outcome}")
-    if outcome != "verified":
-        return
     try:
-        current, reason, stages = recheck_recorded_approval(case, run)
+        current, reason, stages = recheck_recorded_policy(case, run)
     except (ValidationError, KeyError, TypeError, ValueError):
         current, reason, stages = "review", "The archived evidence could not be evaluated under current policy.", {}
-    case.run = {**run, "replay_policy": {"outcome": current, "reason": reason, "workflow_sha256": workflow_fingerprint()}}
-    if current == "verified":
-        apply_result(case.record, {"outcome": current, "reason": reason, "stages": stages}, POLICY)
-    else:
-        case.record["outcome"] = "review"
-        record_event(case.record, "CedarResolve", "The current policy routed the recorded approval to review")
+    case.run = {**run, "replay_policy": {"outcome": current, "reason": reason, "policy_version": POLICY["version"],
+                                       "workflow_sha256": workflow_fingerprint()}}
+    if current == "verified" and outcome != "verified":
+        case.record["outcome"] = outcome
+        record_event(case.record, DECISION_ENGINE, "The archived submission has no original approval.")
+        return
+    apply_result(case.record, {"outcome": current, "reason": reason, "stages": stages}, POLICY)
 
 
 def live_blocker():

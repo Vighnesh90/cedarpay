@@ -13,7 +13,7 @@ flowchart LR
   Policy -->|Supported high quality| Match
   Policy -->|Unknown, conflicting, ambiguous| Review[Manual review]
   Policy -->|No address or low quality only| Evidence[Request better address evidence]
-  Match --> Resolve[CedarResolve deterministic decision]
+  Match --> Resolve[Verification Decision Engine]
 ~~~
 
 The [source registry](../data/cedarlocate_sources.json) matches exact hosts and full URL-path patterns or a verified merchant-specific site. A search receipt or domain match establishes provenance. Route to CedarMatch only when the engine consulted the URL and a reviewed record independently supports the same merchant and physical address. The integration registry adds 21 verified operating-address bindings. Exact benchmark claim judgments are archived in the evaluation registry. Unseen URLs and inconclusive evidence go to review. An unresolved conflicting candidate prevents automatic routing. The registry includes explicitly validated development sources and operating-address bindings. Gold references never add source authority at scoring time. Identity-only filings and multi-branch listings establish no operating-address binding on their own. Holdout references are kept separate from registry tuning. A lookup failure requests evidence and carries a separate CedarMatch receipt. A real address disagreement remains a mismatch under existing policy.

@@ -39,7 +39,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(report["deterministic_identification"]["cases"]["CP-K101"]["exchanges"], [])
 
     def test_local_identification_cannot_enter_a_model_comparison(self):
-        with self.assertRaisesRegex(ValueError, "identification runs deterministically"):
+        with self.assertRaisesRegex(ValueError, "Verification Decision Engine run locally"):
             run(["CP-K101"], ["model-a"], ["low"], None, stages=["identification"])
 
     def test_exact_weights_and_latency_distribution(self):

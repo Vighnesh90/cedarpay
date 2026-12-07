@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from kyb.cedarlocate import canonical_url
-from kyb.core import compare, contains_phrase
+from kyb.core import DECISION_ENGINE, OUTCOMES, compare, contains_phrase
 from kyb.demo.execution import (STAGE_ORDER, STAGE_TITLES, as_mapping, benchmark_search,
                                 public_reference_run, stages_for, web_calls)
 from kyb.demo.review import document_config
@@ -20,7 +20,7 @@ SUBTITLES = {
     "identification": "Document eligibility and source corroboration",
     "address_verification": "Independent research for a missing business address",
     "validation": "Deterministic checks with a semantic route for grounded ambiguity",
-    "decision": "Final decision enforced by local policy",
+    "decision": "Deterministic Python policy",
 }
 CHECK_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 
@@ -230,12 +230,16 @@ def resolve(case, out, stages):
     visual = as_mapping(output(stages, "cedar_guard").get("visual_tampering"))
     validation = output(stages, "validation")
     config = document_config(case)
-    finding("Verification decision", out.get("rationale"), badge=chip(title_case(out.get("disposition")),
-            "green" if out.get("disposition") == "verified" else "amber"))
+    replay = as_mapping((case.run or {}).get("replay_policy"))
+    disposition = out.get("disposition")
+    finding("Historical decision" if replay else "Verification decision", out.get("rationale"),
+            badge=chip(OUTCOMES.get(disposition, title_case(disposition)), "green" if disposition == "verified" else "amber"))
+    if replay:
+        replay_finding(replay)
     pairs((("Requirement", config["id"]), ("Jurisdiction", case.intake.profile["country"]),
-           ("Document eligibility", title_case(identification.get("verdict"))),
+           ("Document eligibility", title_case(identification.get("verdict")) if identification else "Skipped"),
            ("Evidence corroboration", identification.get("uncertainty") or
-            ("Source confirmed" if identification.get("verdict") == "acceptable" else "Review required")),
+            ("Source confirmed" if identification.get("verdict") == "acceptable" else "Not reached" if not identification else "Review required")),
            ("Visual risk", title_case(visual.get("risk_level"))),
            ("Field comparison", "Returned" if validation else "Skipped"),
            ("Expiry comparison", next((field.get("state") for field in maps(validation.get("fields"))
@@ -243,7 +247,15 @@ def resolve(case, out, stages):
     citation(case, identification.get("evidence"), "policy-eligibility")
     with st.expander("Applicable policy"):
         st.write(config["rule"])
-    st.caption("CedarResolve runs as Python policy logic. Its decision controls payments.")
+    st.caption(f"The {DECISION_ENGINE} applies Python rules to the available evidence.")
+
+
+def replay_finding(policy):
+    outcome = policy["outcome"]
+    version = policy.get("policy_version")
+    title = f"Current policy outcome · {version}" if version else "Current policy outcome"
+    finding(title, policy["reason"],
+            badge=chip(OUTCOMES[outcome], "green" if outcome == "verified" else "amber"))
 
 
 def link_title(url):
@@ -392,7 +404,7 @@ def trace(case):
     if requests:
         trace_requests(requests)
     st.caption("Structured findings are present where a stage returned usable output. "
-               "Eligibility and CedarResolve execute locally. CedarMatch starts locally and invokes the API for eligible ambiguity.")
+               f"Eligibility and the {DECISION_ENGINE} execute locally. CedarMatch invokes the API for eligible ambiguity.")
     if version := run.get("workflow_sha256"):
         st.text(f"Workflow SHA-256 · {version}")
     if mode := run.get("address_mode"):
@@ -400,10 +412,8 @@ def trace(case):
     if run.get("mode") == RECORDED:
         st.caption("The archive ID identifies the receipt and case. The source records a workflow hash and report timestamp.")
         if policy := as_mapping(run.get("replay_policy")):
-            outcome = policy["outcome"]
-            finding("Current sandbox policy recheck", policy["reason"],
-                    badge=chip(title_case(outcome), "green" if outcome == "verified" else "amber"))
-            st.caption("CedarResolve reevaluated the bound evidence locally. The archived model outputs and decision are preserved.")
+            finding(f'Historical decision · {run["policy_version"]}', run["reason"], badge=chip(OUTCOMES[run["actual"]]))
+            replay_finding(policy)
     elif budget := run.get("budget"):
         st.caption(f'Approved request reservation limit · US${budget["limit_usd"]:.2f} · '
                    f'{budget["requests_dispatched"]} dispatched · {budget["requests_withheld"]} withheld.')

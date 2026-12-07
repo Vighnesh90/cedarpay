@@ -12,10 +12,10 @@ from kyb.agent_matrix import OUTPUT_DIRECTORY as MATRIX_RUNS
 from kyb.agents import (BASELINE_MODEL, BASELINE_REASONING, MODEL_STAGES, STAGES, cedarmatch_contract,
                         investigate, redact, routing_settings, settings)
 from kyb.cedarmatch import HYBRID_CONTRACT
-from kyb.core import (OUTCOMES, ROOT, apply_result, ingest, mask, new_case, read_json,
+from kyb.core import (DECISION_ENGINE, OUTCOMES, ROOT, apply_result, ingest, integrity_replacement_required, mask, new_case, read_json,
                       record_event, review_case, reverse_corrections, valid_evidence)
 from kyb.demo_replay import recorded_result, validation_replay_cases
-from kyb.evaluate import RUNS, route_invocations, run, save, workflow_counts, workflow_fingerprint
+from kyb.evaluate import RUNS, current_golden, route_invocations, run, save, workflow_counts, workflow_fingerprint
 from kyb.eval_shared import RETRY_POLICY, percentile
 from kyb.impact import impact
 from kyb.manual_review import manual_review
@@ -24,9 +24,10 @@ from kyb.phase1_results import (compare_row, comparison_table, historical_agent_
                                 recorded_traces, reliability_cells, reliability_columns, result_section,
                                 selected_model_section, sort_configurations)
 from kyb.phase2_results import guard_results
+from kyb.policy_replay import replay_workflow_receipts
 from kyb.submission_results import load_report, locate_report, reconciled_report
 from kyb.scoring_methodology import render_scoring_methodology
-from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, panel_manifest
+from kyb.submission_validation import PANEL, PUBLIC_REFERENCE_CASE, load_panel, panel_manifest
 
 POLICY = read_json("policies")
 PROFILES = {p["account_id"]: p for p in read_json("profiles")}
@@ -41,7 +42,7 @@ STAGE_NAMES = {
     "fraud_quality": "Fraud and quality check",
     "address_verification": "CedarLocate — Independent address verification",
     "validation": "CedarMatch — Merchant information validation",
-    "decision": "CedarResolve — Verification decision",
+    "decision": DECISION_ENGINE,
     "classification": "Classification",
     "quality": "Document quality",
     "integrity": "Integrity assessment",
@@ -156,7 +157,8 @@ def merchant_status(case, mode):
     outcome = case["outcome"]
     result = case["decision"]
     if case.get("replay"):
-        st.info(f"Recorded disposition · {outcome_label(outcome)}. This replay leaves payments disabled.")
+        st.info(f'Historical decision · {outcome_label(result["outcome"])}. Payments stay disabled in this replay.')
+        show_current_policy(result)
     elif outcome in {"verified", "human_verified"}:
         st.success("Your business is verified.")
     elif mode == "Before AI" and outcome == "pending":
@@ -227,7 +229,7 @@ def business_summary(current, edit_key=None):
 def submit_evidence(profile, case, rid, mode, pages, *, replay):
     st.subheader("Verify your business")
     st.markdown(f'**{profile["requirement"]}**')
-    if case:
+    if case and (case.get("replay") or case["outcome"] not in {"resubmit", "more_evidence"}):
         st.success("Document submitted")
         if st.button("View verification status", type="primary"):
             pages[(rid, mode)] = REVIEW_AND_ACTIVATE
@@ -269,7 +271,9 @@ def submit_evidence(profile, case, rid, mode, pages, *, replay):
         if result is None:
             st.warning("Replay requires the exact original application values and document. Use Live AI for a changed submission.")
             return
-        submitted.update(decision=result, outcome=result["outcome"], replay=True)
+        current = result["replay_policy"]["outcome"]
+        effective = result["outcome"] if current == "verified" else current
+        submitted.update(decision=result, outcome=effective, replay=True)
         record_event(submitted, "Recorded replay", result["reason"])
     elif mode == "After AI":
         with st.status("Analyzing the submitted evidence", expanded=True) as status:
@@ -318,6 +322,8 @@ def activation_review(case, rid, mode, pages):
                 merchant_status(case, mode)
         else:
             merchant_status(case, mode)
+            if case["outcome"] in {"resubmit", "more_evidence"}:
+                st.button("Replace evidence", on_click=pages.__setitem__, args=((rid, mode), VERIFY_BUSINESS))
             if result:
                 with st.expander("Investigation timeline", expanded=True):
                     investigation_timeline(result)
@@ -501,7 +507,7 @@ def stage_display(name, item):
         st.text(f"Verification outcome · {outcome_label(out.disposition)}")
         st.text(redact(out.rationale))
         if fraud_check := item.tool_result.get("fraud_check"):
-            st.caption(f'CedarGuard policy action · {fraud_check.replace("_", " ").title()}')
+            st.caption(f'Document integrity policy action · {fraud_check.replace("_", " ").title()}')
     elif name in {"validation", "matching"}:
         evidence_rows = {row["field"]: row for row in item.tool_result.get("fields", [])} if (
             item.tool_result.get("contract") == HYBRID_CONTRACT) else {}
@@ -595,6 +601,12 @@ def record_manual_submission(case, review, outcome):
     case["manual_review"] = review
 
 
+def show_current_policy(result):
+    if policy := result.get("replay_policy"):
+        st.write(f'Current policy outcome · {policy["policy_version"]} · {outcome_label(policy["outcome"])}')
+        st.caption(policy["reason"])
+
+
 def workbench():
     st.title("Risk Operations")
     preferred = st.session_state.get("risk_workflow", st.session_state.get("merchant_workflow", "After AI"))
@@ -632,6 +644,7 @@ def workbench():
             st.caption(f'{result["latency_ms"] / 1000:.1f} s end to end · {money(result["estimated_cost"])}')
             if case.get("replay"):
                 st.info(f"Recorded replay · {result['replay_source']}. This case is read-only.")
+                show_current_policy(result)
             investigation_timeline(result)
             request_details(result["stages"])
             with st.expander("What information was received from OpenAI?"):
@@ -647,7 +660,9 @@ def workbench():
                     case.pop("manual_review", None)
                     record_event(case, "Risk Operations", "Selected for audit by explicit demo action.")
                     st.rerun()
-            if case["outcome"] in {"review", "more_evidence", "error", "resubmit", "rejected"} or case["audit"] == "Selected for audit":
+            if integrity_replacement_required(case):
+                st.info("The submitted document failed the visual integrity check. Wait for replacement evidence.")
+            elif case["outcome"] in {"review", "more_evidence", "error", "resubmit", "rejected"} or case["audit"] == "Selected for audit":
                 manual_review(case, POLICY, document_preview,
                               lambda review, outcome: record_manual_submission(case, review, outcome),
                               show_source=False, key_prefix="assisted-review")
@@ -743,7 +758,7 @@ def workflow_route_table(rows):
     routes = {"extraction": "CedarLens", "cedar_guard": "CedarGuard", "identification": "Document eligibility",
               "address_verification": "CedarLocate stage", "hosted_request": "Hosted search request",
               "hosted_search": "Hosted search tool receipt", "validation": "CedarMatch local comparison",
-              "semantic_request": "CedarMatch model request", "decision": "CedarResolve"}
+              "semantic_request": "CedarMatch model request", "decision": DECISION_ENGINE}
     st.dataframe([{"Route": label, "Invoked": f"{sum(item[key] for item in attempts)}/{len(rows)}",
                    "Expected": f'{sum(row["expected"]["expected_routes"][key] for row in rows)}/{len(rows)}'
                    if all(key in row["expected"].get("expected_routes", {}) for row in rows) else "—"}
@@ -1320,7 +1335,7 @@ def cedarlocate_lab(models, efforts):
 
 def lab(*, allow_live=True):
     st.title("Evaluation Lab")
-    labels = read_json("golden")
+    labels = current_golden()
     digests = document_digests()
     tabs = st.tabs(["Results", "Sample documents", "Run a test"] if allow_live else ["Results", "Sample documents"])
     results, samples = tabs[:2]
@@ -1341,13 +1356,31 @@ def lab(*, allow_live=True):
         validation = [report for report in all_reports if (report.get("dataset") or {}).get("version")
                       == "submission-validation-v2"]
         full_panel = next((report for report in validation if len(report["rows"]) == len(VALIDATION_CASES)), None)
-        follow_up = next((report for report in current if report.get("validation_scope") == "hosted_follow_up"), None)
+        follow_up = next((report for report in [*current, *validation]
+                          if report.get("validation_scope") == "hosted_follow_up"), None)
         earlier = [report for report in all_reports if report not in current]
         smoke = {report["submission_smoke"]["panel"]: report for report in earlier if report.get("submission_smoke")}
         latest = full_panel or next(iter(current), smoke.get("scored"))
         with result_section(STAGE_NAMES["decision"], status="Deterministic policy rules"):
-            st.write("CedarResolve applies the final verification policy to the upstream evidence. "
-                     "It has no model score. Exact dispositions and reasons appear for each case.")
+            st.write("CedarGuard supplies a probabilistic visual assessment. The engine enforces the decision matrix in Python.")
+            st.table([
+                {"CedarGuard assessment": "HIGH", "Policy action": "Fail this document and request replacement evidence"},
+                {"CedarGuard assessment": "LOW", "Policy action": "Pass the visual check and continue verification"},
+                {"CedarGuard assessment": "Inconclusive or unavailable", "Policy action": "Refer to human review"},
+            ])
+            st.caption("The CedarGuard schema has no MEDIUM classification.")
+            try:
+                replay = replay_workflow_receipts()
+            except (ValueError, KeyError, OSError):
+                st.warning("The archived evidence could not be replayed under the current policy.")
+            else:
+                st.caption(f'Offline replay of {len(replay)} recorded executions · {POLICY["version"]}')
+                st.dataframe([{
+                    "Receipt": row["receipt"], "Visual risk": row["visual_risk"],
+                    "Historical decision": outcome_label(row["historical_decision"]),
+                    "Current policy expectation": outcome_label(row["current_expected"]),
+                    "Current policy outcome": outcome_label(row["current_decision"]), "Rationale": row["reason"],
+                } for row in replay], hide_index=True, width="stretch")
             if latest:
                 st.caption(workflow_source(latest))
                 if latest in earlier:
@@ -1372,7 +1405,7 @@ def lab(*, allow_live=True):
                 st.caption("Sample documents contains the revised evidence and predeclared outcomes.")
             if follow_up:
                 row = follow_up["rows"][0]
-                st.info(f'Current hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
+                st.info(f'Recorded hosted follow-up · {outcome_label(row["actual"])} · {row["reason"]} '
                         f'{seconds(row["latency_ms"])} s · {money(row["estimated_cost"])}')
             ordered = ([full_panel] if full_panel else [])
             ordered.extend(report for report in current if report is not full_panel)
@@ -1393,7 +1426,7 @@ def lab(*, allow_live=True):
                 workflow_runs([*([smoke["scored"]] if "scored" in smoke else []),
                                *(report for report in historical_reports if report is not smoke.get("scored"))], digests, historical, key="historical")
     with samples:
-        revised = load_report("submission-validation-v2/golden.json")
+        revised = {rid: case["label"] for rid, case in load_panel()["cases"].items()}
         sample_documents({**revised, **labels})
     if allow_live:
         with tabs[2]:

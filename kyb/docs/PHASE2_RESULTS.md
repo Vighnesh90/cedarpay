@@ -62,7 +62,7 @@ All recorded comparison and holdout calls finished within the initial output all
 
 ## Live workflow and parallel execution
 
-Four fictional CedarPay cases ran through the current workflow using GPT-6 Luna at low reasoning. CedarLens and CedarGuard started within 3–13 ms of each other and overlapped for 1.40–2.92 seconds. The parallel wall time measures the processing window for those two stages. Overall case latency also includes ingestion and downstream checks. Estimated API cost for these four cases was **$0.00495**, and median workflow latency was **9.13 s**. The runtime policy combines the recorded results in CedarResolve. Raw workflow timing and request receipts (local historical artifact outside the submission archive)
+Four fictional CedarPay cases ran through the current workflow using GPT-6 Luna at low reasoning. CedarLens and CedarGuard started within 3–13 ms of each other and overlapped for 1.40–2.92 seconds. The parallel wall time measures the processing window for those two stages. Overall case latency also includes ingestion and downstream checks. Estimated API cost for these four cases was **$0.00495**, and median workflow latency was **9.13 s**. The runtime policy combines the recorded results in the Verification Decision Engine. Raw workflow timing and request receipts (local historical artifact outside the submission archive)
 
 | Case | Expected decision | Observed decision | Two-stage wall time | Shared execution time |
 |---|---|---|---:|---:|
@@ -77,11 +77,11 @@ The sample produced **2/4 exact dispositions**. In CP-K121 the eligibility check
 python -m kyb.evaluate --model gpt-6-luna --reasoning low --cases CP-K102 CP-K121 CP-K126 CP-K129
 ```
 
-In a separate two-case run with the benchmark leader, Terra `none` flagged the altered registration in **CP-K126** and CedarResolve rejected it. **CP-K121** still went to human review after the eligibility gate failed, even with CedarLens using Sol low. The workflow correctly kept the address lookup gated. The separate run measured **$0.03918** estimated API cost and **9.49 s** median workflow latency. Raw candidate workflow receipts (local historical artifact outside the submission archive)
+In a separate two-case run with the benchmark leader, Terra `none` flagged the altered registration in **CP-K126** and the Verification Decision Engine rejected it. **CP-K121** still went to human review after the eligibility gate failed, even with CedarLens using Sol low. The workflow correctly kept the address lookup gated. The separate run measured **$0.03918** estimated API cost and **9.49 s** median workflow latency. Raw candidate workflow receipts (local historical artifact outside the submission archive)
 
 ## Implementation and verification
 
-- CedarGuard's independent vision call and CedarResolve's deterministic gate live in [agents.py](../agents.py) and the [versioned KYB policy](../data/policies.json). The two vision agents use the same [document ingestion and rendering path](../core.py).
+- CedarGuard's independent vision call and the Verification Decision Engine's deterministic gate live in [agents.py](../agents.py) and the [versioned KYB policy](../data/policies.json). The two vision agents use the same [document ingestion and rendering path](../core.py).
 - [Shared evaluation code](../eval_shared.py) applies the retry allowance and performance accounting to CedarLens, CedarGuard, CedarMatch, CedarLocate and the end-to-end workflow. Earlier CedarLens artifacts retain their scores. Where their receipts support it, Evaluation Lab also shows their historical reliability measurements. CedarMatch and CedarLocate retain their existing business logic and historical comparison results.
 - The [CedarGuard evaluator](../phase2_eval.py), [remeasurement command](../phase2_retest.py), and [Results view](../phase2_results.py) own the benchmark, budget and report presentation.
 - **72 automated tests passed.** The suite includes schema and page checks, output and timeout handling, grading denominators, cost and latency aggregation, deterministic policy, and parallel execution. The browser view showed the ranked 11-row matrix and kept the Sample documents tab available. Agent outcomes screenshot (local historical artifact outside the submission archive) · CedarGuard ranking screenshot (local historical artifact outside the submission archive)

@@ -16,10 +16,10 @@ The shared manual workflow, genuine recorded replay, historical reports and Eval
 | Stage | App default | Selection evidence |
 | --- | --- | --- |
 | CedarLens | GPT-6.2 Sol medium | Selected from the serial benchmark and Astra extension. The combined composite is 85.56. The same configuration answered all three holdout documents, scoring 10/10 extraction, 11/12 classification and 1/2 translation. |
-| CedarGuard | GPT-6.2 Sol medium | Selected for broad manipulation review. HIGH and inconclusive findings go to manual review. Terra none leads the broad composite by 0.03 points. Sol high led the retrospective removal evidence slice. |
+| CedarGuard | GPT-6.2 Sol medium | Selected for broad manipulation review. Valid HIGH findings require replacement evidence. Inconclusive findings go to human review. Terra none leads the broad composite by 0.03 points. Sol high led the retrospective removal evidence slice. |
 | CedarMatch | Python, then GPT-6 Luna medium for eligible ambiguity | 18/18 development cases versus 11/18 with Python alone. Seven legitimate matches recovered and zero observed false accepts. The reserved holdout is blocked on source evidence (0/6 passed grounding). |
 | CedarLocate | GPT-6 Luna low with hosted web search | Approved at 78.00/100 across all 16 configurations. The automated review covered 237 blinded evidence groups. Six reserved cases were never run. [Final CedarLocate evaluation](CEDARLOCATE.md) |
-| CedarResolve | Local policy | Applies eligibility, evidence grounding, identity binding, field agreement and expiry checks. Payments are simulated. |
+| Verification Decision Engine | Local policy | Applies eligibility, evidence grounding, identity binding, field agreement and expiry checks. Payments are simulated. |
 
 The Lab recomputes comparable development ranks from the named reconciled reports and uses 80% accuracy, 10% latency and 10% cost. Latency weights normalized median and 90th-percentile times 75/25. The baseline and Astra cohorts used different worker counts. Holdouts, retries, and terminal failures are visible separately. Receipt-backed charges and estimates for missing usage have separate labels.
 
@@ -50,7 +50,7 @@ The 7 December 2026 SGT smoke used policy **US-KYB-2.1** and the selected routes
 | --- | --- | ---: | ---: |
 | Eight scored cases | **4/8 exact dispositions (50%)**, zero false approvals. Three expected approvals and one expected resubmission went to manual review. | 9.747 s | USD 0.194012 |
 | Two hosted-search cases | Both stopped at document eligibility. No web-search request was sent. | 9.677 s | USD 0.037629 |
-| One semantic case | Luna medium matched the reordered address. CedarResolve sent the case to review because document eligibility remained uncorroborated. | 12.094 s | USD 0.012321 |
+| One semantic case | Luna medium matched the reordered address. The Verification Decision Engine sent the case to review because document eligibility remained uncorroborated. | 12.094 s | USD 0.012321 |
 
 CedarLens returned unknown issuing jurisdiction or document-purpose uncertainty on several fictional specimens, including the two lookup candidates. The fictional issuer captions did not explicitly establish jurisdiction. CedarGuard flagged isolated typography in the benign Spanish sample, and it correctly sent the altered registration example to review under the new policy. The archived replay shows the observed review. The seven revised specimens address these defects while retaining
 the production gates. Their online approval and hosted-search coverage remain unmeasured. The scoped test policy for the

@@ -16,6 +16,9 @@ MAX_BYTES = 12 * 1024 * 1024
 MAX_PAGES = 240
 MAX_MODEL_PAGES = 12
 FIELDS = ("legal_name", "registration_number", "address", "expiry_date")
+DECISION_ENGINE = "Verification Decision Engine"
+INTEGRITY_REPLACEMENT_REASON = "This document failed the visual integrity check. Submit a replacement document."
+INTEGRITY_SKIP_REASON = "The document failed the visual integrity check and requires replacement."
 MONTHS = dict(zip(
     ("january", "february", "march", "april", "may", "june", "july", "august", "september",
      "october", "november", "december"),
@@ -29,7 +32,7 @@ MONTHS.update(zip(
 ))
 OUTCOMES = {
     "pending": "Verification pending", "verified": "Automatically verified",
-    "resubmit": "Document unacceptable", "rejected": "Verification rejected",
+    "resubmit": "Replacement evidence required", "rejected": "Verification rejected",
     "review": "Human review required", "more_evidence": "Additional evidence required",
     "error": "Verification unavailable", "human_verified": "Verified by Risk Operations",
 }
@@ -37,6 +40,17 @@ OUTCOMES = {
 
 def read_json(name):
     return json.loads((ROOT / "data" / f"{name}.json").read_text())
+
+
+def apply_policy_golden(labels):
+    """Overlay current deterministic expectations without editing a frozen answer key."""
+    for case_id, update in read_json("golden_policy_v2_2")["changes"].items():
+        if case_id in labels:
+            original = labels[case_id]
+            labels[case_id] = {**original, **update}
+            if "expected_routes" in update:
+                labels[case_id]["expected_routes"] = {**original["expected_routes"], **update["expected_routes"]}
+    return labels
 
 
 def tick():
@@ -463,15 +477,15 @@ def address_lookup_eligible(policy, profile, doc, extraction, identification, gu
 
 def decision(policy, profile, doc, stages, address):
     """Resolve verification using independently checked evidence and deterministic policy."""
+    guard = stages.get("cedar_guard")
+    risk = visual_tampering_risk(guard.output if guard else None, doc.selected)
+    if risk == "HIGH":
+        return "resubmit", INTEGRITY_REPLACEMENT_REASON
     config = policy["requirements"].get(profile["requirement"])
     if config is None or profile["country"] != policy["country"]:
         return "review", "Outside the US automation policy."
     if set(config.get("fields", ())) != set(FIELDS):
         return "error", "The verification policy is missing a supported field configuration."
-    guard = stages.get("cedar_guard")
-    risk = visual_tampering_risk(guard.output if guard else None, doc.selected)
-    if risk == "HIGH":
-        return "review", "CedarGuard flagged possible document manipulation. A reviewer needs to assess the document."
     if risk == "UNABLE_TO_ASSESS":
         return "review", "A reviewer needs to assess inconclusive visual evidence."
     if risk is None:
@@ -574,7 +588,7 @@ def record_event(case, actor, action):
 def apply_result(case, result, policy, audit_demo=False):
     case["decision"] = result
     case["outcome"] = result["outcome"]
-    record_event(case, "Policy engine", f'{result["outcome"]} · {result["reason"]}')
+    record_event(case, DECISION_ENGINE, f'{result["outcome"]} · {result["reason"]}')
     if case["outcome"] != "verified":
         return
     fields = {item.name: item for item in result["stages"]["extraction"].output.fields}
@@ -605,9 +619,15 @@ def reverse_corrections(case):
             record_event(case, "Risk Operations", f'Reversed {change["field"]} standardization.')
 
 
+def integrity_replacement_required(case):
+    return (case.get("decision") or {}).get("reason") == INTEGRITY_REPLACEMENT_REASON
+
+
 def review_case(case, outcome, note):
     if outcome not in {"human_verified", "review", "resubmit"} or not note.strip():
         raise ValueError("A valid disposition and reviewer rationale are required.")
+    if outcome == "human_verified" and integrity_replacement_required(case):
+        raise ValueError("Verification requires replacement evidence for this submission.")
     if outcome != "human_verified":
         reverse_corrections(case)
     case["outcome"] = outcome

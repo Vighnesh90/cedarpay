@@ -11,7 +11,7 @@ from openai import OpenAI
 from streamlit.testing.v1 import AppTest
 
 from kyb.agents import (EXTRACTION_FIELDS, LOOKUP_TOOL, AddressVerification, Agent1Extraction, Classification,
-                        CedarGuard, CedarResolveDecision, Evidence, ExtractedField, Extraction,
+                        CedarGuard, VerificationDecision, Evidence, ExtractedField, Extraction,
                         Match, Matching, SemanticMatching, StageResult, TamperingSignal, VisualTampering, document_input,
                         cedarmatch_contract, extract_document, extraction_contract, identify_document, investigate,
                         run_stage)
@@ -60,9 +60,9 @@ def address_stages(profile, heading="Business address statement", issuer="Cedar 
             risk_level="LOW", signals=[], rationale="No material visible signs of manipulation.")),
         "extraction": extraction,
         "validation": matches,
-        "decision": CedarResolveDecision(disposition="verified", rationale="Required evidence matches"),
+        "decision": VerificationDecision(disposition="verified", rationale="Required evidence matches"),
     }.items()}
-    stages["decision"].tool_result = {"source": "CedarResolve", "execution": "deterministic", "fraud_check": "approved"}
+    stages["decision"].tool_result = {"source": "Verification Decision Engine", "execution": "deterministic", "fraud_check": "approved"}
     return stages
 
 
@@ -175,7 +175,7 @@ class GateTests(unittest.TestCase):
         stages["address_verification"].tool_result = uncertain
         self.assertEqual(decision(POLICY, profile, doc, stages, uncertain)[0], "review")
 
-    def test_cedar_resolve_uses_visual_evidence_without_an_ai_recommendation(self):
+    def test_decision_engine_uses_visual_evidence_without_an_ai_recommendation(self):
         profile, doc = seed("CP-K102")
         stages = address_stages(profile)
         stages.pop("decision")
@@ -185,7 +185,9 @@ class GateTests(unittest.TestCase):
             risk_level="HIGH", rationale="The registration digits show a pasted image patch.", signals=[
                 TamperingSignal(signal="Overlay", page_number=1, affected_field="registration_number",
                                 supporting_evidence="Rectangular edge beneath altered characters.")]))
-        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "review")
+        self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "resubmit")
+        self.assertEqual(decision(POLICY, profile, doc, {"cedar_guard": guard}, {})[0], "resubmit")
+        self.assertEqual(decision(POLICY, {**profile, "country": "CA"}, doc, stages, {})[0], "resubmit")
         guard.output.visual_tampering.signals[0].page_number = 2
         self.assertEqual(decision(POLICY, profile, doc, stages, {})[0], "review")
         guard.output = CedarGuard(visual_tampering=VisualTampering(
@@ -376,7 +378,7 @@ class ResponsesContract(unittest.TestCase):
         self.assertEqual(result["stages"]["decision"].tool_result["fraud_check"], "approved")
         self.assertEqual(result["outcome"], "verified")
 
-    def test_grounded_semantic_address_can_reach_cedar_resolve(self):
+    def test_grounded_semantic_address_can_reach_the_decision_engine(self):
         profile, doc = seed("CP-K102")
         stages = address_stages(profile)
         profile["address"] = "Lantern Avenue 410, Portland, OR 97205"
@@ -457,7 +459,7 @@ class ResponsesContract(unittest.TestCase):
                                   supporting_evidence="A patch boundary crosses the printed value.")
         high = CedarGuard(visual_tampering=VisualTampering(risk_level="HIGH", signals=[finding],
                                                             rationale="A visible patch affects a key identifier."))
-        scenarios = ((high, "review", "human_review"), (None, "review", "human_review"))
+        scenarios = ((high, "resubmit", "replacement_required"), (None, "review", "human_review"))
         for guard, outcome, fraud_check in scenarios:
             with self.subTest(outcome=outcome):
                 invoked = []
@@ -469,6 +471,7 @@ class ResponsesContract(unittest.TestCase):
                 result = investigate(doc, profile, POLICY, client=object(), stage_runner=stage_runner)
                 self.assertCountEqual(invoked, ["extraction", "cedar_guard"])
                 self.assertEqual(result["outcome"], outcome)
+                self.assertEqual("identification" in result["stages"], guard is None)
                 self.assertEqual(result["stages"]["decision"].tool_result["fraud_check"], fraud_check)
                 self.assertEqual(result["stages"]["decision"].exchanges, [])
 
@@ -752,7 +755,7 @@ class StreamlitFlow(unittest.TestCase):
         self.assertEqual(case["outcome"], "review")
         for _ in range(6):
             self.click(app, "Show next recorded finding")
-        self.assertTrue(any("Recorded disposition" in message.value for message in app.info))
+        self.assertTrue(any("Historical decision" in message.value for message in app.info))
         self.click(app, "View in Risk Operations")
         self.assertFalse(any("Record reviewer disposition" == button.label for button in app.button))
         app.radio(key="workspace").set_value("Merchant onboarding").run()
@@ -785,7 +788,7 @@ class StreamlitFlow(unittest.TestCase):
         cards = list(app.tabs[0].children.values())
         names = ["CedarLens — Document understanding", "CedarGuard — Visual tampering detection",
                  "CedarMatch — Merchant information validation", "CedarLocate — Independent address verification",
-                 "CedarResolve — Verification decision", "End-to-End Evaluation"]
+                 "Verification Decision Engine", "End-to-End Evaluation"]
         self.assertEqual(len(cards), len(names))
         for name, card in zip(names, cards):
             self.assertTrue(card.label.startswith(f"**{name}"), card.label)

@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from kyb.core import OUTCOMES, compare, record_event, reverse_corrections
+from kyb.core import OUTCOMES, compare, integrity_replacement_required, record_event, reverse_corrections
 from kyb.demo.evidence import agent_findings, stage_status, trace
 from kyb.demo.execution import as_mapping, stages_for
 from kyb.demo.review import (approval_issues, confirmed_field, document_config, lookup_registry,
@@ -78,6 +78,8 @@ def queue_reason(case):
         return "Recording unavailable"
     if case.active:
         return "Verification complete"
+    if case.outcome == "resubmit" and integrity_replacement_required(case.record):
+        return "Visual integrity check failed"
     if case.outcome in {"resubmit", "more_evidence"}:
         return "Additional evidence"
     if case.outcome == "error":
@@ -296,7 +298,7 @@ def exception_summary(case):
     if case.outcome != result["actual"]:
         detail = f'{OUTCOMES[result["actual"]]} in the original execution. {detail}'
         if recheck := as_mapping(result.get("replay_policy")):
-            detail += f' Current sandbox check: {recheck["reason"]}'
+            detail += f' Current policy outcome · {OUTCOMES[recheck["outcome"]]}. {recheck["reason"]}'
     elif result.get("replay_policy") and case.active:
         detail = f"{detail} The current sandbox policy confirmed the recorded approval."
     next_step = "Review the policy exception"

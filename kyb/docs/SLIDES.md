@@ -18,7 +18,7 @@ Merchant onboarding shows verification status, payments capability and next step
 
 ## 4. Four agents feed a deterministic policy decision
 
-Show CedarLens and CedarGuard examining the source pages independently and in parallel. CedarLocate checks missing address evidence and CedarMatch compares the submitted fields with the available evidence. CedarResolve applies the policy and records the disposition. [Architecture diagram](../README.md#architecture)
+Show CedarLens and CedarGuard examining the source pages independently and in parallel. CedarLocate checks missing address evidence and CedarMatch compares the submitted fields with the available evidence. The Verification Decision Engine applies the policy and records the disposition. [Architecture diagram](../README.md#architecture)
 
 ## 5. Evaluate disposition and safety together
 

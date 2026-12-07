@@ -7,7 +7,7 @@ from kyb.demo.execution import STAGE_TITLES, stages_for
 from kyb.demo.state import duration
 from kyb.demo.ui import STATUSES, chip, e, title_case
 
-AGENTS = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
+MONITORED_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 TERMINAL = {"Completed", "Skipped", "Failed", "Unavailable", "Partial result", "Not reached"}
 
 
@@ -46,21 +46,22 @@ def stage_outcome(case, stage, stages, state):
 
 def execution_monitor(case):
     stages = stages_for(case)
-    states = {key: monitor_stage_status(case, key, stages) for key in AGENTS}
+    states = {key: monitor_stage_status(case, key, stages) for key in MONITORED_STAGES}
     finished = sum(label in TERMINAL for label, _ in states.values())
     if case.job:
         st.caption(f"Running · Elapsed {duration(case.job.elapsed())}")
     elif case.run:
         overall = "Failed" if case.run["actual"] == "error" else "Finished"
         st.caption(f'{overall} · Elapsed {duration(case.run["latency_ms"] / 1000)}')
-    st.progress(finished / len(AGENTS), text=f"{finished} of {len(AGENTS)} stages resolved")
+    st.progress(finished / len(MONITORED_STAGES), text=f"{finished} of {len(MONITORED_STAGES)} stages resolved")
 
     rows = []
     for key, (label, color) in states.items():
         latency = stages.get(key, {}).get("latency_ms")
         timing = f'<small>{e(duration(latency / 1000))}</small>' if latency is not None else ""
         detail = stage_outcome(case, key, stages, label)
-        rows.append(f'<li class="monitor-stage {color}"><div><strong>{e(STAGE_TITLES[key])}</strong>'
+        kind = "<small>Deterministic policy</small>" if key == "decision" else ""
+        rows.append(f'<li class="monitor-stage {color}"><div><strong>{e(STAGE_TITLES[key])}</strong>{kind}'
                     f'{chip(label, color)}{timing}</div>{f"<p>{e(detail)}</p>" if detail else ""}</li>')
     st.html('<ol class="monitor-timeline">' + "".join(rows) + "</ol>")
     if case.run and not case.job:

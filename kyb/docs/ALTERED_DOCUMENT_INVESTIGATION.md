@@ -1,29 +1,34 @@
-# Altered Document verification investigation
+# Visual integrity policy and Altered Document verification
 
-**Conclusion.** The recorded outcome for CP-V206 matches both the golden expectation and the current policy. CedarResolve intentionally sends a structurally valid `HIGH` CedarGuard finding to human review. The merchant’s “Your evidence is with a specialist” message accurately reflects that decision. Keep this policy for the demo.
+US-KYB-2.2 restores an automatic request for replacement evidence when CedarGuard returns a valid HIGH assessment. The **Verification Decision Engine** enforces the rule in Python. CedarLens and CedarGuard start in parallel. Once the visual findings are available, HIGH skips document eligibility, CedarLocate and CedarMatch. Payments stay disabled for the submission, and the merchant can submit a replacement.
 
-| Check | Evidence |
-| --- | --- |
-| Specimen | The frozen case intentionally replaces the last two registration digits. The declared number is `CS-75206`, while the original certificate shows `CS-75268` on page 1. |
-| Expected result | The golden case expects `review`, acceptable document eligibility, `HIGH` visual risk, no CedarLocate call, and no CedarMatch execution. Its label calls for a person to review both the alteration and the identifier conflict. |
-| CedarLens | Read `CS-75268`, Opal Cycle Components LLC, 306 Opal Lane, Portland, OR 97205, and expiry 2029-12-31. It classified the source as a US registration certificate from the Cedar State Business Registry. The registration differs from the submitted value. |
-| CedarGuard | Returned `HIGH` and cited the registration field on page 1. It observed the heavier “68” glyphs and the sharply bounded beige patch behind them. This is a material visual signal consistent with an edit. The schema does not attest to authenticity, independently confirm tampering or assign a calibrated probability. |
-| CedarMatch and CedarLocate | Neither ran. Reconciliation requires a clear visual check (`LOW`). Hosted address search was inapplicable, including because the source already prints an address. No independent CedarMatch verdict exists for this run. |
-| CedarResolve | Received CedarLens, CedarGuard and acceptable document eligibility findings, with no address or matching result. In `kyb/core.py`, `decision()` first checks configuration and then applies the `risk == "HIGH"` branch before checking downstream stages. It returned `review` with “CedarGuard flagged possible document manipulation. A reviewer needs to assess the document.” |
-| Technical health | The original live receipt, now replayed in Recorded Execution, completed in 8.610 seconds. Both API responses completed. The receipt records zero retries, service failures, refusals, incomplete responses or invalid outputs. The omitted stages were skipped by design. |
-| Recent interactive live attempts | The presenter reported “Your evidence is with a specialist.” That wording maps to `review` in the demo. Separate receipts for those specific runs were unavailable in the checked worktree and local run archives. Demo jobs keep their traces in the browser’s Streamlit session. The precise guard result for each recent run cannot be recovered from the merchant banner alone. |
+| CedarGuard finding | US-KYB-2.1 | US-KYB-2.2 |
+| --- | --- | --- |
+| HIGH with supporting evidence on supplied pages | Human review | Fail the submitted document and request replacement evidence |
+| LOW | Continue remaining checks | Continue remaining checks |
+| UNABLE_TO_ASSESS or invalid, missing or inconclusive evidence | Human review | Human review |
+| MEDIUM | Outside the schema | Outside the schema |
 
-[Scenario manifest](../data/evaluations/submission-validation-v2/cases.json) · [Golden expectations](../data/evaluations/submission-validation-v2/golden.json) · [Original live receipt](../data/evaluations/submission-validation-v2/live-2026-12-07-initial.json) · [CedarGuard prompt and routing](../agents.py) · [CedarResolve rules](../core.py) · [Merchant status mapping](../demo/merchant.py)
+## Expected decisions and offline replay
 
-## Policy boundary
+Only the two specimens with known material alterations receive new golden outcomes. The versioned overlay leaves the original answer keys, fixture files, benchmark scores and live receipts in place. The older 29-case registry layout runs predate CedarGuard and cannot verify this policy from their saved outputs. [Current golden overlay](../data/golden_policy_v2_2.json) · [Original validation answer key](../data/evaluations/submission-validation-v2/golden.json)
 
-- `LOW` means the supplied images are assessable and no material visual evidence was detected. It allows the remaining policy checks to proceed. It does not itself approve the business.
-- `HIGH` means there is material visual evidence with a page-level signal. Policy routes this to review. The fixture designer knows the document was altered, but that ground-truth label is not a runtime input.
-- `UNABLE_TO_ASSESS` routes to review because the evidence is inconclusive. An absent or invalid CedarGuard assessment also routes to review, with a distinct reason stating that the visual check was unavailable.
-- A missing required downstream result after a clear visual assessment returns `error`. An unhandled demo job failure also returns `error`. These show the merchant’s unavailable state. No path enables payments without verification.
+Nineteen bound workflow receipts had sufficient inputs for deterministic replay with each receipt’s original reference date. Five changed from human review to replacement evidence and 14 kept their exact disposition. The original and current integrated validation outcomes each matched six of seven expectations. The public-reference case CP-V204 still needed review because its source evidence did not corroborate the address. The original scored smoke matched four of eight historical expectations. Its current replay matches two of eight current expectations. [Offline replay with case-level reasons](../data/evaluations/policy-v2-2/deterministic-replay.json)
 
-The recorded result shows deliberate routing, rather than evidence of ambiguous prompt instructions, low confidence, an inconsistent schema, a technical failure or a merchant mapping problem. The distinction between a useful visual signal and independently corroborated alteration is intentional. No routing bug was found.
+| Case | Historical assessment and disposition | Current engine outcome | Current golden expectation |
+| --- | --- | --- | --- |
+| CP-V206 | HIGH, review | Replacement required | Changed from review to replacement for the altered registration |
+| CP-K126 | HIGH, review | Replacement required | Changed from review to replacement for the altered registration |
+| CP-K103 | HIGH, review | Replacement required | Verified. The eligible Spanish address attestation still warrants its original gold label |
+| CP-K104 | HIGH, review | Replacement required | Human review for conflicting registration evidence |
+| CP-K129 | HIGH, review | Replacement required | Human review for a document too unclear to assess |
 
-If policy owners later want an automatic replacement request for confirmed material alteration, first define what independent corroboration qualifies, such as authoritative issuer evidence contradicting a critical field. Keep visual-only and uncertain findings in review. Evaluate the proposed gate on genuine alterations, benign formatting differences, false flags, partial documents and provider failures. Compare false adverse decisions, manual referral rate and operational recovery before changing the policy or golden expectations.
+Evaluation Lab shows the historical decisions, current golden expectations and replay outcomes separately. A merchant Recorded Execution binds the original profile and document hash, preserves the historical receipt and reevaluates the saved outputs with the current engine. Risk Operations shows both decisions. Before Agent Implementation continues through manual review.
 
-For the demo, show **Risk Operations → Agent findings → CedarGuard** for the page-level signal, then **CedarResolve** for the reason. For a recent live attempt, record the open case’s **Execution trace** before closing or resetting the session if specific diagnostic evidence is needed.
+## Single live confirmation
+
+On 7 December 2026 SGT, the demo submitted CP-V206 once. CedarGuard cited heavier “68” glyphs and the bounded beige patch under those digits on page 1. It returned HIGH. The engine requested replacement evidence in 10.728 seconds and skipped eligibility, CedarLocate and CedarMatch. The merchant saw **This document did not pass verification** and **Replace evidence**. Risk Operations showed **Awaiting replacement** and **Visual integrity check failed**. The execution monitor named the Verification Decision Engine. The two model requests had an estimated API cost of **US$0.02364**. [New live receipt](../data/evaluations/policy-v2-2/cp-v206-live-demo.json) · [Original live receipt](../data/evaluations/submission-validation-v2/live-2026-12-07-initial.json)
+
+## Classification risks
+
+CedarGuard’s existing contract requires concrete, page-specific evidence of material visual manipulation for HIGH. This threshold supported a replacement decision on both altered specimens. The contract does not authenticate documents or establish fraud. The configured Sol medium flagged 11 of 50 unmanipulated development receipts and detected 29 of 50 manipulated receipts. Those receipt results do not establish a production KYB error rate. CP-K103 shows the concrete consequence of a false HIGH in this demo policy. A replacement request is reversible, while payment activation still requires supported verification. Prompt, schema, routing and confidence criteria retain their original definitions. [Archived CedarGuard failure analysis](cedarguard-failure-analysis.md)

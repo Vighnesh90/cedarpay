@@ -1,0 +1,16 @@
+{
+  "policy_version": "US-KYB-2.2",
+  "changes": {
+    "CP-K126": {
+      "outcome": "resubmit",
+      "label_basis": "The specimen contains a material registration-number alteration. A valid CedarGuard HIGH assessment requires replacement evidence."
+    },
+    "CP-V206": {
+      "outcome": "resubmit",
+      "label_basis": "The specimen contains a material registration-number alteration. A valid CedarGuard HIGH assessment ends the document assessment and requires replacement evidence.",
+      "expected_routes": {
+        "identification": false
+      }
+    }
+  }
+}

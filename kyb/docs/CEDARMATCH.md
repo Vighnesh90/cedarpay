@@ -2,7 +2,7 @@
 
 The proposed v0.4 development set has passed the offline evidence and routing audit and is ready for review before paid evaluation. [Revised dataset and baseline](CEDARMATCH_V04_REVIEW.md)
 
-The hybrid CedarMatch implementation checks the legal business name, registered address, registration number and required expiry date with the existing Python comparator. A verified name or address with unresolved equivalence can reach one structured semantic request, grouped with any other ambiguous field. Detected deterministic failures block that request. The model receives only the ambiguous field, merchant value, extracted document value and locally verified source excerpt. It returns an outcome, explanation and a failure reason for each mismatch. It cannot replace source values or citations. Unverified or unresolved fields yield a CedarMatch mismatch. CedarGuard, CedarLocate and CedarResolve still apply their separate policy decisions.
+The hybrid CedarMatch implementation checks the legal business name, registered address, registration number and required expiry date with the existing Python comparator. A verified name or address with unresolved equivalence can reach one structured semantic request, grouped with any other ambiguous field. Detected deterministic failures block that request. The model receives only the ambiguous field, merchant value, extracted document value and locally verified source excerpt. It returns an outcome, explanation and a failure reason for each mismatch. It cannot replace source values or citations. Unverified or unresolved fields yield a CedarMatch mismatch. CedarGuard and CedarLocate provide their own findings. The Verification Decision Engine applies the final policy.
 
 ## Approved prompt and request contract
 
