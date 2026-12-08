@@ -78,30 +78,30 @@ SOURCE_FIELDS = {**BUSINESS_FIELDS, "issue_date": "Document issue date", "issuin
 
 CSS = """
 <style>
-:root {--cedar-ink:#17382f;--cedar-green:#156d52;--cedar-muted:#526860;}
-[data-testid="stSidebar"] {border-right:1px solid #e2ebe7;}
+:root {--cedar-ink:#152D48;--cedar-green:#235EAB;--cedar-muted:#485D73;}
+[data-testid="stSidebar"] {border-right:1px solid #D0DBE8;}
 [data-testid="stSidebar"] [data-testid="stMarkdown"] p {color:var(--cedar-muted);}
 [data-testid="stAppDeployButton"] {display:none;}
 [data-testid="stMainBlockContainer"] {padding-top:2rem;max-width:1350px;}
 h1,h2,h3 {letter-spacing:-.035em;color:var(--cedar-ink);}
-[data-testid="stMetric"] {background:#f0f7f3;border:1px solid #e1ebe5;padding:.75rem 1rem;border-radius:10px;}
+[data-testid="stMetric"] {background:#F0F4F9;border:1px solid #D0DBE8;padding:.75rem 1rem;border-radius:10px;}
 [data-testid="stMetricValue"] {font-size:1.3rem;letter-spacing:-.035em;white-space:normal;}
 [data-testid="stVerticalBlockBorderWrapper"] {border-radius:12px;}
 .lab-decision-flow {display:grid;grid-template-columns:repeat(auto-fit,minmax(9.25rem,1fr));gap:.5rem;
     padding:0;margin:.25rem 0 .65rem;list-style:none;}
-.lab-decision-flow li {background:#f0f7f3;border:1px solid #e1ebe5;border-radius:9px;
+.lab-decision-flow li {background:#F0F4F9;border:1px solid #D0DBE8;border-radius:9px;
     padding:.65rem .75rem;color:var(--cedar-ink);font-size:.84rem;}
 .lab-decision-flow strong {display:block;margin-bottom:.2rem;}
 [data-testid="stSidebar"] h2 {font-weight:800}
 [data-testid="stText"] {white-space:pre-wrap;overflow-wrap:anywhere}
 
-.st-key-cedar-steps {background:#edf4ef;}
-.cedar-completed {display:flex;align-items:center;gap:.55rem;margin:.4rem 0;color:#4e645b;font-size:.85rem;}
+.st-key-cedar-steps {background:#E2EDFF;}
+.cedar-completed {display:flex;align-items:center;gap:.55rem;margin:.4rem 0;color:#485D73;font-size:.85rem;}
 .cedar-completed span {display:grid;place-items:center;width:1.42rem;height:1.42rem;
     border-radius:50%;background:#dcebe1;color:#246047;}
 .cedar-completed .sr-only {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);}
 .st-key-cedar-steps button {justify-content:flex-start;text-align:left;font-size:.86rem;}
-.st-key-cedar-business-summary {background:#fbfcf9;}
+.st-key-cedar-business-summary {background:#F0F4F9;}
 @media(max-width:650px) {
     [data-testid="stMainBlockContainer"] {padding-top:2.75rem}
     [data-testid="stMetricValue"] {font-size:1.05rem}

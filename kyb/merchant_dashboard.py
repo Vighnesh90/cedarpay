@@ -28,29 +28,29 @@ STYLES = """
 .cedar-merchant-header {
     border-radius: 18px;
     padding: 1.5rem 1.8rem;
-    background: linear-gradient(112deg, #112f28 0%, #19483b 72%, #205849 100%);
-    border: 1px solid #23473c;
-    color: #f4f9f5;
+    background: linear-gradient(112deg, #102B4E 0%, #102B4E 72%, #235EAB 100%);
+    border: 1px solid #235EAB;
+    color: #FFFFFF;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
 }
-.cedar-merchant-header p {margin: 0 0 .35rem; color: #c2dfd1; font-size: .86rem;}
-.cedar-merchant-header h2 {margin: 0; padding: 0; color: #f4f9f5; letter-spacing: -.04em;
+.cedar-merchant-header p {margin: 0 0 .35rem; color: #E2EDFF; font-size: .86rem;}
+.cedar-merchant-header h2 {margin: 0; padding: 0; color: #FFFFFF; letter-spacing: -.04em;
     font-size: clamp(1.25rem, 3vw, 2.15rem); overflow-wrap: anywhere;}
 .cedar-merchant-header .cedar-merchant-region {margin: 0; white-space: nowrap;}
 .st-key-cedar-dash-actions {background: #fffaf0; border-color: #e7d7b4;}
 .st-key-cedar-dash-approved {background: #f2f8f3; border-color: #d6e5da;}
 .st-key-cedar-dash-activity, .st-key-cedar-dash-readiness {
-    background: #fcfefc;
-    border-color: #dce8e0;
+    background: #FFFFFF;
+    border-color: #D0DBE8;
 }
 .st-key-cedar-dash-activity [data-testid="stMetric"],
 .st-key-cedar-dash-readiness [data-testid="stMetric"] {
-    background: #f4f8f5;
-    border-color: #e3ede5;
+    background: #F0F4F9;
+    border-color: #D0DBE8;
     padding: .65rem .85rem;
 }
 @media (max-width: 650px) {
@@ -64,12 +64,12 @@ def payment_activity(days):
     today = datetime.now(DASHBOARD_TZ).date()
     points = [{"day": (today - timedelta(days=days - 1 - index)).isoformat(), "volume": 0}
               for index in range(days)]
-    chart = alt.Chart(alt.Data(values=points)).mark_line(color="#217a5a", strokeWidth=2.5, point=False).encode(
+    chart = alt.Chart(alt.Data(values=points)).mark_line(color="#235EAB", strokeWidth=2.5, point=False).encode(
         x=alt.X("day:T", title=None, axis=alt.Axis(format="%b %d", tickCount=5, grid=False,
-                                                  labelColor="#526860", domainColor="#d7e4dc")),
+                                                  labelColor="#485D73", domainColor="#D0DBE8")),
         y=alt.Y("volume:Q", title=None, scale=alt.Scale(domain=[-.06, 1], nice=False),
-                axis=alt.Axis(values=[0], format="$.2f", grid=True, gridColor="#e3eee7",
-                              domain=False, labelColor="#526860")),
+                axis=alt.Axis(values=[0], format="$.2f", grid=True, gridColor="#D0DBE8",
+                              domain=False, labelColor="#485D73")),
         tooltip=[alt.Tooltip("day:T", title="Date", format="%b %d"),
                  alt.Tooltip("volume:Q", title="Gross payment volume", format="$.2f")],
     ).properties(height=180).configure_view(stroke=None)

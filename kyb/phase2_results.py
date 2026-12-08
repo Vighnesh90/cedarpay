@@ -32,7 +32,7 @@ def guard_tradeoff(configurations, route):
     groups = []
     for group, metric in (("manipulated", "Manipulation detected"), ("unmanipulated", "Unmanipulated cleared")):
         rows = []
-        for config, color in ((top, "#17745d"), (selected, "#57738f")):
+        for config, color in ((top, "#235EAB"), (selected, "#102B4E")):
             counts = config["accuracy"][group]
             if not counts["documents"]:
                 return
@@ -51,7 +51,7 @@ def guard_tradeoff(configurations, route):
         .guard-rate-group { margin: .6rem 0 .85rem; }
         .guard-rate-row, .guard-rate-axis { display: grid; grid-template-columns: minmax(6rem, 12rem) 1fr 6rem;
           gap: .55rem; align-items: center; margin-top: .35rem; }
-        .guard-rate-track { height: .65rem; border-radius: .2rem; background: #e4ebe8; }
+        .guard-rate-track { height: .65rem; border-radius: .2rem; background: #D0DBE8; }
         .guard-rate-track span { display: block; height: 100%; border-radius: inherit; }
         .guard-rate-axis div { display: flex; justify-content: space-between; }
         .guard-rate-axis { font-size: .74rem; }
