@@ -143,10 +143,39 @@ def lens(case, out, stages):
     table(("Extracted field", "Source value", "English translation", "Reading", "Page"), rows,
           markup=(1,), modifier="extracted")
     with st.expander("Classification evidence"):
-        for index, ref in enumerate(maps(out.get("classification_evidence"))):
-            citation(case, ref, f"classification-{index}")
-        if not maps(out.get("classification_evidence")):
-            st.caption("No additional classification excerpts were captured.")
+        references, unavailable = english_classification_evidence(out)
+        for index, ref in enumerate(references):
+            st.html(quote(ref["snippet"]))
+            citation(case, ref, f"classification-{index}", excerpt=False)
+        if unavailable:
+            st.caption("English translation is unavailable for additional cited excerpts.")
+        elif not references:
+            st.caption("No classification excerpts were captured.")
+
+
+def english_classification_evidence(out):
+    references = maps(out.get("classification_evidence"))
+    if out.get("language") == "en":
+        return references, False
+    # The schema translates headings and fields, but not arbitrary classification excerpts.
+    # Reuse only translations actually paired with source wording in this extraction.
+    heading = as_mapping(out.get("heading_evidence"))
+    translations = {out.get("document_heading"): out.get("document_heading_translation")}
+    translations.update({row.get("value"): row.get("translation") for row in maps(out.get("fields"))
+                         if isinstance(row.get("value"), str) and row.get("translation")})
+    result = []
+    if out.get("document_heading_translation") and heading.get("page"):
+        result.append({"page": heading["page"], "snippet": out["document_heading_translation"]})
+    unavailable = False
+    for ref in references:
+        translated = translations.get(ref.get("snippet"))
+        if translated:
+            item = {"page": ref.get("page"), "snippet": translated}
+            if item not in result:
+                result.append(item)
+        else:
+            unavailable = True
+    return result, unavailable
 
 
 def guard(case, out, stages):
@@ -365,8 +394,6 @@ def locate(out, stage, stages, *, submitted=None):
 
 
 def agent_findings(case, open_hosted_example):
-    st.metric("Total verification time", duration(case.verification_seconds))
-    st.caption("Workflow elapsed time includes parallel processing and local checks. Agent and API durations may overlap.")
     timeline(case)
     stages = stages_for(case)
     key = st.selectbox("Verification stage", CHECK_STAGES, format_func=STAGE_TITLES.get,
@@ -393,10 +420,6 @@ def agent_findings(case, open_hosted_example):
         match(case, out, stage)
     else:
         resolve(case, out, stages)
-    exchanges = maps(stage.get("exchanges"))
-    if exchanges:
-        with st.expander("Model requests"):
-            trace_requests([(key, exchange) for exchange in exchanges])
 
 
 def trace_requests(requests):

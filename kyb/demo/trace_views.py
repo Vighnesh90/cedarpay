@@ -408,7 +408,9 @@ def boundary_rows(case, stages):
                         shared = f"Captured: {names} comparison — document value, merchant value and supporting excerpt"
             else:
                 shared = f"Design: {designed}. This run’s input receipt is incomplete."
-            excluded = "Design: " + exclusion
+            excluded = exclusion
+        if key == "decision":
+            excluded = "—"
         rows.append([name, shared, excluded])
     return rows
 

@@ -24,7 +24,7 @@ class IntegrationTraceTests(unittest.TestCase):
             customer_data_boundaries(case, {'extraction': {'exchanges': [{'response': {'status': 'completed'}}]}})
             row = table.call_args.args[1][0]
             self.assertIn('incomplete', row[1])
-            self.assertIn('Design:', row[2])
+            self.assertNotIn('Design:', row[2])
             self.assertEqual(table.call_args.args[0], ('Stage', 'Data shared', 'Examples of data excluded'))
 
     def test_nested_response_is_readable_without_raw_json(self):

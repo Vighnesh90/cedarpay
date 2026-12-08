@@ -64,7 +64,7 @@ class TracePresentationTests(unittest.TestCase):
         stages = stages_for(case)
         rows = boundary_rows(case, stages)
         self.assertIn('document images', rows[0][1])
-        self.assertIn('Design:', rows[0][2])
+        self.assertNotIn('Design:', rows[0][2])
         self.assertIn('Skipped', rows[2][1])
         self.assertIn('Local Python', rows[3][1])
         self.assertIn('deterministic', rows[4][0])
@@ -72,7 +72,12 @@ class TracePresentationTests(unittest.TestCase):
                       {'request': {'input': None}}, {'request': {'input': {'legal_name': 'Example LLC'}}}):
             broken = {'extraction': {'exchanges': [value] if value else []}}
             # Mapping-shaped receipt fixtures match the application's storage contract.
-            self.assertIn('Design:', boundary_rows(case, broken)[0][2])
+            row = boundary_rows(case, broken)[0]
+            self.assertNotIn('design', row[2].lower())
+            if not value or not value.get('request', {}).get('input'):
+                self.assertIn('incomplete', row[1])
+            else:
+                self.assertIn('Captured:', row[1])
         partial = copy.deepcopy(stages)
         partial['extraction']['exchanges'].append({'request': {}})
         self.assertIn('incomplete', boundary_rows(case, partial)[0][1])
@@ -95,7 +100,7 @@ class TracePresentationTests(unittest.TestCase):
         row = boundary_rows(case, stages_for(case))[2]
         for text in ('Legal', 'Registration', 'Country', 'Locality', 'Region'):
             self.assertIn(text, row[1])
-        self.assertIn('Design:', row[2])
+        self.assertNotIn('Design:', row[2])
         self.assertNotIn(case.intake.profile['address'], row[1])
 
     def test_surface_citation_and_saved_consulted_flag_do_not_prove_page_open(self):
@@ -254,4 +259,4 @@ class TracePresentationTests(unittest.TestCase):
         self.assertFalse(app.markdown)
         self.assertEqual(len(app.get('html')), 1)
         self.assertIn('Merchant-submitted street address', body(app))
-        self.assertIn('Design:', body(app))
+        self.assertNotIn('Design:', body(app))

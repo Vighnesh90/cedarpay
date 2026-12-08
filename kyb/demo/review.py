@@ -10,7 +10,7 @@ from kyb.core import (compare, contains_phrase, document_header, field_evidence_
                       integrity_replacement_required, issuer_caption,
                       normalized, parse_source_date, policy_reference_date, record_event, review_case, source_expiry)
 from kyb.demo.execution import as_mapping
-from kyb.demo.state import (BEFORE, DOCUMENT_EVIDENCE, FIELDS, POLICY, REPLACEMENT_REASONS, REVIEWER, SCENARIOS,
+from kyb.demo.state import (AFTER, BEFORE, DOCUMENT_EVIDENCE, FIELDS, POLICY, REPLACEMENT_REASONS, REVIEWER, SCENARIOS,
                             fixture_intake, now)
 
 MATCH = {"Exact match", "Normalized match"}
@@ -239,15 +239,28 @@ def save_review(case, outcome, rationale, *, manual_demo=False, replacement_reas
     relaxed = manual_demo and case.workflow == BEFORE
     if not rationale.strip() and not relaxed:
         raise ValueError("Record a rationale for the reviewer decision.")
-    if outcome == "human_verified" and not relaxed and approval_issues(case):
+    automated = as_mapping(case.run)
+    original = as_mapping(automated.get("replay_policy")).get("outcome") or automated.get("actual")
+    override = outcome == "human_verified" and case.workflow == AFTER and bool(automated)
+    if override and original != "verified" and (len(rationale.strip()) < 20 or len(rationale.split()) < 4):
+        raise ValueError("Explain the evidence and reasoning for this override (at least 20 characters and four words).")
+    if outcome == "human_verified" and not relaxed and not override and approval_issues(case):
         raise ValueError("Complete the verification checks before verifying this business.")
     case.assign()
-    review_case(case.record, outcome, rationale.strip() or "Reviewer recorded a decision without a note.")
+    if override:
+        # Explicit authority in the demo only; preserve the automated decision and findings.
+        case.record["outcome"] = "human_verified"
+        if case.record["audit"] == "Selected for audit":
+            case.record["audit"] = "Audit completed"
+        record_event(case.record, REVIEWER, f"Human override of {original} · {rationale.strip()}")
+    else:
+        review_case(case.record, outcome, rationale.strip() or "Reviewer recorded a decision without a note.")
     case.reviewer_decided = now()
     case.resolved = case.reviewer_decided
     case.reviews.append({
         "decided": case.reviewer_decided.isoformat(), "reviewer": case.assignee,
         "outcome": outcome, "rationale": rationale.strip(), "manual_demo": relaxed,
+        "human_override": override, "original_automated_outcome": original if override else None,
         "replacement_reason": replacement_reason if outcome == "resubmit" else None,
         "checks": {key: value.copy() if isinstance(value, dict) else value for key, value in case.checks.items()},
         "registry": case.registry.copy() if case.registry else None,

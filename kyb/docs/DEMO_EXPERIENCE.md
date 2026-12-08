@@ -26,7 +26,7 @@ A recorded approval can enable **simulated payments** only after the Verificatio
 Configure `OPENAI_API_KEY` with access to the configured model routes in `kyb/.env`, the repository `.env` or the server environment. Keep the key out of source control. New live CedarGuard requests use GPT-6.2 Sol High; CedarLens remains Sol Medium, CedarLocate Luna Low and CedarMatch Luna Medium. Existing model/reasoning environment overrides still take precedence; remove stale CedarGuard overrides to use the configured selection. Recorded executions retain their original settings, timings and costs, including Sol Medium. No fresh recording is needed to replay those historical executions. Start the demo from the repository root.
 
 ```sh
-CEDARPAY_DEMO_LIVE=1 PYTHONPATH=. python -m streamlit run kyb/demo_app.py --server.address 127.0.0.1 --server.port 8512
+PYTHONPATH=. python -m streamlit run kyb/demo_app.py --server.address 127.0.0.1 --server.port 8512
 ```
 
 1. Open Merchant, select **After agent implementation**, then choose **Demo Settings → Execution mode → Live Execution**. Use the **Complete submission** sample or disclosure-safe evidence.

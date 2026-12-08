@@ -15,7 +15,7 @@ python -m streamlit run kyb/demo_app.py --server.address 127.0.0.1 --server.port
 
 Open http://localhost:8512. Recorded Execution is the default and needs no API key, network lookup, external snapshots or policy-store setup. Select Complete submission (Spanish document), Altered document, or Missing street address; compare Before and After agent implementation using identical sample evidence. The Reordered street address example remains available. Records and payments are simulated and session-local.
 
-For billable live requests, set `OPENAI_API_KEY` and `CEDARPAY_DEMO_LIVE=1` in the server environment before starting. Select Live Execution in Demo Settings. The monitor is optional and does not control execution. Live requests use the configured model routes; availability and quota depend on the API project. Do not share credentials or use confidential documents in this local prototype.
+For billable live requests, set `OPENAI_API_KEY` in the server environment before starting. Select Live Execution in Demo Settings. The monitor is optional and does not control execution. Live requests use the configured model routes; availability and quota depend on the API project. Do not share credentials or use confidential documents in this local prototype.
 
 ```sh
 python -m unittest discover -s kyb/tests -v

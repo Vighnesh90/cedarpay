@@ -177,8 +177,6 @@ def apply_recording(case, run):
 
 def live_blocker():
     models, _ = routing_settings()
-    if os.getenv("CEDARPAY_DEMO_LIVE") != "1":
-        return "Enable live demo submissions with CEDARPAY_DEMO_LIVE=1 when starting the server."
     if not os.getenv("OPENAI_API_KEY", "").strip():
         return "Set OPENAI_API_KEY in the demo server environment."
     if any(estimate(model, {"input": 0, "cached": 0, "output": 0}) is None for model in models.values()):

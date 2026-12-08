@@ -223,7 +223,7 @@ def research(case):
 
 def reviewer_decision(case, demo):
     manual = case.workflow == BEFORE
-    issues = [] if manual else approval_issues(case)
+    issues = [] if manual or case.run else approval_issues(case)
     if issues:
         with st.expander(f"Verification requirements · {len(issues)} outstanding"):
             for issue in issues:
@@ -267,6 +267,8 @@ def reviewer_decision(case, demo):
             for decision in reversed(case.reviews):
                 reason = REPLACEMENT_REASONS.get(decision.get("replacement_reason"))
                 history = f'<p>{e(decision["reviewer"])} · {e(local_time(decision["decided"]))}</p>'
+                if decision.get("human_override"):
+                    history += f'<p>Human override · Original automated outcome: {e(OUTCOMES.get(decision.get("original_automated_outcome"), decision.get("original_automated_outcome")))}</p>'
                 if reason:
                     history += f"<p>{e(reason)}</p>"
                 finding(OUTCOMES[decision["outcome"]], decision["rationale"], body=history)
@@ -395,7 +397,7 @@ def case_workbench(demo, case, show_queue, show_hosted):
         else:
             views = ["Agent findings", "Execution trace"]
             if (case.outcome in {"review", "error", "more_evidence", "resubmit"} and not case.job
-                    or case.record["audit"] == "Selected for audit"):
+                    or case.record["audit"] == "Selected for audit" or case.reviews):
                 views.insert(1, "Review checks")
             view = st.segmented_control(
                 "Case view", views, default="Agent findings",
