@@ -13,7 +13,7 @@ from kyb.demo.review import document_config
 from kyb.demo.state import RECORDED, duration, local_time
 from kyb.demo.ui import (chip, e, finding, heading, label_for, money, pairs, quote, section, set_page,
                          table, title_case)
-from kyb.display_text import decision_text, integrity_text
+from kyb.display_text import agent_display_text, decision_text, integrity_text
 
 SUBTITLES = {
     "extraction": "Document classification, transcription and translation",
@@ -187,7 +187,7 @@ def guard(case, out, stages):
     submitted = case.intake.profile["registration_number"]
     if source and compare("registration_number", source, submitted) == "Material mismatch":
         finding("Registration number mismatch", badge=chip("Evidence comparison", "amber"))
-        pairs((("Merchant declared", submitted), ("CedarLens transcription", source)))
+        pairs((("Merchant declared", submitted), ("Lens transcription", source)))
         citation(case, extracted.get("evidence"), "guard-registration", excerpt=False)
     pages = ", ".join(str(page) for page in case.intake.document.selected)
     pairs((("Supplied pages", pages), ("Visual evidence", "Page-level references")))
@@ -233,8 +233,8 @@ def match(case, out, stage):
             if row.get("evidence"):
                 citation(case, row["evidence"], f"compare-{index}")
             elif name == "address" and as_mapping(stage.get("tool_result")).get("address_discovery") == "match":
-                st.caption("See the supporting source under CedarLocate.")
-    st.caption("CedarMatch keeps registration identifiers and expiry dates under deterministic rules. "
+                st.caption("See the supporting source under Locate.")
+    st.caption("Match keeps registration identifiers and expiry dates under deterministic rules. "
                "The source wording remains part of the record.")
 
 
@@ -382,7 +382,7 @@ def locate(out, stage, stages, *, submitted=None):
                 badge=chip(OUTCOMES.get(decision["disposition"], title_case(decision["disposition"])),
                            "green" if decision["disposition"] == "verified" else "amber"))
     elif out.get("rationale"):
-        st.caption(out["rationale"])
+        st.caption(agent_display_text(out["rationale"]))
 
 
 def agent_findings(case, open_hosted_example):
@@ -397,12 +397,12 @@ def agent_findings(case, open_hosted_example):
     section(STAGE_TITLES[key], SUBTITLES[key])
     if not out:
         state, color = stage_status(case, key, stages)
-        finding(stage.get("error") or skip_reason(case, key, stages), badge=chip(state, color))
+        finding(agent_display_text(stage.get("error") or skip_reason(case, key, stages)), badge=chip(state, color))
         if key == "address_verification":
             st.button("Open recorded hosted-search example", on_click=open_hosted_example)
         return
     if stage.get("error"):
-        st.warning(stage["error"])
+        st.warning(agent_display_text(stage["error"]))
     if key == "extraction":
         lens(case, out, stages)
     elif key == "cedar_guard":
@@ -474,11 +474,11 @@ def trace(case):
     timeline(case)
     stage = as_mapping(stages.get("address_verification"))
     if stage:
-        with st.expander("CedarLocate · Address research", expanded=True):
+        with st.expander("Locate · Address research", expanded=True):
             if stage.get("output"):
                 locate(output(stages, "address_verification"), stage, stages, submitted=case.intake.profile["address"])
             elif stage.get("error"):
-                st.warning(stage["error"])
+                st.warning(agent_display_text(stage["error"]))
     if requests:
         with st.expander("Model requests"):
             trace_requests(requests)
@@ -489,7 +489,7 @@ def trace(case):
 
 
 def hosted_example(back_to_case):
-    heading("Hosted search evidence", "CedarLocate · saved Responses API tool receipts", chip("Recorded evidence", "blue"))
+    heading("Hosted search evidence", "Locate · saved Responses API tool receipts", chip("Recorded evidence", "blue"))
     st.button("Back to case", on_click=back_to_case, type="tertiary")
     development_benchmark()
 
@@ -515,14 +515,14 @@ def public_reference():
     with st.expander("Current source checks · offline comparison"):
         route, rows, candidates = receipt_source_checks(receipt, current=True)
         if route == "match":
-            st.write("Current source checks would pass the following candidate to CedarMatch.")
+            st.write("Current source checks would pass the following candidate to Match.")
             for address in candidates:
                 st.write(address)
         elif route:
             st.write("Current source checks still leave this candidate unverified.")
         else:
             st.info("Current source checks could not be completed from the saved run.")
-        st.caption("This checks the saved citations under current source rules. It does not rerun CedarMatch or "
+        st.caption("This checks the saved citations under current source rules. It does not rerun Match or "
                    "replace the original decision.")
         source_review(rows)
     technical_details(run, [("address_verification", exchange) for exchange in maps(stage.get("exchanges"))],
@@ -531,7 +531,7 @@ def public_reference():
 
 def development_benchmark():
     section("Development benchmark", "Independent evaluation of address discovery and evidence support")
-    st.caption("These saved cases measure CedarLocate separately. They carry no merchant verification decision.")
+    st.caption("These saved cases measure Locate separately. They carry no merchant verification decision.")
     rows, captured, version, route = benchmark_search()
     examples = {"bookpeople": "BookPeople · supported address", "third-place": "Third Place Books · ambiguous branch",
                 "labyrinth": "Labyrinth Books · incomplete source support",

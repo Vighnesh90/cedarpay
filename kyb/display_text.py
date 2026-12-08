@@ -3,10 +3,19 @@
 import re
 
 
+_AGENT_NAMES = {"CedarLens": "Lens", "CedarGuard": "Guard", "CedarLocate": "Locate", "CedarMatch": "Match"}
+_AGENT_NAME = re.compile(r"\b(?:" + "|".join(_AGENT_NAMES) + r")\b")
+
+
+def agent_display_text(text):
+    """Short names for UI labels/prose, never captured prompts or API payloads."""
+    return _AGENT_NAME.sub(lambda match: _AGENT_NAMES[match.group()], text) if text else text
+
+
 def decision_text(text):
     if not text:
         return text
-    return text.replace(
+    return agent_display_text(text).replace(
         "Required document, evidence and matching checks passed under the fictional US policy.",
         "All required document, evidence and matching checks passed under the applicable verification policy.",
     )
@@ -31,7 +40,7 @@ def integrity_text(text):
     if not text:
         return text
     # Drop sample-label commentary and keep the associated visual observations.
-    return (_LABEL_NOTE.sub("", text)
+    return (_LABEL_NOTE.sub("", agent_display_text(text))
             .replace("The page is marked as a fictional specimen, and the inconsistency", "The inconsistency")
             .replace(" and labels itself as a fictional specimen.", ".")
             .replace(" on the fictional specimen.", " on the document.")

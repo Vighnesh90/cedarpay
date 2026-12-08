@@ -8,6 +8,7 @@ from kyb.core import DECISION_ENGINE, normalized
 from kyb.demo.execution import STAGE_TITLES, as_mapping, web_calls
 from kyb.demo.state import duration
 from kyb.demo.ui import pairs, money, table
+from kyb.display_text import agent_display_text
 
 STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 
@@ -93,7 +94,7 @@ def request_response_tracing(case, stages):
                    ("Agent duration", duration(stage["latency_ms"] / 1000) if stage.get("latency_ms") is not None else "Not captured"),
                    ("Estimated stage cost", money(stage.get("estimated_cost")))))
             if stage.get("error"):
-                st.warning(stage["error"])
+                st.warning(agent_display_text(stage["error"]))
             if not exchanges:
                 st.write(processing_kind(case, key, stages))
                 if stage.get("output"):

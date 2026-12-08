@@ -382,7 +382,7 @@ def phase1_results(report, historical=None, *, route=None):
     report = report or {}
     configurations = sort_configurations(report.get("configurations", []))
     holdout = (report.get("holdout") or {}).get("configuration") or {}
-    with selected_model_section("CedarLens — Document understanding", configurations, route):
+    with selected_model_section("Lens — Document understanding", configurations, route):
         phase1_comparison(configurations, route=route)
         if configurations:
             leader = configurations[0]
@@ -581,7 +581,7 @@ def lens_scoring_methodology(report):
 
 All three capabilities are weighted equally because each contributes to reliable document understanding.
 """
-    concurrency = " The controlled CedarLens sweep uses one request at a time."
+    concurrency = " The controlled Lens sweep uses one request at a time."
     if report.get("retest"):
         concurrency += " Historical pooled results remain provisional."
     render_scoring_methodology(accuracy, concurrency=concurrency)
@@ -590,7 +590,7 @@ All three capabilities are weighted equally because each contributes to reliable
 def case_details(configurations, holdout):
     available = [config for config in configurations if config.get("rows")]
     if not available:
-        st.caption("Case results appear after a live CedarLens run.")
+        st.caption("Case results appear after a live Lens run.")
         return
     selected = st.selectbox("Result configuration", range(len(available)), key="phase1-case-model",
                             format_func=lambda idx: f'{available[idx]["model"]} · {available[idx]["reasoning"]}')

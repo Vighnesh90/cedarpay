@@ -6,7 +6,7 @@ from kyb.demo.evidence import output, skip_reason, stage_status
 from kyb.demo.execution import STAGE_TITLES, stages_for
 from kyb.demo.state import duration
 from kyb.demo.ui import STATUSES, chip, e, title_case
-from kyb.display_text import decision_text
+from kyb.display_text import agent_display_text, decision_text
 
 MONITORED_STAGES = ("extraction", "cedar_guard", "address_verification", "validation", "decision")
 TERMINAL = {"Completed", "Skipped", "Failed", "Unavailable", "Partial result", "Not reached"}
@@ -60,7 +60,7 @@ def execution_monitor(case):
     for key, (label, color) in states.items():
         latency = stages.get(key, {}).get("latency_ms")
         timing = f'<small>{e(duration(latency / 1000))}</small>' if latency is not None else ""
-        detail = stage_outcome(case, key, stages, label)
+        detail = agent_display_text(stage_outcome(case, key, stages, label))
         kind = "<small>Deterministic policy</small>" if key == "decision" else ""
         rows.append(f'<li class="monitor-stage {color}"><div><strong>{e(STAGE_TITLES[key])}</strong>{kind}'
                     f'{chip(label, color)}{timing}</div>{f"<p>{e(detail)}</p>" if detail else ""}</li>')

@@ -17,7 +17,7 @@ from kyb.core import (DECISION_ENGINE, OUTCOMES, ROOT, apply_result, ingest, int
                       record_event, review_case, reverse_corrections, valid_evidence)
 from kyb.demo.evidence import public_reference
 from kyb.demo_replay import recorded_result, validation_replay_cases
-from kyb.display_text import decision_text, integrity_text
+from kyb.display_text import agent_display_text, decision_text, integrity_text
 from kyb.evaluate import RUNS, current_golden, route_invocations, run, save, workflow_counts, workflow_fingerprint
 from kyb.eval_shared import RETRY_POLICY, percentile
 from kyb.impact import impact
@@ -40,12 +40,12 @@ REPOSITORY_FILES = "https://github.com/Vighnesh90/cedarpay/blob/codex/kyb-submis
 HISTORICAL_GOLD = f"{REPOSITORY_FILES}/golden.json"
 PANEL_GOLD = f"{REPOSITORY_FILES}/evaluations/submission-validation-v2/golden.json"
 STAGE_NAMES = {
-    "extraction": "CedarLens — Extraction, classification and translation",
+    "extraction": "Lens — Extraction, classification and translation",
     "identification": "Document eligibility",
-    "cedar_guard": "CedarGuard — Visual tampering detection",
+    "cedar_guard": "Guard — Visual tampering detection",
     "fraud_quality": "Fraud and quality check",
-    "address_verification": "CedarLocate — Independent address verification",
-    "validation": "CedarMatch — Merchant information validation",
+    "address_verification": "Locate — Independent address verification",
+    "validation": "Match — Merchant information validation",
     "decision": DECISION_ENGINE,
     "classification": "Classification",
     "quality": "Document quality",
@@ -64,7 +64,7 @@ SCENARIOS = {
     "Check an expired document": ("CP-V207", "Review the labeled expiry on otherwise complete evidence."),
     "Recorded smoke · Northstar Goods": ("CP-K102", "Original receipt: the issuer’s jurisdiction could not be corroborated."),
     "Recorded smoke · Mar Azul Imports": ("CP-K103", "Original receipt: the visual check triggered review of Spanish evidence."),
-    "Recorded smoke · Opal Bike Works": ("CP-K126", "Original receipt: CedarGuard flagged possible alteration."),
+    "Recorded smoke · Opal Bike Works": ("CP-K126", "Original receipt: Guard flagged possible alteration."),
 }
 REPLAY_CASES = {"CP-K102", "CP-K103", "CP-K126"}
 WORKFLOW_MODES = ("Before AI", "After AI")
@@ -443,7 +443,7 @@ def stage_display(name, item):
             f"{item.latency_ms / 1000:.1f} s", money(item.estimated_cost),
         ) if part))
     if item.output is None:
-        st.warning(item.error or "No validated output was returned.")
+        st.warning(agent_display_text(item.error) or "No validated output was returned.")
         return
     out = item.output
     if name in {"identification", "classification"}:
@@ -510,7 +510,7 @@ def stage_display(name, item):
         st.text(redact(f"Lookup result: {out.status.replace('_', ' ').title()}"))
         if out.address:
             st.text(redact(out.address))
-        st.text(redact(out.rationale))
+        st.text(redact(agent_display_text(out.rationale)))
         if evidence := item.tool_result.get("evidence"):
             st.dataframe([{"Source URL": row.get("url"), "Quality": row.get("quality"),
                            "Support": row.get("support"), "Quoted evidence": redact(row.get("evidence")),
@@ -525,7 +525,7 @@ def stage_display(name, item):
         evidence_rows = {row["field"]: row for row in item.tool_result.get("fields", [])} if (
             item.tool_result.get("contract") == HYBRID_CONTRACT) else {}
         if evidence_rows:
-            st.caption(f'CedarMatch outcome · {item.tool_result["outcome"].title()}')
+            st.caption(f'Match outcome · {item.tool_result["outcome"].title()}')
         st.dataframe([{"Field": BUSINESS_FIELDS.get(f.name, f.name.replace("_", " ")), "Result": f.state,
                        "Submitted": mask(f.name, f.submitted), "Observed": mask(f.name, f.observed),
                        **({"Reason": evidence_rows[f.name]["reason"],
@@ -769,10 +769,10 @@ def workflow_source(report):
 
 def workflow_route_table(rows):
     attempts = [row.get("route_invocations") or route_invocations(row["stages"]) for row in rows]
-    routes = {"extraction": "CedarLens", "cedar_guard": "CedarGuard", "identification": "Document eligibility",
-              "address_verification": "CedarLocate stage", "hosted_request": "Hosted search request",
-              "hosted_search": "Hosted search tool receipt", "validation": "CedarMatch local comparison",
-              "semantic_request": "CedarMatch model request", "decision": DECISION_ENGINE}
+    routes = {"extraction": "Lens", "cedar_guard": "Guard", "identification": "Document eligibility",
+              "address_verification": "Locate stage", "hosted_request": "Hosted search request",
+              "hosted_search": "Hosted search tool receipt", "validation": "Match local comparison",
+              "semantic_request": "Match model request", "decision": DECISION_ENGINE}
     st.dataframe([{"Route": label, "Invoked": f"{sum(item[key] for item in attempts)}/{len(rows)}",
                    "Expected": f'{sum(row["expected"]["expected_routes"][key] for row in rows)}/{len(rows)}'
                    if all(key in row["expected"].get("expected_routes", {}) for row in rows) else "—"}
@@ -988,7 +988,7 @@ def workflow_runs(reports, digests, historical_matrix_report, *, key="current"):
             ), hide_index=True, width="stretch")
         metrics = sorted(report["metrics"].keys() | alternate["metrics"].keys()) if alternate else report["metrics"]
         golden = f"[CedarPay golden cases]({PANEL_GOLD if report.get('dataset') else HISTORICAL_GOLD})"
-        st.dataframe([{"Metric": name, "Selected run": count_for(report, name),
+        st.dataframe([{"Metric": agent_display_text(name), "Selected run": count_for(report, name),
                        **({"Comparison run": count_for(alternate, name)} if alternate else {})}
                       for name in metrics],
                      column_config={"Selected run": st.column_config.TextColumn(
@@ -1034,7 +1034,7 @@ def case_stage(row, name, label):
         return
     st.caption(f'{item["latency_ms"] / 1000:.1f} s · {money(item["estimated_cost"])}')
     if item.get("error"):
-        st.warning(item["error"])
+        st.warning(agent_display_text(item["error"]))
     if item.get("output"):
         st.json(item["output"], expanded=False)
 
@@ -1206,8 +1206,8 @@ def cedarmatch_lab(models, efforts):
         with st.expander("Dataset, Holdout and Limitations"):
             st.markdown("**Evaluation approach**")
             st.write("We compared Python-only matching against AI-assisted matching using English-language, single-field "
-                     "comparisons derived from public business records and controlled test cases. To isolate CedarMatch’s "
-                     "performance, we used reference text from the documents rather than live CedarLens extraction results.")
+                     "comparisons derived from public business records and controlled test cases. To isolate Match’s "
+                     "performance, we used reference text from the documents rather than live Lens extraction results.")
             st.caption(f'{report["development_cases"]} unique comparisons across {len(configurations)} configurations, '
                        f'with {sum(config["ai_eligible"]["total"] for config in configurations)} AI-assisted case executions.')
             st.markdown("**Holdout status**")
@@ -1224,7 +1224,7 @@ def cedarmatch_lab(models, efforts):
             st.markdown("**Limitations**")
             st.write("The results demonstrate the potential benefit of combining deterministic matching with AI. "
                      "Performance on independently validated reserved cases, multilingual comparisons and cases "
-                     "involving CedarLens extraction errors remains unvalidated.")
+                     "involving Lens extraction errors remains unvalidated.")
             st.markdown(f"[Source register and snapshots]({REPOSITORY_FILES}/evaluations/cedarmatch-v04/source-register.json)")
         with st.expander("Agent Details"):
             config = st.selectbox("Evaluation configuration", range(len(configurations)),
@@ -1288,7 +1288,7 @@ def cedarlocate_lab(models, efforts):
              for config in configurations],
             "Equal average of address discovery and high-quality evidence accuracy.", route=route,
         )
-        st.write("CedarLocate independently researches a business address when the submitted document does not contain "
+        st.write("Locate independently researches a business address when the submitted document does not contain "
                  "the required address. This can reduce manual research and unnecessary requests for additional documentation.")
         if configurations:
             selected = configurations[0]

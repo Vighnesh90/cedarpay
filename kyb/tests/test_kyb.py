@@ -786,8 +786,8 @@ class StreamlitFlow(unittest.TestCase):
         app.radio(key="workspace").set_value("Evaluation lab").run()
         self.assertEqual([tab.label for tab in app.tabs], ["Results", "Sample documents", "Run a test"])
         cards = list(app.tabs[0].children.values())
-        names = ["CedarLens — Document understanding", "CedarGuard — Visual tampering detection",
-                 "CedarMatch — Merchant information validation", "CedarLocate — Independent address verification",
+        names = ["Lens — Document understanding", "Guard — Visual tampering detection",
+                 "Match — Merchant information validation", "Locate — Independent address verification",
                  "Verification Decision Engine", "End-to-End Evaluation"]
         self.assertEqual(len(cards), len(names))
         for name, card in zip(names, cards):

@@ -96,7 +96,7 @@ def guard_measurements(configurations):
 def guard_results(report, historical=None, *, route=None, earlier_holdouts=(), retrospective=None):
     report = report or {}
     configurations = sort_configurations(score_guard_configurations(report.get("configurations", [])))
-    with selected_model_section("CedarGuard — Visual tampering detection", configurations, route):
+    with selected_model_section("Guard — Visual tampering detection", configurations, route):
         comparison_table([compare_row(config["model"], config["reasoning"], config.get("scores", {}), config.get("rank"))
                           for config in configurations],
                          "Accuracy combines manipulation detection (80%) and unmanipulated clearance (20%).",
@@ -284,7 +284,7 @@ A missed manipulation exposes the business to fraud. False flags add friction an
 def guard_selected_rows(configurations, purpose):
     available = [config for config in configurations if config.get("rows")]
     if not available:
-        st.caption("Recorded cases appear after a live CedarGuard run.")
+        st.caption("Recorded cases appear after a live Guard run.")
         return []
     selected = st.selectbox("Configuration", range(len(available)), key=f"guard-{purpose}-model",
                             format_func=lambda index: f'{available[index]["model"]} · {available[index]["reasoning"]}')

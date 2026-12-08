@@ -30,11 +30,11 @@ logger = logging.getLogger(__name__)
 
 STAGE_ORDER = ("extraction", "cedar_guard", "identification", "address_verification", "validation", "decision")
 STAGE_TITLES = {
-    "extraction": "CedarLens",
-    "cedar_guard": "CedarGuard",
+    "extraction": "Lens",
+    "cedar_guard": "Guard",
     "identification": "Eligibility",
-    "address_verification": "CedarLocate",
-    "validation": "CedarMatch",
+    "address_verification": "Locate",
+    "validation": "Match",
     "decision": DECISION_ENGINE,
 }
 
