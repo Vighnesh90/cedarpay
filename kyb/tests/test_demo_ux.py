@@ -48,7 +48,7 @@ class DemoUXTests(unittest.TestCase):
 
     def add_document(self):
         self.click("Verify business")
-        self.click("Continue to document")
+        self.click("Continue to document submission")
         self.assertFalse(self.has("CP-V202.pdf"))
         self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
         self.click("Add sample document")
@@ -121,7 +121,7 @@ class DemoUXTests(unittest.TestCase):
                 for widget in self.app.text_input:
                     if widget.label in values:
                         widget.set_value(values[widget.label])
-                for button in ("Continue to document", "Add sample document", "Submit for verification",
+                for button in ("Continue to document submission", "Add sample document", "Submit for verification",
                                "Open in Risk Operations", "Assign to me"):
                     self.click(button)
                 self.assertEqual([tab.label for tab in self.app.tabs], ["Match checks", "Document", "Decision"])
@@ -150,7 +150,7 @@ class DemoUXTests(unittest.TestCase):
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
         self.click("Verify business")
         next(field for field in self.app.text_input if field.label == "Legal business name").set_value("Mar Azul Stationery")
-        self.click("Continue to document")
+        self.click("Continue to document submission")
         self.click("Add sample document")
         self.click("Submit for verification")
         case = self.app.session_state["demo-session"].latest("CP-V202", AFTER)
@@ -170,7 +170,7 @@ class DemoUXTests(unittest.TestCase):
                     self.app = AppTest.from_file("kyb/demo_app.py", default_timeout=15).run()
                     self.app.selectbox(key="demo-workflow").select(AFTER).run()
                     self.app.selectbox(key="demo-scenario").select(scenario).run()
-                    for label in ("Verify business", "Continue to document", "Add sample document"):
+                    for label in ("Verify business", "Continue to document submission", "Add sample document"):
                         self.click(label)
                     self.assertIsNotNone(recorded_run(scenario, fixture_intake(scenario)))
                     self.assertFalse(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
@@ -296,7 +296,7 @@ class DemoUXTests(unittest.TestCase):
                         self.app.selectbox(key="demo-scenario").select("CP-V205").run()
                         self.app.radio(key="demo-execution-mode").set_value(LIVE).run()
                         self.app.checkbox(key="demo-monitor").check().run()
-                        for label in ("Verify business", "Continue to document", "Add sample document",
+                        for label in ("Verify business", "Continue to document submission", "Add sample document",
                                       "Submit for verification"):
                             self.click(label)
                         self.assertTrue(search_started.wait(5))
@@ -371,7 +371,7 @@ class DemoUXTests(unittest.TestCase):
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
         self.app.selectbox(key="demo-scenario").select("CP-V205").run()
         self.click("Verify business")
-        self.click("Continue to document")
+        self.click("Continue to document submission")
         self.click("Add sample document")
         self.click("Submit for verification")
         demo = self.app.session_state["demo-session"]
@@ -383,7 +383,7 @@ class DemoUXTests(unittest.TestCase):
         self.app.radio(key="demo-merchant-nav").set_value("Payments").run()
         self.assert_replacement_banner(ADDRESS_DESCRIPTION)
         self.click("Verify business")
-        self.click("Continue to document")
+        self.click("Continue to document submission")
         self.assertTrue(next(b for b in self.app.button if b.label == "Submit for verification").disabled)
         self.app.selectbox(key="demo-scenario").select("CP-V202").run()
         self.add_document()
@@ -417,7 +417,7 @@ class DemoUXTests(unittest.TestCase):
         self.assertEqual(decision(POLICY, intake.profile, intake.document, stages, run["address"])[0], "resubmit")
         self.app.selectbox(key="demo-workflow").select(AFTER).run()
         self.app.selectbox(key="demo-scenario").select("CP-V206").run()
-        for label in ("Verify business", "Continue to document", "Add sample document", "Submit for verification"):
+        for label in ("Verify business", "Continue to document submission", "Add sample document", "Submit for verification"):
             self.click(label)
         self.assertTrue(self.has("<h1>Home</h1>"))
         self.assert_replacement_banner(DOCUMENT_DESCRIPTION)

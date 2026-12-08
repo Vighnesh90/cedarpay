@@ -220,3 +220,23 @@ h1,h2,h3,h4 {color:var(--cedar-navy);letter-spacing:-.035em}
     width:100%!important;flex:0 0 auto!important
   }
 }
+
+/* Only merchant business-information inputs: retain existing focus/error borders. */
+[data-testid="stForm"]:has(.cedar-business-information) [data-baseweb="input"] > div,
+[data-testid="stForm"]:has(.cedar-business-information) input:not(:disabled) {background:#FFFFFF}
+[data-testid="stForm"]:has(.cedar-business-information) [data-baseweb="input"]:has(input:focus-visible) {
+  outline:2px solid var(--cedar-accent);outline-offset:2px
+}
+
+/* Trace facts wrap within the existing workbench; boundaries stack within their column. */
+.st-key-request-response-tracing :is(p, .cedar-value) {overflow-wrap:anywhere;white-space:normal}
+.cedar-table-wrap:has(.cedar-table--boundaries) {container-type:inline-size}
+.cedar-table--boundaries {table-layout:fixed}
+.cedar-table--boundaries th:first-child {width:25%}
+@container (max-width: 30rem) {
+  .cedar-table--boundaries thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .cedar-table--boundaries :is(tbody,tr,td) {display:block;width:auto}
+  .cedar-table--boundaries td {border-bottom:0}
+  .cedar-table--boundaries td::before {content:attr(data-label);display:block;font-size:.72rem;font-weight:650;color:var(--cedar-muted);margin-bottom:.2rem}
+  .cedar-table--boundaries tr + tr {border-top:1px solid var(--cedar-line)}
+}

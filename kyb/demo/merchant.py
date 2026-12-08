@@ -134,13 +134,14 @@ def steps(current):
 
 def intake_details(demo, scenario, intake, set_page):
     with st.form(f"intake-details-{scenario}"):
-        section("Business information", "Use the details that appear on your business records.")
+        st.html('<div class="cedar-section cedar-business-information"><h2>Business information</h2>'
+                '<p>Use the details that appear on your business records.</p></div>')
         columns = st.columns(2)
         values = {}
         for index, (key, label) in enumerate(FIELDS.items()):
             values[key] = columns[index % 2].text_input(label, value=intake.profile[key], max_chars=240,
                                                           help="Use YYYY-MM-DD." if key == "expiry_date" else None)
-        if st.form_submit_button("Continue to document", type="primary"):
+        if st.form_submit_button("Continue to document submission", type="primary"):
             try:
                 demo.drafts[scenario] = intake.with_details(values)
             except ValueError as error:

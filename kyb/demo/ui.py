@@ -75,10 +75,11 @@ def business_fields(profile):
     pairs([(label, mask(field, profile.get(field))) for field, label in FIELDS.items()])
 
 
-def table(headers, rows, *, markup=(), modifier=""):
+def table(headers, rows, *, markup=(), modifier="", stacked=False):
     heads = "".join(f'<th scope="col">{e(label)}</th>' for label in headers)
     body = "".join("<tr>" + "".join(
-        f"<td>{value if index in markup else e(value)}</td>" for index, value in enumerate(row)
+        (f'<td data-label="{e(headers[index])}">' if stacked else "<td>")
+        + f"{value if index in markup else e(value)}</td>" for index, value in enumerate(row)
     ) + "</tr>" for row in rows)
     style = f"cedar-table cedar-table--{e(modifier)}" if modifier else "cedar-table"
     st.html(f'<div class="cedar-table-wrap"><table class="{style}"><thead><tr>{heads}</tr></thead>'

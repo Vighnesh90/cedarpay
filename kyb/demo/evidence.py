@@ -142,21 +142,6 @@ def lens(case, out, stages):
                 for row in fields if isinstance(row.get("name"), str))
     table(("Extracted field", "Source value", "English translation", "Reading", "Page"), rows,
           markup=(1,), modifier="extracted")
-    with st.expander("Original excerpts and field translations"):
-        citation(case, heading_ref, "heading")
-        for index, row in enumerate(fields):
-            name = row.get("name")
-            if not isinstance(name, str):
-                continue
-            st.markdown(f"**{e(label_for(name))}**")
-            if row.get("translation"):
-                st.text(f'English · {row["translation"]}')
-            elif language != "English":
-                st.caption("No English translation is available for this field.")
-            citation(case, row.get("evidence"), f"field-{index}")
-            for alt_index, reading in enumerate(maps(row.get("alternatives"))):
-                st.text(f'Alternative reading · {reading.get("value", "—")}')
-                citation(case, reading.get("evidence"), f"alt-{index}-{alt_index}")
     with st.expander("Classification evidence"):
         for index, ref in enumerate(maps(out.get("classification_evidence"))):
             citation(case, ref, f"classification-{index}")
@@ -418,7 +403,6 @@ def agent_findings(case, open_hosted_example):
     if exchanges:
         with st.expander("Model requests"):
             trace_requests([(key, exchange) for exchange in exchanges])
-        technical_details(as_mapping(case.run), [(key, exchange) for exchange in exchanges])
 
 
 def trace_requests(requests):
@@ -472,20 +456,12 @@ def trace(case):
     if run.get("actual"):
         decision_summary(run["actual"], run.get("reason"), as_mapping(run.get("replay_policy")))
     timeline(case)
-    stage = as_mapping(stages.get("address_verification"))
-    if stage:
-        with st.expander("Locate · Address research", expanded=True):
-            if stage.get("output"):
-                locate(output(stages, "address_verification"), stage, stages, submitted=case.intake.profile["address"])
-            elif stage.get("error"):
-                st.warning(agent_display_text(stage["error"]))
     if requests:
         with st.expander("Model requests"):
             trace_requests(requests)
     from kyb.demo.trace_views import request_response_tracing, customer_data_boundaries
     request_response_tracing(case, stages)
     customer_data_boundaries(case, stages)
-    technical_details(run, requests, locate_stage=stage)
 
 
 def hosted_example(back_to_case):

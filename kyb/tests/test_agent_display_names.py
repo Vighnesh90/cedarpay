@@ -53,14 +53,14 @@ class AgentDisplayNameTests(unittest.TestCase):
                         self.assertIn(f"<strong>{name}</strong>", body)
                     for legacy in ("CedarLens", "CedarGuard", "CedarLocate", "CedarMatch"):
                         self.assertNotIn(legacy, body)
-                    # Prompt text stays exact in the tracing inspector, including historical branding.
+                    # Full prompts stay in unchanged receipts, outside the primary trace presentation.
                     instructions = [exchange["request"]["instructions"]
                                     for stage in before["stages"].values()
                                     for exchange in stage.get("exchanges", [])
                                     if exchange.get("request", {}).get("instructions")]
                     shown = [item.value for item in app.text]
                     for prompt in instructions:
-                        self.assertIn(prompt, shown)
+                        self.assertNotIn(prompt, shown)
                     self.assertEqual(case.run, before)
                     sdk.assert_not_called()
 

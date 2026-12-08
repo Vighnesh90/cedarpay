@@ -389,6 +389,7 @@ def case_workbench(demo, case, show_queue, show_hosted):
         exception_summary(case)
     review, source = st.columns([1.18, 1], gap="large")
     with review:
+        view = None
         if case.workflow == BEFORE:
             review_checks(case, demo)
         else:
@@ -409,9 +410,10 @@ def case_workbench(demo, case, show_queue, show_hosted):
         if case.record["audit"] != "Not selected":
             st.caption(case.record["audit"])
         correction_actions(case)
-        with st.expander("Case activity"):
-            activity([(decision_text(row["action"]), f'{row["actor"]} · {local_time(row["time"])}')
-                      for row in reversed(case.record["history"])])
+        if view != "Execution trace":
+            with st.expander("Case activity"):
+                activity([(decision_text(row["action"]), f'{row["actor"]} · {local_time(row["time"])}')
+                          for row in reversed(case.record["history"])])
         prior = demo.cases[(case.scenario_id, case.workflow)][:-1]
         if prior:
             with st.expander("Previous submissions"):
