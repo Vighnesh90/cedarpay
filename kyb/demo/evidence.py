@@ -17,7 +17,7 @@ from kyb.display_text import agent_display_text, decision_text, integrity_text
 
 SUBTITLES = {
     "extraction": "Document classification, transcription and translation",
-    "cedar_guard": "Supplementary assessment of the visible document",
+    "cedar_guard": None,
     "identification": "Document eligibility and source corroboration",
     "address_verification": "Independent research for a missing business address",
     "validation": "Deterministic checks with a semantic route for grounded ambiguity",
@@ -154,10 +154,9 @@ def guard(case, out, stages):
     risk = assessment.get("risk_level")
     label, color = {"HIGH": ("HIGH manipulation risk", "amber"), "LOW": ("LOW manipulation risk", "green"),
                     "UNABLE_TO_ASSESS": ("Unable to assess", "amber")}.get(risk, ("Unknown assessment", "dark"))
-    finding("Visual assessment", integrity_text(assessment.get("rationale")), badge=chip(label, color))
-    if risk == "HIGH":
-        st.write("Material signs of manipulation require replacement evidence.")
-    st.markdown("**Supporting observations**")
+    finding("Visual assessment", integrity_text(assessment.get("rationale")), badge=chip(label, color),
+            body=quote(agent_display_text(as_mapping(stages.get("cedar_guard")).get("error")))
+            if as_mapping(stages.get("cedar_guard")).get("error") else "")
     for index, signal in enumerate(maps(assessment.get("signals"))):
         page = signal.get("page_number")
         location = f"Page {page}" if page else "Page not supplied"
@@ -165,18 +164,14 @@ def guard(case, out, stages):
             location += f" · {title_case(field)}"
         evidence = integrity_text(signal.get("supporting_evidence"))
         finding(location, integrity_text(signal.get("signal")), body=quote(evidence) if evidence else "")
-        citation(case, {"page": page}, f"visual-{index}", excerpt=False)
     extracted = next((field for field in maps(output(stages, "extraction").get("fields"))
                       if field.get("name") == "registration_number"), {})
     source = extracted.get("value")
     submitted = case.intake.profile["registration_number"]
     if source and compare("registration_number", source, submitted) == "Material mismatch":
-        finding("Registration number mismatch", badge=chip("Evidence comparison", "amber"))
-        pairs((("Merchant declared", submitted), ("Lens transcription", source)))
-        citation(case, extracted.get("evidence"), "guard-registration", excerpt=False)
-    pages = ", ".join(str(page) for page in case.intake.document.selected)
-    pairs((("Supplied pages", pages), ("Visual evidence", "Page-level references")))
-    st.caption("Visual observations supplement the policy checks. Document authenticity still requires independent evidence.")
+        finding("Registration number mismatch", badge=chip("Evidence comparison", "amber"),
+                body=quote(f"Merchant declared: {submitted} · Lens transcription: {source}")
+                + f'<p>Page {e(as_mapping(extracted.get("evidence")).get("page"))}</p>')
 
 
 def match(case, out, stage):
@@ -239,7 +234,6 @@ def resolve(case, out, stages):
            ("Field comparison", "Returned" if validation else "Skipped"),
            ("Expiry comparison", next((field.get("state") for field in maps(validation.get("fields"))
                                       if field.get("name") == "expiry_date"), "Not reached"))))
-    citation(case, identification.get("evidence"), "policy-eligibility")
     with st.expander("Applicable policy"):
         st.write(config["rule"])
     st.caption(f"The {DECISION_ENGINE} applies Python rules to the available evidence.")
@@ -386,7 +380,7 @@ def agent_findings(case, open_hosted_example):
         if key == "address_verification":
             st.button("Open recorded hosted-search example", on_click=open_hosted_example)
         return
-    if stage.get("error"):
+    if stage.get("error") and key != "cedar_guard":
         st.warning(agent_display_text(stage["error"]))
     if key == "extraction":
         lens(case, out, stages)

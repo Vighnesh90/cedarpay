@@ -1,5 +1,6 @@
 """Presentation-only contracts; captured execution data is never rewritten or rerun."""
 import copy
+import json
 import unittest
 from unittest.mock import patch
 
@@ -30,11 +31,11 @@ def render_details(run, requests):
 
 def body(app):
     return ' '.join([item.proto.body for item in app.get('html')] +
-                    [item.value for kind in (app.markdown, app.text, app.warning) for item in kind])
+                    [item.value for kind in (app.markdown, app.text, app.warning) for item in kind] + [str(item.value) for item in app.json])
 
 
 class TracePresentationTests(unittest.TestCase):
-    def test_five_single_level_sections_and_unchanged_receipts_on_reruns(self):
+    def test_five_stages_with_request_response_pairs_and_unchanged_receipts_on_reruns(self):
         for scenario in ('CP-V202', 'CP-V205', 'CP-V206', 'CP-V203'):
             with self.subTest(scenario=scenario), patch('kyb.demo.execution.run_stage') as execute:
                 _, case = recorded(scenario)
@@ -44,17 +45,17 @@ class TracePresentationTests(unittest.TestCase):
                 for _ in range(2):
                     app.run()
                 self.assertFalse(app.exception)
-                self.assertEqual([item.label for item in app.expander],
+                self.assertEqual([item.label for item in app.expander if item.label not in ("Request", "Response", "Inputs", "Outputs")],
                                  ['Lens', 'Guard', 'Locate', 'Match', 'Verification Decision Engine'])
-                self.assertFalse(app.json)
+                self.assertTrue(app.json)
                 shown = body(app)
-                self.assertIn('Task and inputs', shown)
-                self.assertIn('Result and next step', shown)
+                self.assertNotIn('Task and inputs', shown)
+                self.assertNotIn('Result and next step', shown)
                 for stage in stages.values():
                     for exchange in stage.get('exchanges', []):
                         prompt = exchange.get('request', {}).get('instructions')
                         if prompt:
-                            self.assertNotIn(prompt, shown)
+                            self.assertTrue(any(json.loads(item.value).get("instructions") == prompt for item in app.json if isinstance(json.loads(item.value), dict)))
                 self.assertEqual(case.run, before)
                 execute.assert_not_called()
 
@@ -62,16 +63,16 @@ class TracePresentationTests(unittest.TestCase):
         _, case = recorded('CP-V202')
         stages = stages_for(case)
         rows = boundary_rows(case, stages)
-        self.assertIn('Document pages', rows[0][1])
-        self.assertIn('Unknown', rows[0][2])
+        self.assertIn('document images', rows[0][1])
+        self.assertIn('Design:', rows[0][2])
         self.assertIn('Skipped', rows[2][1])
-        self.assertIn('Local deterministic', rows[3][1])
+        self.assertIn('Local Python', rows[3][1])
         self.assertIn('deterministic', rows[4][0])
         for value in (None, {}, {'response': {'status': 'completed'}},
                       {'request': {'input': None}}, {'request': {'input': {'legal_name': 'Example LLC'}}}):
             broken = {'extraction': {'exchanges': [value] if value else []}}
             # Mapping-shaped receipt fixtures match the application's storage contract.
-            self.assertIn('Unknown', boundary_rows(case, broken)[0][2])
+            self.assertIn('Design:', boundary_rows(case, broken)[0][2])
         partial = copy.deepcopy(stages)
         partial['extraction']['exchanges'].append({'request': {}})
         self.assertIn('incomplete', boundary_rows(case, partial)[0][1])
@@ -81,7 +82,7 @@ class TracePresentationTests(unittest.TestCase):
         stages = {'decision': {'output': {'disposition': 'verified'}}}
         for key in ('address_verification', 'validation'):
             self.assertEqual(processing_kind(case, key, stages), 'Telemetry unavailable')
-            self.assertEqual(boundary_rows(case, stages)[STAGES.index(key)][2], 'Unknown')
+            self.assertIn('incomplete', boundary_rows(case, stages)[STAGES.index(key)][1])
         incomplete = {'validation': {'output': {'fields': []},
                        'tool_result': {'contract': 'cedarmatch-hybrid-v1', 'fields': [{'field': 'address'}]}}}
         self.assertEqual(processing_kind(case, 'validation', incomplete), 'Telemetry unavailable')
@@ -94,7 +95,7 @@ class TracePresentationTests(unittest.TestCase):
         row = boundary_rows(case, stages_for(case))[2]
         for text in ('Legal', 'Registration', 'Country', 'Locality', 'Region'):
             self.assertIn(text, row[1])
-        self.assertIn('Unknown', row[2])
+        self.assertIn('Design:', row[2])
         self.assertNotIn(case.intake.profile['address'], row[1])
 
     def test_surface_citation_and_saved_consulted_flag_do_not_prove_page_open(self):
@@ -131,11 +132,11 @@ class TracePresentationTests(unittest.TestCase):
         self.assertIn('APITimeoutError', shown)
         self.assertIn('request_timeout', shown)
         markers = [m.value for m in app.markdown if m.value.startswith('**Request')]
-        self.assertEqual(markers[:2], ['**Request 1 of 2**', '**Request 2 of 2**'])
+        self.assertEqual(markers[:2], ['**Request–response pair 1 of 2**', '**Request–response pair 2 of 2**'])
         for label in ('API duration', 'Estimated API cost', 'Input tokens', 'Request ID', 'Agent duration'):
             self.assertIn(label, shown)
-        self.assertEqual(len(app.expander), 5)
-        self.assertIn('Automatically verified', shown)
+        self.assertEqual(sum(e.label == "Request" for e in app.expander), 3)
+        self.assertIn('verified', shown)
 
     def test_failed_stage_and_missing_telemetry_report_actual_reason(self):
         _, case = recorded()
@@ -144,17 +145,16 @@ class TracePresentationTests(unittest.TestCase):
         app = AppTest.from_function(render_trace, args=(case, stages)).run()
         self.assertFalse(app.exception)
         self.assertIn('Search timed out', body(app))
-        self.assertIn('Unknown — request inputs were not captured.', body(app))
+        self.assertIn('Not captured.', body(app))
         self.assertIn('Failed', body(app))
 
     def test_no_address_found_is_not_presented_as_confirmed_mismatch(self):
         _, case = recorded()
         app = AppTest.from_function(render_trace, args=(case, stages_for(case))).run()
         shown = body(app)
-        self.assertIn('No confirmed address found', shown)
-        self.assertIn('Unable to verify', shown)
+        self.assertIn('NOT_FOUND', shown)
+        self.assertIn('Missing from document', shown)
         self.assertNotIn('Confirmed address mismatch', shown)
-        self.assertIn('Unknown — no page-open event captured', shown)
 
     def test_images_never_expose_base64_and_escaped_fields_remain_legible(self):
         rows = field_rows([{'type': 'input_image', 'image_url': 'data:image/png;base64,SECRET', 'source_page': 1},
@@ -200,3 +200,58 @@ class TracePresentationTests(unittest.TestCase):
             self.assertEqual('Case activity' in labels, view != 'Execution trace')
             if workflow == AFTER:
                 self.assertIn('Previous submissions', labels)
+
+    def test_payload_disclosures_preserve_pairs_and_redact_sensitive_values(self):
+        from kyb.demo.trace_views import safe_payload
+        _, case = recorded()
+        before = copy.deepcopy(case.run)
+        app = AppTest.from_function(render_trace, args=(case, stages_for(case))).run()
+        payloads = [json.loads(item.value) for item in app.json]
+        for stage in case.run['stages'].values():
+            for exchange in stage.get('exchanges', []):
+                self.assertIn(safe_payload(exchange['request']), payloads)
+                self.assertIn(safe_payload(exchange['response']), payloads)
+        self.assertEqual(case.run, before)
+        raw = {'authorization': 'secret', 'input': [{'image_url': 'data:image/png;base64,AAAA'}],
+               'instructions': 'Do not expose sk-abcdefghijklmnopqrstuv'}
+        safe = safe_payload(raw)
+        self.assertNotIn('secret', str(safe))
+        self.assertNotIn('AAAA', str(safe))
+        self.assertNotIn('sk-abcdefghijklmnopqrstuv', str(safe))
+        self.assertEqual(raw['authorization'], 'secret')
+
+    def test_guard_and_decision_cleanup_across_risks_and_modes(self):
+        def render(case, key):
+            from kyb.demo.evidence import guard, resolve
+            from kyb.demo.execution import stages_for
+            stages = stages_for(case)
+            (guard if key == 'cedar_guard' else resolve)(case, stages[key]['output'], stages)
+        for scenario in ('CP-V202', 'CP-V203', 'CP-V205', 'CP-V206'):
+            for mode in ('Recorded execution', 'Live execution'):
+                _, case = recorded(scenario)
+                case.run['mode'] = mode
+                for risk in ('LOW', 'HIGH', 'UNABLE_TO_ASSESS'):
+                    case.run['stages']['cedar_guard']['output']['visual_tampering']['risk_level'] = risk
+                    app = AppTest.from_function(render, args=(case, 'cedar_guard')).run()
+                    self.assertFalse(app.exception)
+                    shown = body(app)
+                    for removed in ('Supporting observations', 'Supplied pages', 'Page-level references',
+                                    'Visual observations supplement', 'Supplementary assessment'):
+                        self.assertNotIn(removed, shown)
+                    self.assertIn('Visual assessment', shown)
+                app = AppTest.from_function(render, args=(case, 'decision')).run()
+                self.assertFalse(app.exception)
+                self.assertNotIn('Original excerpt', body(app))
+                self.assertFalse(any('View source page' in button.label for button in app.button))
+
+    def test_boundaries_have_no_standalone_disclosures(self):
+        def render(case, stages):
+            from kyb.demo.trace_views import customer_data_boundaries
+            customer_data_boundaries(case, stages)
+        _, case = recorded()
+        app = AppTest.from_function(render, args=(case, stages_for(case))).run()
+        self.assertFalse(app.caption)
+        self.assertFalse(app.markdown)
+        self.assertEqual(len(app.get('html')), 1)
+        self.assertIn('Merchant-submitted street address', body(app))
+        self.assertIn('Design:', body(app))

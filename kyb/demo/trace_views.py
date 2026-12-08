@@ -294,10 +294,32 @@ def observed_next_step(case, key, stages):
         st.write("The workflow has not recorded a final decision.")
 
 
+def safe_payload(value):
+    """Retain captured structure while withholding credentials, image bytes and encrypted data."""
+    import re
+    if isinstance(value, dict):
+        return {key: ("[redacted]" if key.lower() in {
+            "authorization", "api_key", "openai_api_key", "access_token", "secret", "password",
+            "encrypted_content", "image_url", "file_data", "base64", "image_bytes"
+        } else safe_payload(item)) for key, item in value.items()}
+    if isinstance(value, list):
+        return [safe_payload(item) for item in value]
+    if isinstance(value, str):
+        value = re.sub(r"data:[^\s\"]+;base64,[A-Za-z0-9+/=]+", "[image bytes redacted]", value)
+        return re.sub(r"\bsk-[A-Za-z0-9_-]{12,}", "[credential redacted]", value)
+    return value
+
+
+def captured_payload(value):
+    if value is None or value == {}:
+        st.write("Not captured.")
+    else:
+        st.json(safe_payload(value), expanded=True)
+
+
 def request_response_tracing(case, stages):
     from kyb.demo.evidence import skip_reason, stage_status
     st.subheader("Request & Response Tracing")
-    st.caption("Agent duration covers the stage. API duration covers each provider request. Parallel stages overlap.")
     with st.container(key="request-response-tracing"):
         for key in STAGES:
             stage = as_mapping(stages.get(key))
@@ -308,30 +330,24 @@ def request_response_tracing(case, stages):
                 pairs((("Execution status", status),
                        ("Agent duration", duration(stage["latency_ms"] / 1000) if stage.get("latency_ms") is not None else "Not captured"),
                        ("Estimated stage cost", money(stage.get("estimated_cost")))))
-                if stage.get("error"):
-                    st.warning(agent_display_text(stage["error"]))
+                if kind == "Skipped by workflow" or (not stage and case.job):
+                    st.write(skip_reason(case, key, stages))
+                    continue
                 if not exchanges:
-                    st.markdown("**Task and inputs**")
-                    st.write(TASKS[key])
-                    st.write(kind)
-                    if kind == "Deterministic Python processing":
-                        deterministic_inputs(key, stages)
-                    elif kind != "Skipped by workflow":
-                        st.write("Unknown — request inputs were not captured.")
-                    st.markdown("**Result and next step**")
-                    if kind == "Skipped by workflow" or (not stage and case.job):
-                        st.write(skip_reason(case, key, stages))
-                    elif stage.get("output"):
-                        if key != "decision":
-                            result_facts(key, stage["output"])
-                        observed_next_step(case, key, stages)
-                    else:
-                        st.write(stage.get("error") or "No result was captured.")
+                    local = kind == "Deterministic Python processing"
+                    with st.expander("Inputs" if local else "Request"):
+                        if local:
+                            deterministic_inputs(key, stages)
+                        else:
+                            captured_payload(None)
+                    with st.expander("Outputs" if local else "Response"):
+                        captured_payload({name: stage[name] for name in ("output", "tool_result", "error") if stage.get(name) is not None})
                     continue
                 for index, exchange in enumerate(exchanges, 1):
                     request, response = as_mapping(exchange.get("request")), as_mapping(exchange.get("response"))
                     tokens = as_mapping(response.get("tokens"))
-                    st.markdown(f"**Request {index} of {len(exchanges)}**")
+                    if len(exchanges) > 1:
+                        st.markdown(f"**Request–response pair {index} of {len(exchanges)}**")
                     pairs((("Model", response.get("model") or request.get("model") or "Not captured"),
                            ("API duration", duration(response["latency_ms"] / 1000) if response.get("latency_ms") is not None else "Not captured"),
                            ("Response status", response.get("status") or "Not captured"),
@@ -340,30 +356,24 @@ def request_response_tracing(case, stages):
                            ("Request ID", response.get("request_id") or "Not captured"),
                            ("Input tokens", tokens.get("input", "Not captured")),
                            ("Output tokens", tokens.get("output", "Not captured"))))
-                    st.markdown("**Task and inputs**")
-                    st.write(TASKS[key])
-                    if request.get("input") is not None:
-                        pairs(field_rows(request["input"]))
-                    else:
-                        st.write("Unknown — request inputs were not captured.")
-                    if key == "address_verification" or web_calls([exchange]):
-                        st.markdown("**Tool activity**")
-                        tool_activity(stage, [exchange], include_assessments=index == len(exchanges))
-                    st.markdown("**Result and next step**")
-                    for name, value in (("Provider error", exchange.get("provider_error")),
-                                        ("Incomplete response", response.get("incomplete_reason")),
-                                        ("Error code", response.get("error_code")), ("Retry reason", exchange.get("retry_reason"))):
-                        if value:
-                            pairs(field_rows(value, name))
-                    if index == len(exchanges) and stage.get("output"):
-                        if key != "decision":
-                            result_facts(key, stage["output"])
-                        observed_next_step(case, key, stages)
-                    else:
-                        st.write("No validated stage result for this request." if index == len(exchanges)
-                                 else "A subsequent request is captured below; this attempt did not finish the stage.")
-                        if index == len(exchanges):
-                            observed_next_step(case, key, stages)
+                    with st.expander("Request"):
+                        captured_payload(request)
+                    with st.expander("Response"):
+                        captured_payload(response)
+                        context = {name: exchange[name] for name in ("provider_error", "retry_reason", "tool_execution") if name in exchange}
+                        if stage.get("error") and index == len(exchanges):
+                            context["stage_error"] = stage["error"]
+                        if context:
+                            captured_payload(context)
+
+
+# These describe the request builders, not retrospective assertions about missing receipts.
+BOUNDARIES = {
+    "extraction": ("Document images and extraction instructions", "Merchant-entered application fields are not added to the request; document images can contain the same values"),
+    "cedar_guard": ("Document images and visual assessment instructions", "Merchant-entered registration number and address are not added to the request; document images can contain these values"),
+    "address_verification": ("Document-derived business identity, country and available city/region", "Merchant-submitted street address is excluded from independent discovery"),
+    "validation": ("Ambiguous field values and their comparison context", "Original document images; other application fields are not added to the comparison"),
+}
 
 
 def boundary_rows(case, stages):
@@ -373,38 +383,37 @@ def boundary_rows(case, stages):
         exchanges = as_mapping(stages.get(key)).get("exchanges") or []
         name = STAGE_TITLES[key] + (" · deterministic" if key == "decision" else "")
         if kind == "Deterministic Python processing":
-            sent, excluded = "Local deterministic processing; no model request", "Stage inputs stay in CedarPay for this processing step"
+            shared = "Local Python processing; no model request required"
+            excluded = "Verification details are not sent to another model by this stage"
         elif kind == "Skipped by workflow":
-            sent, excluded = "Skipped; no stage request", "No data sent by this skipped stage"
-        elif not exchanges or any(as_mapping(item.get("request")).get("input") is None for item in exchanges):
-            sent, excluded = "Unknown — input telemetry incomplete", "Unknown"
+            shared, excluded = "Skipped — no data sent", "All stage inputs"
+        elif key == "decision":
+            shared, excluded = "Local Python by design; execution receipt unavailable", "Design: no external model request"
         else:
-            inputs = [decoded(as_mapping(item.get("request")).get("input")) for item in exchanges]
-            images = any(item.get("type") in {"input_image", "image_url", "input_file"} for item in payload_items(inputs))
-            if images:
-                sent = "Document pages and captured task inputs"
-                excluded = "Unknown — document images may contain additional fields"
-            else:
+            designed, exclusion = BOUNDARIES[key]
+            complete = bool(exchanges) and all(as_mapping(item.get("request")).get("input") is not None for item in exchanges)
+            if complete:
+                inputs = [decoded(as_mapping(item.get("request")).get("input")) for item in exchanges]
+                images = any(item.get("type") in {"input_image", "image_url", "input_file"} for item in payload_items(inputs))
                 fields = list(dict.fromkeys(label for value in inputs for label, _ in field_rows(value)))
-                sent = "Captured request: " + ", ".join(fields) if fields else "Captured request; field details unavailable"
-                excluded = "Unknown — captured text alone does not certify exclusions"
-        rows.append([name, sent, excluded])
+                shared = "Captured: " + ", ".join(fields)
+                if images:
+                    shared = "Captured: document images"
+                    if all(as_mapping(item.get("request")).get("instructions") for item in exchanges):
+                        shared += " and task instructions"
+                if key == "validation":
+                    comparisons = [row for item in payload_items(inputs) for row in item.get("ambiguous_fields", [])]
+                    if comparisons:
+                        names = ", ".join(dict.fromkeys(label_for(row.get("field", "field")) for row in comparisons))
+                        shared = f"Captured: {names} comparison — document value, merchant value and supporting excerpt"
+            else:
+                shared = f"Design: {designed}. This run’s input receipt is incomplete."
+            excluded = "Design: " + exclusion
+        rows.append([name, shared, excluded])
     return rows
 
 
 def customer_data_boundaries(case, stages):
     st.subheader("Customer Data Boundaries")
-    st.caption("Observed model requests for this run. Local processing and skipped stages are identified separately.")
-    table(("Stage", "Sent to the model", "Confirmed exclusions"), boundary_rows(case, stages),
+    table(("Stage", "Data shared", "Examples of data excluded"), boundary_rows(case, stages),
           modifier="boundaries", stacked=True)
-    calls = [call for stage in stages.values() for call in web_calls(as_mapping(stage).get("exchanges") or [])]
-    st.markdown("**External web search**")
-    if calls:
-        queries = query_strings(calls)
-        st.write(f"{len(calls)} captured web tool action(s). " +
-                 ("Captured queries and source evidence are shown in Locate’s trace." if queries else "Query text is unavailable."))
-    elif processing_kind(case, "address_verification", stages) == "Skipped by workflow":
-        st.write("Locate was skipped; no discovery search was run by that stage.")
-    else:
-        st.write("Unknown — no web search action was captured.")
-    st.caption("Missing telemetry does not establish that data was withheld. Model inputs and search actions are separate boundaries. These receipts do not establish downstream retention or training.")

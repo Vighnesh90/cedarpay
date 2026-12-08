@@ -79,7 +79,7 @@ class AgentDisplayNameTests(unittest.TestCase):
         stage["output"] = None
         app = AppTest.from_function(render, args=(case,), default_timeout=20).run()
         self.assertFalse(app.exception)
-        self.assertIn("Guard cited invalid or unavailable page evidence.", [item.value for item in app.warning])
+        self.assertTrue(any("CedarGuard cited invalid or unavailable page evidence." in str(item.value) for item in app.json))
         self.assertTrue(any("Guard cited invalid or unavailable page evidence." in item.proto.body
                             for item in app.get("html")))
         self.assertEqual(stage["error"], "CedarGuard cited invalid or unavailable page evidence.")
